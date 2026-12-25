@@ -209,15 +209,15 @@ class Events(InlineUnit):
         self._callback_index = None
 
     def _build_button_index(self):
-        """Index ``(unit_id, unit, button)`` triples by ``_callback_data``.
+        """Index ``(unit_id, unit, row_idx, col_idx, button)`` tuples by ``_callback_data``.
 
         The scan order matches the previous full scan: unit insertion
         order, then row order.
         """
         index = {}
         for unit_id, unit in self._units.items():
-            for row in unit.get("buttons", []):
-                for button in row:
+            for row_idx, row in enumerate(unit.get("buttons", [])):
+                for col_idx, button in enumerate(row):
                     if not isinstance(button, dict):
                         logger.warning(
                             "Can't process update, because of corrupted button: %s",
@@ -228,7 +228,7 @@ class Events(InlineUnit):
                     callback_data = button.get("_callback_data")
                     if callback_data is not None:
                         index.setdefault(callback_data, []).append(
-                            (unit_id, unit, button)
+                            (unit_id, unit, row_idx, col_idx, button)
                         )
 
         self._callback_index = index
@@ -252,10 +252,28 @@ class Events(InlineUnit):
         ):
             index = self._build_button_index()
 
-        for unit_id, unit, button in index.get(call_data, ()):
-            if self._units.get(unit_id) is unit and any(
+        entries = index.get(call_data)
+        if not entries:
+            return
+
+        units = self._units
+        for unit_id, unit, row_idx, col_idx, button in entries:
+            if units.get(unit_id) is not unit:
+                continue
+            buttons = unit.get("buttons")
+            if not isinstance(buttons, (list, tuple)):
+                continue
+            if (
+                row_idx < len(buttons)
+                and isinstance((row := buttons[row_idx]), (list, tuple))
+                and col_idx < len(row)
+                and row[col_idx] is button
+            ):
+                yield unit_id, unit, button
+                continue
+            if any(
                 button in row
-                for row in unit.get("buttons", [])
+                for row in buttons
                 # Tolerate corrupted rows (a non-list in place of a
                 # row): `dict in str` would raise TypeError
                 if isinstance(row, (list, tuple))

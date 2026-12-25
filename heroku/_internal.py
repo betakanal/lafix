@@ -117,11 +117,13 @@ def register_secret_if_named(key, value):
         register_secret(value)
 
 
-def redact(text):
+def redact(text, heuristics=True):
     """Replace all registered and pattern-matched secrets with [REDACTED]"""
     text = str(text)
     for secret in _secrets_sorted:
         text = text.replace(secret, "[REDACTED]")
+    if not heuristics:
+        return text
     text = _PRIVATE_KEY_RE.sub("[REDACTED PRIVATE KEY]", text)
     text = _BOT_LIKE_TOKEN_RE.sub("[REDACTED]", text)
     text = _API_TOKEN_RE.sub("[REDACTED]", text)

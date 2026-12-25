@@ -132,12 +132,16 @@ def generate_app_name() -> str:
     return " ".join(random.choices(LATIN_MOCK, k=3))
 
 
+PREMIUM_BOT_USERNAME_ENDINGS = ("agent", "ai", "app", "game", "gay")
+
+
 def normalize_inline_bot_username(username: str) -> str | None:
     username = username.strip().lstrip("@")
+    lower = username.lower()
     if (
         not 5 <= len(username) <= 32
         or not username[0].isalpha()
-        or not username.lower().endswith("bot")
+        or not (lower.endswith("bot") or lower.endswith(PREMIUM_BOT_USERNAME_ENDINGS))
         or any(
             char not in (string.ascii_letters + string.digits + "_")
             for char in username

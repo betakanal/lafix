@@ -44,6 +44,10 @@ heroku_security:
   owner_target: "<tg-emoji emoji-id=5447644880824181073>⚠️</tg-emoji> <b>Этот пользователь - владелец, его права не могут управляться таргетированной безопасностью</b>"
   rules_removed: '<tg-emoji emoji-id=5472308992514464048>🔐</tg-emoji> <b>Правила таргетированной безопасности для <a href="{}">{}</a> удалены</b>'
   rule_removed: '<tg-emoji emoji-id=5472308992514464048>🔐</tg-emoji> <b>Удалено правило безопасности для <a href="{}">{}</a> (</b><code>{}</code><b>)</b>'
+  rule_not_found: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Правило</b> <code>{}</code> <b>для этой цели не найдено. Список правил:</b> <code>{prefix}tsec</code>"
+  target_not_found: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не удалось найти</b> <code>{}</code><b>. Проверьте @юзернейм или ID</b>"
+  invalid_time: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не понял время</b> <code>{}</code><b>. Формат: 30s, 10m, 2h, 1d, 1w, можно сочетать: 1d12h; без времени — навсегда</b>"
+  no_sgroup_name: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Укажите имя группы безопасности</b>"
   chat_inline: "⚠️ <b>Вы не можете создать правило inline-команды для чатов!</b>"
   for: "на"
   forever: "навсегда"
@@ -241,7 +245,9 @@ heroku_backup:
   restoring_backup: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Восстанавливаю бэкап, устанавливаю зависимости и модули...</b>"
   all_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Ваша полная резервная копия восстановлена, перезапуск...</b>"
   all_restored_bot: "🔄 Ваша полная резервная копия восстановлена, перезапуск..."
-  reply_to_file: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Ответь на .json или .zip файл</b>"
+  reply_to_file: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Ответьте этой командой на файл бэкапа</b>"
+  restore_failed: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не удалось восстановить бэкап: файл повреждён или имеет неподходящий формат.</b> Для <code>{prefix}restoreall</code> нужен файл .backup, для <code>{prefix}restoremods</code> нужен .zip или .json, для <code>{prefix}restoredb</code> нужен .json."
+  backup_topic_missing: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не найден топик «Backups» в канале ratko-userbot. Бэкап не создан.</b> Перезапустите юзербота (<code>{prefix}restart</code>), чтобы топик создался заново."
   db_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>База данных обновлена, перезапуск...</b>"
   modules_backup: "<tg-emoji emoji-id=5431736674147114227>🗂</tg-emoji> <b>Бэкап модулей ({})</b>\n\n<b>Вы можете восстановить его используя:</b>\n<pre><code class=\"language-heroku\">{}restoremods</code></pre>"
   mods_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Модули восстановлены, перезапуск</b>"
@@ -305,9 +311,11 @@ settings:
   wsl_install: "<b>Скачай WSL.</b> Для этого открой PowerShell с правами администратора и напиши <code>wsl --install -d Ubuntu-22.04</code> \n⚠️ <i>Для установки WSL необходима Windows 10 build 2004 или Windows 11 любой версии и ПК с поддержкой виртуализации. Для установки на более ранние версии ОС обратись к</i> <a href=\"https://learn.microsoft.com/ru-ru/windows/wsl/install-manual\">этой странице</a>\n\n⬜️ <b>Перезагрузи ПК и запусти приложение Ubuntu 22.04.x</b> \n\n⬜️ <b>Вставь в него команду (ПКМ):</b> <code>curl -Ss https://bootstrap.pypa.io/get-pip.py | python3</code> \n⚠️ <i>При появлении желтых предупреждений введи</i> <code>export PATH=\"/home/username/.local/bin:$PATH\"</code> <i>заменив /home/username/.local/bin на тот путь, о котором говорится в сообщении</i>\n\n⬜️ <b>Вставь команду (ПКМ):</b> \n<pre><code class=\"language-bash\">clear &amp;&amp; git clone https://github.com/unsidogandon/ratko &amp;&amp; cd ratko &amp;&amp; pip install -r requirements.txt &amp;&amp; python3 -m heroku</code></pre>\n🔗 <b>Где получить API_ID и API_HASH?</b>: <a href=\"https://youtu.be/DcqDA249Lhg?t=24\">Видео</a>"
   userland_install: "<b>Установи UserLAnd по</b> <a href=\"https://play.google.com/store/apps/details?id=tech.ula\">ссылке</a>\n\n<b>Открой его, выбери Ubuntu —&gt; Minimal —&gt; Terminal</b>\n\n<b>Жди установки дистрибутива, можешь налить чаю</b>\n\n<b>После успешной установки перед тобой откроется терминал, пиши туда:</b>\n<pre><code class=\"language-bash\">sudo apt update &amp;&amp; sudo apt upgrade -y &amp;&amp; sudo apt install python3 git python3-pip -y &amp;&amp; git clone https://github.com/unsidogandon/ratko &amp;&amp; cd ratko &amp;&amp; sudo pip install -r requirements.txt &amp;&amp; python3 -m heroku</code></pre>\n\n<b>В конце установки появится ссылка, переходи по ней и вводи данные своего аккаунта для входа.\n\nВуаля! Вы установили Ratko на UserLAnd.</b>"
   hikkahost_install: "<b>🌘 Как установить Ratko на HikkaHost?</b>\n\n1. Перейдите в @hikkahost_bot\n2. Выберите «Установить»\n3. Выберите «🪐 Ratko»\n\nИ продолжайте установку.\n\n<b>После этого вы получите ссылку, откройте ее и войдите в свой аккаунт.</b>"
-  too_many_args: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Слишком много аргументов</b>"
+  too_many_args: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Неверные аргументы. Формат:</b> <code>{prefix}{cmd} [ID чата] [модуль]</code>"
   blacklisted: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Чат {} добавлен в черный список юзербота</b>"
   unblacklisted: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Чат {} удален из черного списка юзербота</b>"
+  blacklisted_module: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Модуль</b> <code>{module}</code> <b>отключён в чате</b> <code>{chat}</code>"
+  unblacklisted_module: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Модуль</b> <code>{module}</code> <b>снова работает в чате</b> <code>{chat}</code>"
   user_blacklisted: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Пользователь {} добавлен в черный список юзербота</b>"
   user_unblacklisted: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Пользователь {} удален из черного списка юзербота</b>"
   what_prefix: "<tg-emoji emoji-id=5382187118216879236>❓</tg-emoji> <b>А какой префикс ставить то?</b>"
@@ -363,7 +371,7 @@ settings:
 
   name: Settings
   cmd404: <tg-emoji emoji-id=5469791106591890404>🪄</tg-emoji> <b>Команда не найдена</b>
-  mod404: <tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Смотритель {} не найден</b>
+  mod404: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Модуль</b> <code>{}</code> <b>не найден</b>"
 heroku_config:
   choose_core: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Выбери категорию</b>"
   configure: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Выбери модуль для настройки</b>"
@@ -384,8 +392,8 @@ heroku_config:
   option_reset_lib: "<tg-emoji emoji-id=5318933532825888187>♻️</tg-emoji> <b>Параметр</b> <code>{}</code> <b>библиотеки</b> <code>{}</code><b> сброшен до значения по умолчанию</b>\n<b>Текущее: {}</b>"
   _cls_doc: "Интерактивный конфигуратор Ratko"
   args: "🚫 <b>Ты указал неверные аргументы</b>"
-  no_mod: "🚫 <b>Модуль не существует</b>"
-  no_option: "🚫 <b>У модуля нет такого значения конфига</b>"
+  no_mod: "🚫 <b>Модуль</b> <code>{}</code> <b>не найден.</b> Возможно, вы имели в виду <code>{}</code>?"
+  no_option: "🚫 <b>У модуля</b> <code>{mod}</code> <b>нет параметра</b> <code>{opt}</code>\n<b>Доступные (регистр важен):</b> {options}"
   validation_error: "🚫 <b>Введено некорректное значение конфига.\nОшибка: {}</b>"
   try_again: "🔁 Попробовать еще раз"
   typehint: "🕵️ <b>Должно быть {}</b>"
@@ -546,7 +554,9 @@ help:
   offchats: "<a href=\"https://github.com/unsidogandon/ratko/issues\"><b>Ratko support and issue tracker</b></a>"
   _cls_doc: "Показывает помощь по модулям"
   partial_load: "<tg-emoji emoji-id=5355133243773435190>☝️</tg-emoji> <b>Юзербот еще не загрузился полностью, поэтому показаны не все модули</b>"
-  not_exact: "<tg-emoji emoji-id=5355133243773435190>☝️</tg-emoji> <b>Точного совпадения не нашлось, поэтому было выбрано наиболее подходящее</b>"
+  not_exact: "<tg-emoji emoji-id=5355133243773435190>☝️</tg-emoji> <b>Точного совпадения не найдено, поэтому показан самый похожий модуль. Проверьте название; список всех модулей — команда help без аргументов</b>"
+  not_found: "<tg-emoji emoji-id=5404553572727660202>❌</tg-emoji> <b>Модуль или команда</b> <code>{}</code> <b>не найдены. Список всех модулей — команда help без аргументов</b>"
+  did_you_mean: "\n<tg-emoji emoji-id=5355133243773435190>☝️</tg-emoji> <b>Возможно, вы имели в виду</b> <code>{}</code><b>?</b>"
   request_join: "Вы запросили ссылку на чат помощи Ratko"
   core_notice: "<tg-emoji emoji-id=5355133243773435190>☝️</tg-emoji> <b>Это встроенный модуль. Вы не можете его выгрузить или заменить</b>"
   _cmd_doc_help: "[модуль] [-f] - Показать помощь"
@@ -709,11 +719,13 @@ translations:
   name: Translations
   _cls_doc: Управляет внутренними переводами
 eval:
+  censor_guesses_doc: "Скрывать значения, что похожи на секретные (по шаблону, например \"token = ...\"). Известные секреты (токены, сессия, ссылки на БД) скрываются всегда"
   eval: "<tg-emoji emoji-id={}>💻</tg-emoji><b> Код:</b>\n<pre><code class=\"language-{}\">{}</code></pre>\n\n<tg-emoji emoji-id=5197688912457245639>✅</tg-emoji><b> Результат:</b>\n<pre><code class=\"language-{}\">{}</code></pre>"
   err: "<tg-emoji emoji-id={}>💻</tg-emoji><b> Код:</b>\n<pre><code class=\"language-{}\">{}</code></pre>\n\n<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Ошибка:</b>\n<pre><code class=\"language-{}\">{}</code></pre>"
   eval_py: "<tg-emoji emoji-id={}>💻</tg-emoji><b> Код:</b>\n<pre><code class=\"language-{}\">{}</code></pre>"
   _cls_doc: "Выполняет код на различных языках программирования"
   compiling: "<tg-emoji emoji-id=5325787248363314644>🫥</tg-emoji> <b>Компиляция кода...</b>"
+  compiler_warnings: "\n\n⚠️ <b>Предупреждения компилятора:</b>\n<pre><code class=\"language-{}\">{}</code></pre>"
   time_exec: "\n<tg-emoji emoji-id=5134202243486057363>💫</tg-emoji> <b>Время выполнения: {}s</b>"
   no_compiler: "<tg-emoji emoji-id={}>💻</tg-emoji> <b>Компилятор {} не установлен на системе.</b>"
   eval_result: "\n\n<tg-emoji emoji-id=5197688912457245639>✅</tg-emoji><b> Результат:</b>\n<pre><code class=\"language-{}\">{}</code></pre>"

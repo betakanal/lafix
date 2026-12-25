@@ -158,15 +158,22 @@ def get_entity_url(
     )
 
 
+_EMOJI_DELETE_TABLE = {ord(c): None for c in emoji.EMOJI_DATA if len(c) == 1}
+
+
 def remove_emoji(text: str) -> str:
     """
     Removes all emoji from text
     """
+    if isinstance(text, str):
+        if text.isascii():
+            return text
+        return text.translate(_EMOJI_DELETE_TABLE)
 
-    allchars = [str for str in text]
-    emoji_list = [c for c in allchars if c in emoji.EMOJI_DATA]
-    clean_text = "".join([str for str in text if not any(i in str for i in emoji_list)])
-    return clean_text
+    emoji_set = {c for c in text if c in emoji.EMOJI_DATA}
+    if not emoji_set:
+        return "".join(text)
+    return "".join(s for s in text if not any(i in s for i in emoji_set))
 
 
 def remove_html(text: str, escape: bool = False, keep_emojis: bool = False) -> str:

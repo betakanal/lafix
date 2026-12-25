@@ -72,7 +72,8 @@ def use_exteragram_emoji_links(message: typing.Any) -> bool:
     if db is None:
         return False
 
-    return bool(db.get("HerokuSettingsMod", "exteragram_emoji", True))
+    getter = getattr(db, "get_nocopy", None) or db.get
+    return bool(getter("HerokuSettingsMod", "exteragram_emoji", True))
 
 
 def _emoji_links_target(message: typing.Any) -> typing.Any:
@@ -89,20 +90,26 @@ def _emoji_links_target(message: typing.Any) -> typing.Any:
 
 
 def replace_tg_emoji_tags(response: str, message: typing.Any) -> str:
-    if not isinstance(response, str) or (
-        "<tg-emoji" not in response and "<emoji" not in response
-    ):
+    if not isinstance(response, str):
+        return response
+
+    has_tg = "<tg-emoji" in response
+    has_legacy = "<emoji" in response
+    if not has_tg and not has_legacy:
         return response
 
     if not use_exteragram_emoji_links(message):
         return response
 
     def replace(match: re.Match) -> str:
-        emoji_id = next(group for group in match.group(1, 2, 3) if group is not None)
-        return f'<a href="tg://emoji?id={emoji_id}">{match.group(4)}</a>'
+        emoji_id = match[1] or match[2] or match[3]
+        return f'<a href="tg://emoji?id={emoji_id}">{match[4]}</a>'
 
-    response = TG_EMOJI_TAG_PATTERN.sub(replace, response)
-    return LEGACY_EMOJI_TAG_PATTERN.sub(replace, response)
+    if has_tg:
+        response = TG_EMOJI_TAG_PATTERN.sub(replace, response)
+    if has_legacy or "<emoji" in response.lower():
+        response = LEGACY_EMOJI_TAG_PATTERN.sub(replace, response)
+    return response
 
 
 def get_topic(message: Message) -> int | None:
@@ -201,43 +208,73 @@ def smart_split(
     # Authored by @bsolute
 
     encoded = text.encode("utf-16le")
-    pending_entities = entities
+    sorted_entities = sorted(entities, key=lambda x: (x.offset, -x.length))
+    n_ents = len(sorted_entities)
+    ent_idx = 0
+    active_carried = []
+    base_utf16 = 0
     text_offset = 0
     bytes_offset = 0
     text_length = len(text)
     bytes_length = len(encoded)
+    max_chunk_bytes = length * 2
+    unparse = parser.unparse
 
     while text_offset < text_length:
-        if bytes_offset + length * 2 >= bytes_length:
-            yield parser.unparse(
-                text[text_offset:],
-                list(sorted(pending_entities, key=lambda x: (x.offset, -x.length))),
-            )
+        if bytes_offset + max_chunk_bytes >= bytes_length:
+            if not active_carried and base_utf16 == 0:
+                tail_entities = sorted_entities[ent_idx:]
+            else:
+                tail_entities = list(active_carried)
+                if base_utf16 == 0:
+                    tail_entities.extend(sorted_entities[ent_idx:])
+                else:
+                    for entity in sorted_entities[ent_idx:]:
+                        if entity.offset + entity.length > base_utf16:
+                            tail_entities.append(
+                                _copy_tl(entity, offset=entity.offset - base_utf16)
+                            )
+                if active_carried:
+                    tail_entities.sort(key=lambda x: (x.offset, -x.length))
+            yield unparse(text[text_offset:], tail_entities)
             break
 
         codepoint_count = len(
-            encoded[bytes_offset : bytes_offset + length * 2].decode(
+            encoded[bytes_offset : bytes_offset + max_chunk_bytes].decode(
                 "utf-16le",
                 errors="ignore",
             )
         )
 
+        search_start = text_offset + min_length
+        search_end = text_offset + codepoint_count
         for search in split_on:
-            search_index = text.rfind(
-                search,
-                text_offset + min_length,
-                text_offset + codepoint_count,
-            )
+            search_index = text.rfind(search, search_start, search_end)
             if search_index != -1:
                 break
         else:
-            search_index = text_offset + codepoint_count
+            search_index = search_end
 
-        split_index = grapheme.safe_split_index(text, search_index)
+        if text_offset == 0 or (
+            ord(text[text_offset]) < 128 and text[text_offset - 1] != "\r"
+        ):
+            split_index = text_offset + grapheme.safe_split_index(
+                text[text_offset : min(text_length, search_index + 32)],
+                search_index - text_offset,
+            )
+        else:
+            split_index = grapheme.safe_split_index(text, search_index)
 
-        split_offset_utf16 = (
-            len(text[text_offset:split_index].encode("utf-16le"))
-        ) // 2
+        if split_index <= text_offset and not (
+            split_index < text_length and text[split_index] in split_on
+        ):
+            # Guarantee forward progress when CRLF or an oversized grapheme
+            # cluster prevents splitting at or before `search_index`
+            split_index = max(text_offset + 1, search_end)
+
+        current_text = text[text_offset:split_index]
+        chunk_bytes = len(current_text.encode("utf-16le"))
+        split_offset_utf16 = chunk_bytes // 2
         exclude = 0
 
         while (
@@ -246,74 +283,83 @@ def smart_split(
         ):
             exclude += 1
 
+        skip_utf16 = split_offset_utf16 + exclude
         current_entities = []
-        entities = pending_entities.copy()
-        pending_entities = []
+        next_carried = []
+        needs_sort = bool(active_carried)
 
-        for entity in entities:
-            match True:
-                case _ if (
-                    entity.offset < split_offset_utf16
-                    and entity.offset + entity.length > split_offset_utf16 + exclude
-                ):
-                    current_entities.append(
-                        _copy_tl(
-                            entity,
-                            length=split_offset_utf16 - entity.offset,
-                        )
-                    )
-                    pending_entities.append(
-                        _copy_tl(
-                            entity,
-                            offset=0,
-                            length=entity.offset
-                            + entity.length
-                            - split_offset_utf16
-                            - exclude,
-                        )
-                    )
-                case _ if (
-                    entity.offset < split_offset_utf16 < entity.offset + entity.length
-                ):
-                    current_entities.append(
-                        _copy_tl(
-                            entity,
-                            length=split_offset_utf16 - entity.offset,
-                        )
-                    )
-                case _ if entity.offset < split_offset_utf16:
-                    current_entities.append(entity)
-                case _ if (
-                    entity.offset + entity.length
-                    > split_offset_utf16 + exclude
-                    > entity.offset
-                ):
-                    pending_entities.append(
-                        _copy_tl(
-                            entity,
-                            offset=0,
-                            length=entity.offset
-                            + entity.length
-                            - split_offset_utf16
-                            - exclude,
-                        )
-                    )
-                case _ if entity.offset + entity.length > split_offset_utf16 + exclude:
-                    pending_entities.append(
-                        _copy_tl(
-                            entity,
-                            offset=entity.offset - split_offset_utf16 - exclude,
-                        )
-                    )
+        for entity in active_carried:
+            e_off = entity.offset
+            e_end = e_off + entity.length
+            if e_off < split_offset_utf16 and e_end > skip_utf16:
+                current_entities.append(
+                    _copy_tl(entity, length=split_offset_utf16 - e_off)
+                )
+                next_carried.append(
+                    _copy_tl(entity, offset=0, length=e_end - skip_utf16)
+                )
+                needs_sort = True
+            elif e_off < split_offset_utf16 < e_end:
+                current_entities.append(
+                    _copy_tl(entity, length=split_offset_utf16 - e_off)
+                )
+                needs_sort = True
+            elif e_off < split_offset_utf16:
+                current_entities.append(entity)
+            elif e_end > skip_utf16 > e_off:
+                next_carried.append(
+                    _copy_tl(entity, offset=0, length=e_end - skip_utf16)
+                )
+            elif e_end > skip_utf16:
+                next_carried.append(_copy_tl(entity, offset=e_off - skip_utf16))
 
-        current_text = text[text_offset:split_index]
-        yield parser.unparse(
-            current_text,
-            list(sorted(current_entities, key=lambda x: (x.offset, -x.length))),
-        )
+        cutoff = base_utf16 + skip_utf16
+        while ent_idx < n_ents:
+            entity = sorted_entities[ent_idx]
+            rel_off = entity.offset - base_utf16
+            if rel_off >= skip_utf16:
+                break
+            ent_idx += 1
+            rel_end = rel_off + entity.length
+            if rel_off < split_offset_utf16 and rel_end > skip_utf16:
+                current_entities.append(
+                    _copy_tl(
+                        entity,
+                        offset=rel_off,
+                        length=split_offset_utf16 - rel_off,
+                    )
+                )
+                next_carried.append(
+                    _copy_tl(entity, offset=0, length=rel_end - skip_utf16)
+                )
+                needs_sort = True
+            elif rel_off < split_offset_utf16 < rel_end:
+                current_entities.append(
+                    _copy_tl(
+                        entity,
+                        offset=rel_off,
+                        length=split_offset_utf16 - rel_off,
+                    )
+                )
+                needs_sort = True
+            elif rel_off < split_offset_utf16:
+                current_entities.append(
+                    entity if base_utf16 == 0 else _copy_tl(entity, offset=rel_off)
+                )
+            elif rel_end > skip_utf16 > rel_off:
+                next_carried.append(
+                    _copy_tl(entity, offset=0, length=rel_end - skip_utf16)
+                )
 
+        if needs_sort and len(current_entities) > 1:
+            current_entities.sort(key=lambda x: (x.offset, -x.length))
+
+        yield unparse(current_text, current_entities)
+
+        active_carried = next_carried
+        base_utf16 = cutoff
         text_offset = split_index + exclude
-        bytes_offset += len(current_text.encode("utf-16le"))
+        bytes_offset += chunk_bytes
 
 
 def array_sum(array: list[list[typing.Any]], /) -> list[typing.Any]:
@@ -371,7 +417,11 @@ async def _edit_inline_rich_message(
         caller = unit.get("chat")
     if caller is None:
         caller = getattr(message, "chat_id", None)
-    if caller is not None and hasattr(message, "inline_manager"):
+    if (
+        caller is not None
+        and hasattr(message, "inline_manager")
+        and not isinstance(message, BotInlineMessage)
+    ):
         with contextlib.suppress(Exception):
             await message.delete()
         return await message.inline_manager.form(
@@ -810,14 +860,16 @@ def is_serializable(x: typing.Any, /) -> bool:
         return False
 
 
+_EXTRACT_URL_RE = re.compile(r"https?://[^\s]+")
+
+
 def extract_urls(text: str) -> list[str]:
     """
     Extract all URLs from text
     :param text: Text to extract URLs from
     :return: List of URLs
     """
-    url_regex = re.compile(r"https?://[^\s]+")
-    return url_regex.findall(text)
+    return _EXTRACT_URL_RE.findall(text)
 
 
 def has_media(message: Message) -> bool:

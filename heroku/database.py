@@ -525,6 +525,26 @@ class Database(dict):
 
         return asset[0] if asset else None
 
+    _IMMUTABLE_TYPES = frozenset({str, int, float, bool, type(None)})
+
+    @classmethod
+    def _copy_value(cls, value):
+        vtype = type(value)
+        imm = cls._IMMUTABLE_TYPES
+        if vtype in imm:
+            return value
+        if vtype is list:
+            return [
+                item if type(item) in imm else cls._copy_value(item)
+                for item in value
+            ]
+        if vtype is dict:
+            return {
+                k: v if type(v) in imm else cls._copy_value(v)
+                for k, v in value.items()
+            }
+        return copy.deepcopy(value)
+
     def get(
         self,
         owner: str,
@@ -532,7 +552,17 @@ class Database(dict):
         default: JSONSerializable | None = None,
     ) -> JSONSerializable:
         """Get database key snapshot"""
-        return copy.deepcopy(self._get_raw(owner, key, default))
+        try:
+            value = self[owner][key]
+        except KeyError:
+            value = default
+        vtype = type(value)
+        if vtype in self._IMMUTABLE_TYPES:
+            return value
+        try:
+            return self._copy_value(value)
+        except RecursionError:
+            return copy.deepcopy(value)
 
     def _get_raw(
         self,
@@ -562,21 +592,21 @@ class Database(dict):
 
     def set(self, owner: str, key: str, value: JSONSerializable) -> bool:
         """Set database key"""
-        if not utils.is_serializable(owner):
+        if type(owner) is not str and not utils.is_serializable(owner):
             raise RuntimeError(
                 "Attempted to write object to "
                 f"{owner=} ({type(owner)=}) of database. It is not "
                 "JSON-serializable key which will cause errors"
             )
 
-        if not utils.is_serializable(key):
+        if type(key) is not str and not utils.is_serializable(key):
             raise RuntimeError(
                 "Attempted to write object to "
                 f"{key=} ({type(key)=}) of database. It is not "
                 "JSON-serializable key which will cause errors"
             )
 
-        if not utils.is_serializable(value):
+        if type(value) not in self._IMMUTABLE_TYPES and not utils.is_serializable(value):
             raise RuntimeError(
                 "Attempted to write object of "
                 f"{key=} ({type(value)=}) to database. It is not "

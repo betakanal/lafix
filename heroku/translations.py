@@ -92,11 +92,15 @@ def normalize_language(language: str) -> str:
 
 
 def normalize_language_token(language: str) -> str:
-    return language if utils.check_url(language) else normalize_language(language)
+    return (
+        language
+        if "//" in language and utils.check_url(language)
+        else normalize_language(language)
+    )
 
 
 def iter_language_codes(language: str) -> typing.Iterator[str]:
-    if utils.check_url(language):
+    if "//" in language and utils.check_url(language):
         yield language
         return
 
@@ -116,9 +120,12 @@ def get_language_pack_path(language: str) -> Path | None:
 
 
 def fmt(text: str, kwargs: dict) -> str:
+    if not kwargs or "{" not in text:
+        return text
     for key, value in kwargs.items():
-        if f"{{{key}}}" in text:
-            text = text.replace(f"{{{key}}}", str(value))
+        token = f"{{{key}}}"
+        if token in text:
+            text = text.replace(token, str(value))
 
     return text
 
@@ -410,14 +417,104 @@ class Translator(BaseTranslator):
         return any_
 
 
+class _LazyExternalPacks(dict):
+    """Language pack map for ExternalTranslator that loads each pack on first access."""
+
+    __slots__ = ("_translator", "_loaded_all")
+
+    def __init__(self, translator: "ExternalTranslator"):
+        super().__init__()
+        self._translator = translator
+        self._loaded_all = False
+
+    def _load(self, lang: str) -> dict:
+        pack_path = get_language_pack_path(lang)
+        return (
+            self._translator._get_pack_content(pack_path, prefix="")
+            if pack_path
+            else {}
+        )
+
+    def _ensure_all(self) -> None:
+        if not self._loaded_all:
+            self._loaded_all = True
+            for lang in SUPPORTED_LANGUAGES:
+                if not dict.__contains__(self, lang):
+                    dict.__setitem__(self, lang, self._load(lang))
+
+    def __missing__(self, lang: str) -> dict:
+        if lang not in SUPPORTED_LANGUAGES:
+            raise KeyError(lang)
+        data = self._load(lang)
+        dict.__setitem__(self, lang, data)
+        return data
+
+    def __contains__(self, lang: object) -> bool:
+        return dict.__contains__(self, lang) or lang in SUPPORTED_LANGUAGES
+
+    def get(self, lang: str, default=None):
+        if dict.__contains__(self, lang):
+            return dict.__getitem__(self, lang)
+        if lang in SUPPORTED_LANGUAGES:
+            return self[lang]
+        return default
+
+    def __iter__(self):
+        self._ensure_all()
+        return dict.__iter__(self)
+
+    def __len__(self) -> int:
+        self._ensure_all()
+        return dict.__len__(self)
+
+    def keys(self):
+        self._ensure_all()
+        return dict.keys(self)
+
+    def values(self):
+        self._ensure_all()
+        return dict.values(self)
+
+    def items(self):
+        self._ensure_all()
+        return dict.items(self)
+
+    def copy(self):
+        self._ensure_all()
+        return dict.copy(self)
+
+    def __eq__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyExternalPacks):
+            other._ensure_all()
+        return dict.__eq__(self, other)
+
+    def __repr__(self):
+        self._ensure_all()
+        return dict.__repr__(self)
+
+    def __or__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyExternalPacks):
+            other._ensure_all()
+        return dict.__or__(self, other)
+
+    def __ror__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyExternalPacks):
+            other._ensure_all()
+        return dict.__ror__(self, other)
+
+    def __ior__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyExternalPacks):
+            other._ensure_all()
+        return dict.__ior__(self, other)
+
+
 class ExternalTranslator(BaseTranslator):
     def __init__(self):
-        self.data = {}
-        for lang in SUPPORTED_LANGUAGES:
-            pack_path = get_language_pack_path(lang)
-            self.data[lang] = (
-                self._get_pack_content(pack_path, prefix="") if pack_path else {}
-            )
+        self.data = _LazyExternalPacks(self)
 
     def get(self, key: str, lang: str) -> str:
         return self.data[lang].get(key, False) or key
@@ -425,7 +522,7 @@ class ExternalTranslator(BaseTranslator):
     def getdict(self, key: str, **kwargs) -> dict:
         return {
             lang: fmt(self.data[lang].get(key, False) or key, kwargs)
-            for lang in self.data
+            for lang in SUPPORTED_LANGUAGES
         }
 
 
@@ -439,6 +536,9 @@ class Strings:
     def __init__(self, mod: Module, translator: Translator):  # skipcq: PYL-W0621
         self._mod = mod
         self._translator = translator
+        self._mod_prefix = f"{mod.__module__}."
+        self._lang_key_cache = None
+        self._lang_attrs_cache: tuple[str, ...] = ()
 
         if not translator:
             logger.debug("Module %s got empty translator %s", mod, translator)
@@ -448,53 +548,47 @@ class Strings:
 
     def get(self, key: str, lang: str | None = None) -> str:
         try:
-            return self._translator.raw_data[lang][f"{self._mod.__module__}.{key}"]
+            return self._translator.raw_data[lang][f"{self._mod_prefix}{key}"]
         except KeyError:
             return self[key]
 
     def __getitem__(self, key: str) -> str:
-        return (
-            self.external_strings.get(key, None)
-            or (
-                self._translator.getkey(f"{self._mod.__module__}.{key}")
-                if self._translator is not None
-                else False
-            )
-            or (
-                getattr(
-                    self._mod,
-                    next(
-                        (
-                            f"strings_{lang}"
-                            for original_lang in (
-                                self._translator.db.get(
-                                    __name__,
-                                    "lang",
-                                    "en",
-                                ).split(" ")
-                                if self._translator is not None
-                                else ["en"]
-                            )
-                            for lang in (
-                                list(iter_language_codes(original_lang))
-                                + (
-                                    ["en"]
-                                    if original_lang in ["leet", "uwu", "neofit"]
-                                    else ["ru"] if original_lang == "tiktok" else []
-                                )
-                            )
-                            if hasattr(self._mod, f"strings_{lang}")
-                            and isinstance(getattr(self._mod, f"strings_{lang}"), dict)
-                            and key in getattr(self._mod, f"strings_{lang}")
-                        ),
-                        _MISSING_STRINGS_ATTR,
-                    ),
-                    self._base_strings,
-                ).get(key)
-                if self._translator is not None
-                else self._base_strings.get(key)
-            )
-            or self._base_strings.get(key, f"Unknown strings: {key}")
+        val = self.external_strings.get(key)
+        if val:
+            return val
+
+        tr = self._translator
+        if tr is not None:
+            val = tr.getkey(f"{self._mod_prefix}{key}")
+            if val:
+                return val
+
+            db = tr.db
+            getter = getattr(db, "get_nocopy", None) or db.get
+            lang_raw = getter(__name__, "lang", "en")
+            if lang_raw != self._lang_key_cache:
+                attrs = []
+                for original_lang in lang_raw.split(" "):
+                    for lang in iter_language_codes(original_lang):
+                        attrs.append(f"strings_{lang}")
+                    if original_lang in ("leet", "uwu", "neofit"):
+                        attrs.append("strings_en")
+                    elif original_lang == "tiktok":
+                        attrs.append("strings_ru")
+                self._lang_key_cache = lang_raw
+                self._lang_attrs_cache = tuple(attrs)
+
+            mod = self._mod
+            for attr in self._lang_attrs_cache:
+                table = getattr(mod, attr, None)
+                if isinstance(table, dict) and key in table:
+                    val = table.get(key)
+                    if val:
+                        return val
+                    break
+
+        return self._base_strings.get(key) or self._base_strings.get(
+            key, f"Unknown strings: {key}"
         )
 
     def __call__(

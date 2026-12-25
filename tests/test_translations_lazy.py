@@ -61,7 +61,7 @@ class ParsedPackCacheTest(unittest.TestCase):
         def fail_parse(content, suffix):
             raise AssertionError("pack must be served from the disk cache")
 
-        saved = BaseTranslator._parse_pack
+        saved = BaseTranslator.__dict__["_parse_pack"]
         BaseTranslator._parse_pack = staticmethod(fail_parse)
         try:
             data2 = translator._get_pack_content(pack)

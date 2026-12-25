@@ -19,11 +19,104 @@ import grapheme
 import emoji
 
 from . import utils
-from .translations import SUPPORTED_LANGUAGES, translator
+from .translations import SUPPORTED_LANGUAGES, fmt, translator
 
 ConfigAllowedTypes = typing.Union[tuple, list, str, int, bool, None]
 
 ALLOWED_EMOJIS = set(emoji.EMOJI_DATA.keys())
+
+
+class _LazyDocDict(dict):
+    """Language-keyed validator doc dict computed lazily per requested language."""
+
+    __slots__ = ("_builder", "_loaded_all")
+
+    def __init__(self, builder: Callable[[str], str]):
+        super().__init__()
+        self._builder = builder
+        self._loaded_all = False
+
+    def _ensure_all(self) -> None:
+        if not self._loaded_all:
+            self._loaded_all = True
+            for lang in SUPPORTED_LANGUAGES:
+                if not dict.__contains__(self, lang):
+                    dict.__setitem__(self, lang, self._builder(lang))
+
+    def __missing__(self, lang: str) -> str:
+        if lang not in SUPPORTED_LANGUAGES:
+            raise KeyError(lang)
+        value = self._builder(lang)
+        dict.__setitem__(self, lang, value)
+        return value
+
+    def __contains__(self, lang: object) -> bool:
+        return dict.__contains__(self, lang) or lang in SUPPORTED_LANGUAGES
+
+    def get(self, lang: str, default=None):
+        if dict.__contains__(self, lang):
+            return dict.__getitem__(self, lang)
+        if lang in SUPPORTED_LANGUAGES:
+            return self[lang]
+        return default
+
+    def __iter__(self):
+        self._ensure_all()
+        return dict.__iter__(self)
+
+    def __len__(self) -> int:
+        self._ensure_all()
+        return dict.__len__(self)
+
+    def keys(self):
+        self._ensure_all()
+        return dict.keys(self)
+
+    def values(self):
+        self._ensure_all()
+        return dict.values(self)
+
+    def items(self):
+        self._ensure_all()
+        return dict.items(self)
+
+    def copy(self):
+        self._ensure_all()
+        return dict.copy(self)
+
+    def __eq__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyDocDict):
+            other._ensure_all()
+        return dict.__eq__(self, other)
+
+    def __repr__(self):
+        self._ensure_all()
+        return dict.__repr__(self)
+
+    def __or__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyDocDict):
+            other._ensure_all()
+        return dict.__or__(self, other)
+
+    def __ror__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyDocDict):
+            other._ensure_all()
+        return dict.__ror__(self, other)
+
+    def __ior__(self, other):
+        self._ensure_all()
+        if isinstance(other, _LazyDocDict):
+            other._ensure_all()
+        return dict.__ior__(self, other)
+
+
+def _lazy_doc(key: str, **kwargs) -> _LazyDocDict:
+    if kwargs:
+        return _LazyDocDict(lambda lang: fmt(translator.get(key, lang), kwargs))
+    return _LazyDocDict(lambda lang: translator.get(key, lang))
 
 
 class ValidationError(Exception):
@@ -84,7 +177,7 @@ class Boolean(Validator):
     def __init__(self):
         super().__init__(
             self._validate,
-            translator.getdict("validators.boolean"),
+            _lazy_doc("validators.boolean"),
             _internal_id="Boolean",
         )
 
@@ -111,65 +204,38 @@ class Integer(Validator):
         minimum: int | None = None,
         maximum: int | None = None,
     ):
-        _signs = (
-            translator.getdict("validators.positive")
+        sign_key = (
+            "validators.positive"
             if minimum is not None and minimum == 0
             else (
-                translator.getdict("validators.negative")
+                "validators.negative"
                 if maximum is not None and maximum == 0
-                else {}
+                else None
             )
         )
-        _digits = (
-            translator.getdict("validators.digits", digits=digits)
-            if digits is not None
-            else {}
-        )
 
-        match True:
-            case _ if minimum is not None and minimum != 0:
-                doc = (
-                    {
-                        lang: text.format(
-                            sign=_signs.get(lang, ""),
-                            digits=_digits.get(lang, ""),
-                            minimum=minimum,
-                        )
-                        for lang, text in translator.getdict(
-                            "validators.integer_min"
-                        ).items()
-                    }
-                    if maximum is None and maximum != 0
-                    else {
-                        lang: text.format(
-                            sign=_signs.get(lang, ""),
-                            digits=_digits.get(lang, ""),
-                            minimum=minimum,
-                            maximum=maximum,
-                        )
-                        for lang, text in translator.getdict(
-                            "validators.integer_range"
-                        ).items()
-                    }
+        def build_doc(lang: str) -> str:
+            sign = translator.get(sign_key, lang) if sign_key else ""
+            digits_text = (
+                fmt(translator.get("validators.digits", lang), {"digits": digits})
+                if digits is not None
+                else ""
+            )
+            if minimum is not None and minimum != 0:
+                if maximum is None and maximum != 0:
+                    return translator.get("validators.integer_min", lang).format(
+                        sign=sign, digits=digits_text, minimum=minimum
+                    )
+                return translator.get("validators.integer_range", lang).format(
+                    sign=sign, digits=digits_text, minimum=minimum, maximum=maximum
                 )
-            case _ if maximum is None and maximum != 0:
-                doc = {
-                    lang: text.format(
-                        sign=_signs.get(lang, ""), digits=_digits.get(lang, "")
-                    )
-                    for lang, text in translator.getdict("validators.integer").items()
-                }
-            case _:
-                doc = {
-                    lang: text.format(
-                        sign=_signs.get(lang, ""),
-                        digits=_digits.get(lang, ""),
-                        maximum=maximum,
-                    )
-                    for lang, text in translator.getdict(
-                        "validators.integer_max"
-                    ).items()
-                }
+            if maximum is None and maximum != 0:
+                return translator.get("validators.integer", lang).format(
+                    sign=sign, digits=digits_text
+                )
+            return translator.get("validators.integer_max", lang).format(
+                sign=sign, digits=digits_text, maximum=maximum
+            )
 
         super().__init__(
             functools.partial(
@@ -178,7 +244,7 @@ class Integer(Validator):
                 minimum=minimum,
                 maximum=maximum,
             ),
-            doc,
+            _LazyDocDict(build_doc),
             _internal_id="Integer",
         )
 
@@ -224,9 +290,9 @@ class Choice(Validator):
     ):
         super().__init__(
             functools.partial(self._validate, possible_values=possible_values),
-            translator.getdict(
+            _lazy_doc(
                 "validators.choice",
-                possible=" / ".join(list(map(str, possible_values))),
+                possible=" / ".join(map(str, possible_values)),
             ),
             _internal_id="Choice",
         )
@@ -239,9 +305,14 @@ class Choice(Validator):
         possible_values: list[ConfigAllowedTypes],
     ) -> ConfigAllowedTypes:
         if value not in possible_values:
+            # "1" may come as int after `ast.literal_eval`, compare as strings too
+            for possible in possible_values:
+                if str(possible) == str(value):
+                    return possible
+
             raise ValidationError(
                 f"Passed value ({value}) is not one of the following:"
-                f" {' / '.join(list(map(str, possible_values)))}"
+                f" {' / '.join(map(str, possible_values))}"
             )
 
         return value
@@ -258,10 +329,10 @@ class MultiChoice(Validator):
         possible_values: list[ConfigAllowedTypes],
         /,
     ):
-        possible = " / ".join(list(map(str, possible_values)))
+        possible = " / ".join(map(str, possible_values))
         super().__init__(
             functools.partial(self._validate, possible_values=possible_values),
-            translator.getdict("validators.multichoice", possible=possible),
+            _lazy_doc("validators.multichoice", possible=possible),
             _internal_id="MultiChoice",
         )
 
@@ -275,12 +346,20 @@ class MultiChoice(Validator):
         if not isinstance(value, (list, tuple)):
             value = [value]
 
-        for item in value:
+        value = list(value)
+        for i, item in enumerate(value):
             if item not in possible_values:
-                raise ValidationError(
-                    f"One of passed values ({item}) is not one of the following:"
-                    f" {' / '.join(list(map(str, possible_values)))}"
-                )
+                matches = [
+                    possible
+                    for possible in possible_values
+                    if str(possible) == str(item)
+                ]
+                if not matches:
+                    raise ValidationError(
+                        f"One of passed values ({item}) is not one of the following:"
+                        f" {' / '.join(map(str, possible_values))}"
+                    )
+                value[i] = matches[0]
 
         return list(set(value))
 
@@ -302,32 +381,43 @@ class Series(Validator):
         max_len: int | None = None,
         fixed_len: int | None = None,
     ):
-        def trans(lang: str) -> str:
-            return validator.doc.get(lang, validator.doc["en"])
-
-        _each = (
-            {
-                lang: text.format(each=trans(lang))
-                for lang, text in translator.getdict("validators.each").items()
-            }
-            if validator is not None
-            else {}
-        )
-
-        match True:
-            case _ if fixed_len is not None:
-                _len = translator.getdict("validators.fixed_len", fixed_len=fixed_len)
-            case _ if min_len is None:
-                if max_len is None:
-                    _len = {}
-                else:
-                    _len = translator.getdict("validators.max_len", max_len=max_len)
-            case _ if max_len is not None:
-                _len = translator.getdict(
-                    "validators.len_range", min_len=min_len, max_len=max_len
+        def build_doc(lang: str) -> str:
+            if validator is not None:
+                each_val = validator.doc.get(lang, validator.doc["en"])
+                each_text = translator.get("validators.each", lang).format(
+                    each=each_val
                 )
-            case _:
-                _len = translator.getdict("validators.min_len", min_len=min_len)
+            else:
+                each_text = ""
+
+            if fixed_len is not None:
+                len_text = fmt(
+                    translator.get("validators.fixed_len", lang),
+                    {"fixed_len": fixed_len},
+                )
+            elif min_len is None:
+                len_text = (
+                    ""
+                    if max_len is None
+                    else fmt(
+                        translator.get("validators.max_len", lang),
+                        {"max_len": max_len},
+                    )
+                )
+            elif max_len is not None:
+                len_text = fmt(
+                    translator.get("validators.len_range", lang),
+                    {"min_len": min_len, "max_len": max_len},
+                )
+            else:
+                len_text = fmt(
+                    translator.get("validators.min_len", lang),
+                    {"min_len": min_len},
+                )
+
+            return translator.get("validators.series", lang).format(
+                each=each_text, len=len_text
+            )
 
         super().__init__(
             functools.partial(
@@ -337,10 +427,7 @@ class Series(Validator):
                 max_len=max_len,
                 fixed_len=fixed_len,
             ),
-            {
-                lang: text.format(each=_each.get(lang, ""), len=_len.get(lang, ""))
-                for lang, text in translator.getdict("validators.series").items()
-            },
+            _LazyDocDict(build_doc),
             _internal_id="Series",
         )
 
@@ -398,7 +485,7 @@ class Link(Validator):
     def __init__(self):
         super().__init__(
             lambda value: self._validate(value),
-            translator.getdict("validators.link"),
+            _lazy_doc("validators.link"),
             _internal_id="Link",
         )
 
@@ -428,22 +515,22 @@ class String(Validator):
         max_len: int | None = None,
     ):
         if length is not None:
-            doc = translator.getdict("validators.string_fixed_len", length=length)
+            doc = _lazy_doc("validators.string_fixed_len", length=length)
         else:
             match True:
                 case _ if min_len is None:
                     if max_len is None:
-                        doc = translator.getdict("validators.string")
+                        doc = _lazy_doc("validators.string")
                     else:
-                        doc = translator.getdict(
+                        doc = _lazy_doc(
                             "validators.string_max_len", max_len=max_len
                         )
                 case _ if max_len is not None:
-                    doc = translator.getdict(
+                    doc = _lazy_doc(
                         "validators.string_len_range", min_len=min_len, max_len=max_len
                     )
                 case _:
-                    doc = translator.getdict(
+                    doc = _lazy_doc(
                         "validators.string_min_len", min_len=min_len
                     )
 
@@ -517,7 +604,7 @@ class RegExp(Validator):
             raise Exception(f"{regex} is not a valid regex") from e
 
         if description is None:
-            doc = translator.getdict("validators.regex", regex=regex)
+            doc = _lazy_doc("validators.regex", regex=regex)
         else:
             if isinstance(description, str):
                 doc = {"en": description}
@@ -556,43 +643,31 @@ class Float(Validator):
         minimum: float | None = None,
         maximum: float | None = None,
     ):
-        _signs = (
-            translator.getdict("validators.positive")
+        sign_key = (
+            "validators.positive"
             if minimum is not None and minimum == 0
             else (
-                translator.getdict("validators.negative")
+                "validators.negative"
                 if maximum is not None and maximum == 0
-                else {}
+                else None
             )
         )
 
-        if minimum is not None and minimum != 0:
-            doc = (
-                {
-                    lang: text.format(sign=_signs.get(lang, ""), minimum=minimum)
-                    for lang, text in translator.getdict("validators.float_min").items()
-                }
-                if maximum is None and maximum != 0
-                else {
-                    lang: text.format(
-                        sign=_signs.get(lang, ""), minimum=minimum, maximum=maximum
+        def build_doc(lang: str) -> str:
+            sign = translator.get(sign_key, lang) if sign_key else ""
+            if minimum is not None and minimum != 0:
+                if maximum is None and maximum != 0:
+                    return translator.get("validators.float_min", lang).format(
+                        sign=sign, minimum=minimum
                     )
-                    for lang, text in translator.getdict(
-                        "validators.float_range"
-                    ).items()
-                }
+                return translator.get("validators.float_range", lang).format(
+                    sign=sign, minimum=minimum, maximum=maximum
+                )
+            if maximum is None and maximum != 0:
+                return translator.get("validators.float", lang).format(sign=sign)
+            return translator.get("validators.float_max", lang).format(
+                sign=sign, maximum=maximum
             )
-
-        elif maximum is None and maximum != 0:
-            doc = {
-                lang: text.format(sign=_signs.get(lang, ""))
-                for lang, text in translator.getdict("validators.float").items()
-            }
-        else:
-            doc = {
-                lang: text.format(sign=_signs.get(lang, ""), maximum=maximum)
-                for lang, text in translator.getdict("validators.float_max").items()
-            }
 
         super().__init__(
             functools.partial(
@@ -600,7 +675,7 @@ class Float(Validator):
                 minimum=minimum,
                 maximum=maximum,
             ),
-            doc,
+            _LazyDocDict(build_doc),
             _internal_id="Float",
         )
 
@@ -654,21 +729,16 @@ class TelegramID(Validator):
 
 class Union(Validator):
     def __init__(self, *validators):
-        doc = translator.getdict("validators.union")
-
-        def case(x: str) -> str:
-            return x[0].upper() + x[1:]
-
-        for validator in validators:
-            for key in doc:
-                doc[key] += f"- {case(validator.doc.get(key, validator.doc['en']))}\n"
-
-        for key, value in doc.items():
-            doc[key] = value.strip()
+        def build_doc(lang: str) -> str:
+            text = translator.get("validators.union", lang)
+            for validator in validators:
+                vdoc = validator.doc.get(lang, validator.doc["en"])
+                text += f"- {vdoc[0].upper() + vdoc[1:]}\n"
+            return text.strip()
 
         super().__init__(
             functools.partial(self._validate, validators=validators),
-            doc,
+            _LazyDocDict(build_doc),
             _internal_id="Union",
         )
 
@@ -692,13 +762,13 @@ class NoneType(Validator):
     def __init__(self):
         super().__init__(
             self._validate,
-            translator.getdict("validators.empty"),
+            _lazy_doc("validators.empty"),
             _internal_id="NoneType",
         )
 
     @staticmethod
     def _validate(value: ConfigAllowedTypes, /) -> None:
-        if not value:
+        if value:
             raise ValidationError(f"Passed value ({value}) is not None")
 
         return None
@@ -741,17 +811,17 @@ class Emoji(Validator):
     ):
         match True:
             case _ if length is not None:
-                doc = translator.getdict("validators.emoji_fixed_len", length=length)
+                doc = _lazy_doc("validators.emoji_fixed_len", length=length)
             case _ if min_len is not None and max_len is not None:
-                doc = translator.getdict(
+                doc = _lazy_doc(
                     "validators.emoji_len_range", min_len=min_len, max_len=max_len
                 )
             case _ if min_len is not None:
-                doc = translator.getdict("validators.emoji_min_len", min_len=min_len)
+                doc = _lazy_doc("validators.emoji_min_len", min_len=min_len)
             case _ if max_len is not None:
-                doc = translator.getdict("validators.emoji_max_len", max_len=max_len)
+                doc = _lazy_doc("validators.emoji_max_len", max_len=max_len)
             case _:
-                doc = translator.getdict("validators.emoji")
+                doc = _lazy_doc("validators.emoji")
 
         super().__init__(
             functools.partial(
@@ -810,8 +880,8 @@ class Emoji(Validator):
 class EntityLike(RegExp):
     def __init__(self):
         super().__init__(
-            regex=r"^(?:@|https?://t\.me/)?(?:[a-zA-Z0-9_]{5,32}|[a-zA-Z0-9_]{1,32}\?[a-zA-Z0-9_]{1,32})$",
-            description=translator.getdict("validators.entity_like"),
+            regex=r"^(?:-?\d+|(?:@|https?://t\.me/)?(?:[a-zA-Z0-9_]{5,32}|[a-zA-Z0-9_]{1,32}\?[a-zA-Z0-9_]{1,32}))$",
+            description=_lazy_doc("validators.entity_like"),
         )
 
     @staticmethod
@@ -822,16 +892,15 @@ class EntityLike(RegExp):
         regex: str,
         flags: re.RegexFlag | None,
     ) -> str | int:
-        value = super()._validate(value, regex=regex, flags=flags)
+        value = RegExp._validate(value, regex=regex, flags=flags)
 
-        if value.isdigit():
-            if value.startswith("-100"):
+        if value.lstrip("-").isdigit():
+            if value.startswith("-100") and len(value) > 4:
                 value = value[4:]
 
-            value = int(value)
+            return int(value)
 
-        if value.startswith("https://t.me/"):
-            value = value.split("https://t.me/")[1]
+        value = re.sub(r"^https?://t\.me/", "", value)
 
         if not value.startswith("@"):
             value = f"@{value}"

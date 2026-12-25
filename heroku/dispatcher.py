@@ -22,6 +22,7 @@ from collections.abc import Callable
 import re
 import sys
 import traceback
+from types import FunctionType, SimpleNamespace
 
 from herokutl import events
 from herokutl.errors import FloodWaitError, RPCError
@@ -154,14 +155,22 @@ _TAG_CHECKS = {
     "from_id": lambda m, func: getattr(m, "sender_id", None) == func.from_id,
     "chat_id": lambda m, func: utils.get_chat_id(m)
     == (
-        func.chat_id
-        if not str(func.chat_id).startswith("-100")
-        else int(str(func.chat_id)[4:])
+        int(s[4:])
+        if (s := str(func.chat_id)).startswith("-100")
+        else func.chat_id
     ),
     "regex": lambda m, func: (
         isinstance(m, Message) and re.search(func.regex, m.raw_text)
     ),
 }
+
+
+_TAG_KEYS_CACHE: dict[tuple, tuple[str, ...]] = {}
+_GREP_ESCAPE_RE = re.compile(r"\|\| ?grep")
+_GREP_MATCH_RE = re.compile(r".+\| ?grep (.+)")
+_GREP_STRIP_RE = re.compile(r"\| ?grep.+")
+_GREP_UNGREP_RE = re.compile(r"-v (.+)")
+_GREP_SPLIT_RE = re.compile(r"(.+) -v .+")
 
 
 def _decrement_ratelimit(delay, data, key, severity):
@@ -291,30 +300,34 @@ class CommandDispatcher:
         return ret
 
     def _handle_grep(self, message: Message) -> Message:
+        raw_text = message.raw_text or ""
+        if "|" not in raw_text or "grep" not in raw_text:
+            return message
+
         # Allow escaping grep with double stick
         if "||grep" in message.text or "|| grep" in message.text:
-            message.raw_text = re.sub(r"\|\| ?grep", "| grep", message.raw_text)
-            message.text = re.sub(r"\|\| ?grep", "| grep", message.text)
-            message.message = re.sub(r"\|\| ?grep", "| grep", message.message)
+            message.raw_text = _GREP_ESCAPE_RE.sub("| grep", message.raw_text)
+            message.text = _GREP_ESCAPE_RE.sub("| grep", message.text)
+            message.message = _GREP_ESCAPE_RE.sub("| grep", message.message)
             return message
 
-        grep = False
-        if not re.search(r".+\| ?grep (.+)", message.raw_text):
+        grep_match = _GREP_MATCH_RE.search(raw_text)
+        if not grep_match:
             return message
 
-        grep = re.search(r".+\| ?grep (.+)", message.raw_text).group(1)
-        message.text = re.sub(r"\| ?grep.+", "", message.text)
-        message.raw_text = re.sub(r"\| ?grep.+", "", message.raw_text)
-        message.message = re.sub(r"\| ?grep.+", "", message.message)
+        grep = grep_match.group(1)
+        message.text = _GREP_STRIP_RE.sub("", message.text)
+        message.raw_text = _GREP_STRIP_RE.sub("", message.raw_text)
+        message.message = _GREP_STRIP_RE.sub("", message.message)
 
         ungrep = False
 
         if grep.startswith("-v "):
             ungrep = grep[3:]
             grep = False
-        elif re.search(r"-v (.+)", grep):
-            ungrep = re.search(r"-v (.+)", grep).group(1)
-            grep = re.sub(r"(.+) -v .+", r"\g<1>", grep)
+        elif ungrep_match := _GREP_UNGREP_RE.search(grep):
+            ungrep = ungrep_match.group(1)
+            grep = _GREP_SPLIT_RE.sub(r"\g<1>", grep)
 
         grep = utils.escape_html(grep).strip() if grep else False
         ungrep = utils.escape_html(ungrep).strip() if ungrep else False
@@ -723,10 +736,14 @@ class CommandDispatcher:
                 hours = exc.seconds // 3600
                 minutes = (exc.seconds % 3600) // 60
                 seconds = exc.seconds % 60
-                hours = f"{hours} hours, " if hours else ""
-                minutes = f"{minutes} minutes, " if minutes else ""
-                seconds = f"{seconds} seconds" if seconds else ""
-                fw_time = f"{hours}{minutes}{seconds}"
+                fw_time = (
+                    " ".join(
+                        f"{value}{unit}"
+                        for value, unit in ((hours, "h"), (minutes, "m"), (seconds, "s"))
+                        if value
+                    )
+                    or "0s"
+                )
                 txt = (
                     self._client.loader.lookup("translations")
                     .strings("fw_error")
@@ -773,6 +790,32 @@ class CommandDispatcher:
         event: events.NewMessage | events.MessageDeleted,
         func: Callable,
     ) -> bool:
+        raw_func = getattr(func, "__func__", func)
+        raw_type = type(raw_func)
+        if raw_type is FunctionType or raw_type is SimpleNamespace:
+            func_dict = raw_func.__dict__
+            if not func_dict:
+                return False
+            if not func_dict.get("no_commands") and not func_dict.get("only_commands"):
+                m = (
+                    event
+                    if isinstance(event, Message)
+                    else getattr(event, "message", event)
+                )
+                key = tuple(func_dict)
+                active = _TAG_KEYS_CACHE.get(key)
+                if active is None:
+                    active = tuple(tag for tag in ALL_TAGS if tag in func_dict)
+                    if len(_TAG_KEYS_CACHE) >= 1024:
+                        _TAG_KEYS_CACHE.clear()
+                    _TAG_KEYS_CACHE[key] = active
+                checks = _TAG_CHECKS
+                for tag in active:
+                    if func_dict.get(tag):
+                        check = checks.get(tag)
+                        if check is not None and not check(m, func):
+                            return True
+                return False
         return bool(await self._handle_tags_ext(event, func))
 
     async def _handle_tags_ext(
@@ -788,26 +831,65 @@ class CommandDispatcher:
         """
         m = event if isinstance(event, Message) else getattr(event, "message", event)
 
-        return (
-            "no_commands"
-            if getattr(func, "no_commands", False)
-            and await self._handle_command(event, watcher=True)
-            else (
-                "only_commands"
-                if getattr(func, "only_commands", False)
-                and not await self._handle_command(event, watcher=True)
-                else next(
-                    (
-                        tag
-                        for tag in ALL_TAGS
-                        if getattr(func, tag, False)
-                        and tag in _TAG_CHECKS
-                        and not _TAG_CHECKS[tag](m, func)
-                    ),
-                    None,
-                )
-            )
-        )
+        raw_func = getattr(func, "__func__", func)
+        raw_type = type(raw_func)
+        if raw_type.__module__ in ("builtins", "types") and raw_type.__name__ in (
+            "function",
+            "SimpleNamespace",
+        ):
+            func_dict = raw_func.__dict__
+            if not func_dict:
+                return None
+
+            if func_dict.get("no_commands") and await self._handle_command(
+                event, watcher=True
+            ):
+                return "no_commands"
+            if func_dict.get("only_commands") and not await self._handle_command(
+                event, watcher=True
+            ):
+                return "only_commands"
+
+            try:
+                cache = _TAG_KEYS_CACHE
+            except NameError:
+                cache = None
+
+            if cache is not None:
+                key = tuple(func_dict)
+                active = cache.get(key)
+                if active is None:
+                    active = tuple(tag for tag in ALL_TAGS if tag in func_dict)
+                    if len(cache) >= 1024:
+                        cache.clear()
+                    cache[key] = active
+            else:
+                active = tuple(tag for tag in ALL_TAGS if tag in func_dict)
+
+            checks = _TAG_CHECKS
+            for tag in active:
+                if func_dict.get(tag):
+                    check = checks.get(tag)
+                    if check is not None and not check(m, func):
+                        return tag
+            return None
+
+        if getattr(func, "no_commands", False) and await self._handle_command(
+            event, watcher=True
+        ):
+            return "no_commands"
+        if getattr(func, "only_commands", False) and not await self._handle_command(
+            event, watcher=True
+        ):
+            return "only_commands"
+
+        checks = _TAG_CHECKS
+        for tag in ALL_TAGS:
+            if getattr(func, tag, False):
+                check = checks.get(tag)
+                if check is not None and not check(m, func):
+                    return tag
+        return None
 
     async def handle_incoming(
         self,
@@ -829,36 +911,41 @@ class CommandDispatcher:
 
         # Read once per message instead of once per watcher
         bl = self._db.get_nocopy(main.__name__, "disabled_watchers", {})
+        is_message = isinstance(message, Message)
+        chat_prefix = f"{chat_id}."
+        bl_chats_set = set(blacklist_chats) if blacklist_chats else ()
+        wl_mods_set = set(whitelist_modules) if whitelist_modules else ()
 
         for func in self._modules.watchers:
             modname = str(func.__self__.__class__.strings["name"])
+            mod_rules = bl.get(modname)
+            mod_key = f"{chat_prefix}{func.__self__.__module__}"
 
             if (
-                modname in bl
-                and isinstance(message, Message)
+                mod_rules is not None
+                and is_message
                 and (
-                    "*" in bl[modname]
-                    or chat_id in bl[modname]
-                    or "only_chats" in bl[modname]
+                    "*" in mod_rules
+                    or chat_id in mod_rules
+                    or "only_chats" in mod_rules
                     and message.is_private
-                    or "only_pm" in bl[modname]
+                    or "only_pm" in mod_rules
                     and not message.is_private
-                    or "out" in bl[modname]
+                    or "out" in mod_rules
                     and not message.out
-                    or "in" in bl[modname]
+                    or "in" in mod_rules
                     and message.out
                 )
-                or f"{str(chat_id)}.{func.__self__.__module__}" in blacklist_chats
-                or whitelist_modules
-                and f"{str(chat_id)}.{func.__self__.__module__}"
-                not in whitelist_modules
+                or mod_key in bl_chats_set
+                or wl_mods_set
+                and mod_key not in wl_mods_set
                 or await self._handle_tags(event, func)
             ):
                 continue
 
             # Avoid weird AttributeErrors in weird dochub modules by settings placeholder
             # of attributes
-            for placeholder in {"text", "raw_text", "out"}:
+            for placeholder in ("text", "raw_text", "out"):
                 try:
                     if not hasattr(message, placeholder):
                         setattr(message, placeholder, "")

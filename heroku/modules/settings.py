@@ -61,20 +61,33 @@ class CoreMod(loader.Module):
             }
         ]
 
-    async def blacklistcommon(self, message: Message):
+    async def blacklistcommon(self, message: Message, cmd: str):
         args = utils.get_args(message)
 
         if len(args) > 2:
-            await utils.answer(message, self.strings["too_many_args"])
-            return
+            await utils.answer(
+                message,
+                self.strings["too_many_args"].format(
+                    prefix=utils.escape_html(self.get_prefix()), cmd=cmd
+                ),
+            )
+            return None
 
         chatid = None
         module = None
 
         if args:
             try:
-                chatid = int(args[0])
+                chatid = herokutl.utils.resolve_id(int(args[0]))[0]
             except ValueError:
+                if len(args) == 2:
+                    await utils.answer(
+                        message,
+                        self.strings["too_many_args"].format(
+                            prefix=utils.escape_html(self.get_prefix()), cmd=cmd
+                        ),
+                    )
+                    return None
                 module = args[0]
 
         if len(args) == 2:
@@ -83,8 +96,21 @@ class CoreMod(loader.Module):
         if chatid is None:
             chatid = utils.get_chat_id(message)
 
-        module = self.allmodules.get_classname(module)
-        return f"{str(chatid)}.{module}" if module else chatid
+        if not module:
+            return chatid, chatid, None
+
+        mod_inst = self.allmodules.lookup(module)
+        if not isinstance(mod_inst, loader.Module):
+            await utils.answer(
+                message, self.strings["mod404"].format(utils.escape_html(module))
+            )
+            return None
+
+        return (
+            f"{chatid}.{mod_inst.__class__.__module__}",
+            chatid,
+            mod_inst.__class__.__name__,
+        )
 
     @loader.command(
         alias="heroku",
@@ -135,40 +161,57 @@ class CoreMod(loader.Module):
 
     @loader.command()
     async def blacklist(self, message: Message):
-        chatid = await self.blacklistcommon(message)
-        chatid_str = str(chatid)
+        if not (result := await self.blacklistcommon(message, "blacklist")):
+            return
 
-        if chatid_str.startswith("-100"):
-            chatid = chatid_str[4:]
+        key, chatid, module = result
 
         self._db.set(
             main.__name__,
             "blacklist_chats",
-            self._db.get(main.__name__, "blacklist_chats", []) + [chatid],
+            self._db.get(main.__name__, "blacklist_chats", []) + [key],
         )
 
-        await utils.answer(message, self.strings["blacklisted"].format(chatid))
+        await utils.answer(
+            message,
+            (
+                self.strings["blacklisted_module"].format(module=module, chat=chatid)
+                if module
+                else self.strings["blacklisted"].format(chatid)
+            ),
+        )
 
     @loader.command()
     async def unblacklist(self, message: Message):
-        chatid = await self.blacklistcommon(message)
-        chatid_str = str(chatid)
+        if not (result := await self.blacklistcommon(message, "unblacklist")):
+            return
 
-        if chatid_str.startswith("-100"):
-            chatid = chatid_str[4:]
+        key, chatid, module = result
 
         self._db.set(
             main.__name__,
             "blacklist_chats",
-            list(set(self._db.get(main.__name__, "blacklist_chats", [])) - {chatid}),
+            list(
+                set(self._db.get(main.__name__, "blacklist_chats", []))
+                - {key, str(key)}
+            ),
         )
 
-        await utils.answer(message, self.strings["unblacklisted"].format(chatid))
+        await utils.answer(
+            message,
+            (
+                self.strings["unblacklisted_module"].format(module=module, chat=chatid)
+                if module
+                else self.strings["unblacklisted"].format(chatid)
+            ),
+        )
 
     async def getuser(self, message: Message):
         try:
             return int(utils.get_args(message)[0])
-        except (ValueError, IndexError):
+        except ValueError:
+            return False
+        except IndexError:
             if reply := await message.get_reply_message():
                 return reply.sender_id
 

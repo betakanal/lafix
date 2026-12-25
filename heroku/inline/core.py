@@ -401,7 +401,14 @@ class InlineManager(
             self._bot_client.tg_id = telegram_id
             self._bot_client.hikka_me = bot_me
             self._bot_client.heroku_me = bot_me
-            self.bot_username = bot_me.username
+            self.bot_username = bot_me.username or next(
+                (
+                    x.username
+                    for x in (getattr(bot_me, "usernames", None) or ())
+                    if getattr(x, "active", False) and getattr(x, "username", None)
+                ),
+                None,
+            )
             self.bot_id = bot_me.id
             try:
                 self._bot_entity = await self._client.force_get_entity(

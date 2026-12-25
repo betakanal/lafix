@@ -167,23 +167,24 @@ _IMPORT_DEPTH = contextvars.ContextVar("_IMPORT_DEPTH", default=0)
 _MAX_IMPORT_DEPTH = 80
 
 
+_REWRITE_IMPORT_PREFIXES = ("telethon", "hikkatl", "hikka")
+
+
 def patched_import(name: str, *args, **kwargs):
+    if not name.startswith(_REWRITE_IMPORT_PREFIXES):
+        return native_import(name, *args, **kwargs)
     depth = _IMPORT_DEPTH.get()
     if depth > _MAX_IMPORT_DEPTH:
         return native_import(name, *args, **kwargs)
     token = _IMPORT_DEPTH.set(depth + 1)
     try:
-        match name:
-            case s if s.startswith("telethon"):
-                return native_import("herokutl" + name[8:], *args, **kwargs)
-            case s if s.startswith("hikkatl"):
-                return native_import("herokutl" + name[7:], *args, **kwargs)
-            case s if s.startswith("hikkalls"):
-                return native_import(name, *args, **kwargs)
-            case s if s.startswith("hikka"):
-                return native_import("heroku" + name[5:], *args, **kwargs)
-
-        return native_import(name, *args, **kwargs)
+        if name.startswith("telethon"):
+            return native_import("herokutl" + name[8:], *args, **kwargs)
+        if name.startswith("hikkatl"):
+            return native_import("herokutl" + name[7:], *args, **kwargs)
+        if name.startswith("hikkalls"):
+            return native_import(name, *args, **kwargs)
+        return native_import("heroku" + name[5:], *args, **kwargs)
     finally:
         _IMPORT_DEPTH.reset(token)
 
@@ -645,6 +646,8 @@ class Modules:
             self.watchers = watchers
             self._rebuild_alias_index()
             self.inline._reset_reverse_lookup_cache()
+            if hasattr(self, "_lookup_cache"):
+                del self._lookup_cache
 
             logger.debug(
                 (
@@ -1098,22 +1101,81 @@ class Modules:
         for _watcher in instance.heroku_watchers.values():
             self.watchers += [_watcher]
 
+    def _build_lookup_index(self):
+        libs = self.libraries
+        mods = self.modules
+        index: dict[str, tuple] = {}
+        # Libraries take precedence over modules (matching original lookup order)
+        for idx, lib in enumerate(libs):
+            lib_name = getattr(lib, "name", "")
+            if isinstance(lib_name, str) and lib_name:
+                index.setdefault(lib_name.lower(), (True, idx, lib, None, lib_name))
+        for idx, mod in enumerate(mods):
+            mod_cls = mod.__class__
+            mod_name = getattr(mod, "name", "")
+            index.setdefault(
+                mod_cls.__name__.lower(), (False, idx, mod, mod_cls, mod_name)
+            )
+            if isinstance(mod_name, str) and mod_name:
+                index.setdefault(mod_name.lower(), (False, idx, mod, mod_cls, mod_name))
+        cache = (
+            len(libs),
+            len(mods),
+            libs[-1] if libs else None,
+            mods[-1] if mods else None,
+            index,
+        )
+        self._lookup_cache = cache
+        return cache
+
     def lookup(
         self,
         modname: str,
     ) -> bool | Module | Library:
-        return next(
-            (lib for lib in self.libraries if lib.name.lower() == modname.lower()),
-            False,
-        ) or next(
-            (
-                mod
-                for mod in self.modules
-                if mod.__class__.__name__.lower() == modname.lower()
-                or getattr(mod, "name", "").lower() == modname.lower()
-            ),
-            False,
-        )
+        libs = self.libraries
+        mods = self.modules
+        rebuilt = False
+        try:
+            c_libs_len, c_mods_len, c_last_lib, c_last_mod, index = self._lookup_cache
+            if (
+                len(libs) != c_libs_len
+                or len(mods) != c_mods_len
+                or (libs[-1] if libs else None) is not c_last_lib
+                or (mods[-1] if mods else None) is not c_last_mod
+            ):
+                index = self._build_lookup_index()[4]
+                rebuilt = True
+        except AttributeError:
+            index = self._build_lookup_index()[4]
+            rebuilt = True
+
+        key = modname.lower()
+        hit = index.get(key)
+        if hit is not None:
+            is_lib, idx, obj, expected_cls, expected_name = hit
+            if is_lib:
+                if (
+                    idx < len(libs)
+                    and libs[idx] is obj
+                    and getattr(obj, "name", "") == expected_name
+                ):
+                    return obj
+            elif (
+                idx < len(mods)
+                and mods[idx] is obj
+                and obj.__class__ is expected_cls
+                and getattr(obj, "name", "") == expected_name
+            ):
+                return obj
+
+        if not rebuilt:
+            # Verify miss / stale hit in case a module was renamed or replaced in-place
+            index = self._build_lookup_index()[4]
+            hit = index.get(key)
+            if hit is not None:
+                return hit[2]
+
+        return False
 
     @property
     def get_approved_channel(self):
@@ -1163,6 +1225,8 @@ class Modules:
                     self.modules.remove(module)
 
         self.modules += [instance]
+        if hasattr(self, "_lookup_cache"):
+            del self._lookup_cache
 
     def _rebuild_alias_index(self) -> None:
         """Rebuild the alias lookup index from the current command table.
@@ -1232,7 +1296,8 @@ class Modules:
             _heroku_client_id_logging_tag = copy.copy(self.client.tg_id)  # noqa: F841
 
         if hasattr(mod, "config"):
-            modcfg = self._db.get(
+            getter = getattr(self._db, "get_nocopy", None) or self._db.get
+            modcfg = getter(
                 mod.__class__.__name__,
                 "__config__",
                 {},
@@ -1258,6 +1323,8 @@ class Modules:
 
         if not hasattr(mod, "name"):
             mod.name = mod.strings["name"]
+            if hasattr(self, "_lookup_cache"):
+                del self._lookup_cache
 
         if skip_hook:
             return
@@ -1451,6 +1518,8 @@ class Modules:
 
                 logger.debug("Removing module %s for unload", module)
                 self.modules.remove(module)
+                if hasattr(self, "_lookup_cache"):
+                    del self._lookup_cache
 
                 await self._shutdown_module(module, "unload")
 

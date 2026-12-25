@@ -82,9 +82,7 @@ async def invite_inline_bot(
         for participant in await client.get_participants(peer, limit=100)
     ):
         try:
-            await client(
-                InviteToChannelRequest(peer, [client.loader.inline.bot_username])
-            )
+            await client(InviteToChannelRequest(peer, [bot_id]))
         except Exception as e:
             raise RuntimeError(
                 "Can't invite inline bot to the asset chat, "
@@ -95,7 +93,7 @@ async def invite_inline_bot(
         await client(
             EditAdminRequest(
                 channel=peer,
-                user_id=client.loader.inline.bot_username,
+                user_id=bot_id,
                 admin_rights=ChatAdminRights(ban_users=True),
                 rank="Ratko",
             )

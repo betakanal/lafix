@@ -261,8 +261,11 @@ class TelegramLogsHandler(logging.Handler):
 
     def __init__(self, targets: list, capacity: int):
         super().__init__(0)
-        self.buffer = []
-        self.handledbuffer = []
+        from collections import deque
+
+        self._deque_type = deque
+        self._buffer = deque()
+        self._handledbuffer = deque()
         self._queue = []
         self._mods = {}
         self.tg_buff = []
@@ -274,6 +277,26 @@ class TelegramLogsHandler(logging.Handler):
         self.lvl = logging.NOTSET
         self._send_lock = asyncio.Lock()
         self._unsafe_destinations_warned = set()
+
+    @property
+    def buffer(self):
+        return self._buffer
+
+    @buffer.setter
+    def buffer(self, value):
+        self._buffer = (
+            value if isinstance(value, self._deque_type) else self._deque_type(value)
+        )
+
+    @property
+    def handledbuffer(self):
+        return self._handledbuffer
+
+    @handledbuffer.setter
+    def handledbuffer(self, value):
+        self._handledbuffer = (
+            value if isinstance(value, self._deque_type) else self._deque_type(value)
+        )
 
     def install_tg_log(self, mod: Module):
         if getattr(self, "_task", False):
@@ -294,7 +317,11 @@ class TelegramLogsHandler(logging.Handler):
 
     def dump(self):
         """Return a list of logging entries"""
-        return self.handledbuffer + self.buffer
+        self.acquire()
+        try:
+            return list(self._handledbuffer) + list(self._buffer)
+        finally:
+            self.release()
 
     def dumps(
         self,
@@ -302,9 +329,15 @@ class TelegramLogsHandler(logging.Handler):
         client_id: int | None = None,
     ) -> list[str]:
         """Return all entries of minimum level as list of strings"""
+        fmt = self.targets[0].format
+        self.acquire()
+        try:
+            records = (*self._buffer, *self._handledbuffer)
+        finally:
+            self.release()
         return [
-            self.targets[0].format(record)
-            for record in (self.buffer + self.handledbuffer)
+            fmt(record)
+            for record in records
             if record.levelno >= lvl
             and (not record.heroku_caller or client_id == record.heroku_caller)
         ]
@@ -555,27 +588,31 @@ class TelegramLogsHandler(logging.Handler):
                     )
                 ]
 
-        if len(self.buffer) + len(self.handledbuffer) >= self.capacity:
-            if self.handledbuffer:
-                del self.handledbuffer[0]
-            else:
-                del self.buffer[0]
+        buf = self._buffer
+        handled = self._handledbuffer
+        if len(buf) + len(handled) >= self.capacity:
+            if handled:
+                handled.popleft()
+            elif buf:
+                buf.popleft()
 
-        self.buffer.append(record)
+        buf.append(record)
 
         if record.levelno >= self.lvl >= 0:
             self.acquire()
             try:
-                for precord in self.buffer:
+                levelno = record.levelno
+                for precord in buf:
                     for target in self.targets:
-                        if record.levelno >= target.level:
+                        if levelno >= target.level:
                             target.handle(precord)
 
-                self.handledbuffer = (
-                    self.handledbuffer[-(self.capacity - len(self.buffer)) :]
-                    + self.buffer
-                )
-                self.buffer = []
+                handled.extend(buf)
+                overflow = len(handled) - self.capacity
+                while overflow > 0:
+                    handled.popleft()
+                    overflow -= 1
+                buf.clear()
             finally:
                 self.release()
 

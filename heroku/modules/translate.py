@@ -15,11 +15,17 @@ import contextlib
 import logging
 
 from deep_translator import GoogleTranslator
+from deep_translator.constants import GOOGLE_LANGUAGES_TO_CODES
 from herokutl.tl.custom import Message
 
 from .. import loader, utils
 
 logger = logging.getLogger(__name__)
+
+LANG_CODES = {
+    code.lower() for code in GOOGLE_LANGUAGES_TO_CODES.values() if len(code) == 2
+} | {"he", "jv", "zh"}
+GOOGLE_LANG_ALIASES = {"zh": "zh-CN", "he": "iw", "jv": "jw"}
 
 
 @loader.tds
@@ -52,7 +58,8 @@ class Translator(loader.Module):
 
         def do_translate():
             if provider == "google":
-                return GoogleTranslator(source="auto", target=target_lang).translate(
+                google_target = GOOGLE_LANG_ALIASES.get(target_lang, target_lang)
+                return GoogleTranslator(source="auto", target=google_target).translate(
                     text
                 )
 
@@ -69,10 +76,11 @@ class Translator(loader.Module):
             lang = self.strings["language"]
         else:
             lang = args.split(maxsplit=1)[0]
-            if len(lang) != 2:
+            if lang.lower() not in LANG_CODES:
                 text = args
                 lang = self.strings["language"]
             else:
+                lang = lang.lower()
                 try:
                     text = args.split(maxsplit=1)[1]
                 except IndexError:

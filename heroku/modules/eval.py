@@ -41,6 +41,16 @@ class Evaluator(loader.Module):
 
     strings = {"name": "Evaluator"}
 
+    def __init__(self):
+        self.config = loader.ModuleConfig(
+            loader.ConfigValue(
+                "censor_guesses",
+                True,
+                lambda: self.strings["censor_guesses_doc"],
+                validator=loader.validators.Boolean(),
+            ),
+        )
+
     class _SecureDB:
         """
         Proxy class to protect sensitive DB fields from eval
@@ -223,7 +233,9 @@ class Evaluator(loader.Module):
                 result = "Compilation timeout"
                 error = True
 
-            if not result:
+            warnings = "" if error else result.strip()
+
+            if not error:
                 try:
                     result = subprocess.check_output(
                         ["./code"],
@@ -247,6 +259,14 @@ class Evaluator(loader.Module):
                     utils.escape_html(code),
                     "error" if error else "output",
                     utils.escape_html(result),
+                )
+                + (
+                    self.strings["compiler_warnings"].format(
+                        "output",
+                        utils.escape_html(warnings),
+                    )
+                    if warnings and not error
+                    else ""
                 ),
             )
 
@@ -308,7 +328,9 @@ class Evaluator(loader.Module):
                 result = "Compilation timeout"
                 error = True
 
-            if not result:
+            warnings = "" if error else result.strip()
+
+            if not error:
                 try:
                     result = subprocess.check_output(
                         ["./code"],
@@ -332,6 +354,14 @@ class Evaluator(loader.Module):
                     utils.escape_html(code),
                     "error" if error else "output",
                     utils.escape_html(result),
+                )
+                + (
+                    self.strings["compiler_warnings"].format(
+                        "output",
+                        utils.escape_html(warnings),
+                    )
+                    if warnings and not error
+                    else ""
                 ),
             )
 
@@ -462,7 +492,7 @@ class Evaluator(loader.Module):
             )
 
     def censor(self, ret: str) -> str:
-        ret = redact(ret)
+        ret = redact(ret, heuristics=self.config["censor_guesses"])
         ret = ret.replace(str(self._client.heroku_me.phone), "&lt;phone&gt;")
 
         if redis := os.environ.get("REDIS_URL") or main.get_config_key("redis_uri"):

@@ -1001,10 +1001,11 @@ class ConfigValue:
             if getattr(self.validator, "internal_id", None) == "Hidden":
                 register_secret(value)
                 register_secret(self.default)
-            try:
-                value = ast.literal_eval(value)
-            except Exception:
-                pass
+            if isinstance(value, str):
+                try:
+                    value = ast.literal_eval(value)
+                except Exception:
+                    pass
 
             # Convert value to list if it's tuple just not to mess up
             # with json convertations
@@ -1018,7 +1019,9 @@ class ConfigValue:
 
             if self.validator is not None:
                 if value is not None:
-                    from . import validators
+                    validators = sys.modules.get("heroku.validators")
+                    if validators is None:
+                        from . import validators
 
                     try:
                         value = self.validator.validate(value)
@@ -1100,6 +1103,10 @@ class ConfigCategory(list):
         return tuple(self)
 
 
+_MEMBER_MISSING = object()
+_FUNCTION_TYPE = type(lambda: None)
+
+
 def _get_members(
     mod: Module,
     ending: str,
@@ -1107,21 +1114,83 @@ def _get_members(
     strict: bool = False,
 ) -> dict:
     """Get method of module, which end with ending"""
-    return {
-        (
-            method_name.rsplit(ending, maxsplit=1)[0]
-            if (method_name == ending if strict else method_name.endswith(ending))
-            else method_name
-        ).lower(): getattr(mod, method_name)
-        for method_name in dir(mod)
-        if not isinstance(getattr(type(mod), method_name, None), property)
-        and callable(getattr(mod, method_name))
-        and (
-            (method_name == ending if strict else method_name.endswith(ending))
-            or attribute
-            and getattr(getattr(mod, method_name), attribute, False)
-        )
-    }
+    cls = type(mod)
+    inst_dict = getattr(mod, "__dict__", None)
+    ending_len = len(ending)
+    func_type = _FUNCTION_TYPE
+
+    if inst_dict is not None and cls.__dir__ is object.__dir__:
+        seen = set()
+        found = []
+
+        # Class hierarchy (skipping `object`, which has no module handlers)
+        for base in cls.__mro__:
+            if base is object:
+                break
+            for method_name, cls_attr in base.__dict__.items():
+                if method_name in seen:
+                    continue
+                seen.add(method_name)
+                if isinstance(cls_attr, property):
+                    continue
+                matches = (
+                    method_name == ending if strict else method_name.endswith(ending)
+                )
+                if type(cls_attr) is func_type and method_name not in inst_dict:
+                    if not matches and not (
+                        attribute and getattr(cls_attr, attribute, False)
+                    ):
+                        continue
+                    member = cls_attr.__get__(mod, cls)
+                else:
+                    member = getattr(mod, method_name)
+                    if not callable(member):
+                        continue
+                    if not matches and not (
+                        attribute and getattr(member, attribute, False)
+                    ):
+                        continue
+                found.append((method_name, matches, member))
+
+        # Instance-only attributes (dynamically assigned callables)
+        for method_name, member in inst_dict.items():
+            if method_name in seen:
+                continue
+            if not callable(member):
+                continue
+            matches = (
+                method_name == ending if strict else method_name.endswith(ending)
+            )
+            if not matches and not (attribute and getattr(member, attribute, False)):
+                continue
+            found.append((method_name, matches, member))
+
+        if len(found) > 1:
+            found.sort(key=lambda item: item[0])
+        return {
+            (
+                method_name[:-ending_len] if (matches and ending_len) else method_name
+            ).lower(): member
+            for method_name, matches, member in found
+        }
+
+    missing = _MEMBER_MISSING
+    result = {}
+    for method_name in dir(mod):
+        cls_attr = getattr(cls, method_name, missing)
+        if isinstance(cls_attr, property):
+            continue
+        matches = method_name == ending if strict else method_name.endswith(ending)
+        member = getattr(mod, method_name)
+        if not callable(member):
+            continue
+        if not matches and not (attribute and getattr(member, attribute, False)):
+            continue
+        key = (
+            method_name[:-ending_len] if (matches and ending_len) else method_name
+        ).lower()
+        result[key] = member
+    return result
 
 
 class CacheRecordEntity:

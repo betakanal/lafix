@@ -169,6 +169,9 @@ class TokenObtainment(InlineUnit):
 
                     if self._db.get("heroku.inline", "custom_bot", False) and (
                         self._db.get("heroku.inline", "custom_bot", False) != btn_text
+                        and not await self._same_bot(
+                            self._db.get("heroku.inline", "custom_bot"), btn_text
+                        )
                     ):
                         continue
 
@@ -272,7 +275,7 @@ class TokenObtainment(InlineUnit):
         return await self._create_bot() if create_new_if_needed else False
 
     async def _configure_inline_bot(self: "InlineManager", username: str):
-        username = f"@{username.strip('@')}"
+        username = await self._botfather_username(username)
         async with self._client.conversation("@BotFather", exclusive=False) as conv:
             for msg in [
                 "/setinline",
@@ -314,6 +317,43 @@ class TokenObtainment(InlineUnit):
         else:
             return await self._reassert_token()
 
+    async def _botfather_username(self: "InlineManager", username: str) -> str:
+        username = username.strip("@")
+        if username.lower().endswith("bot"):
+            return f"@{username}"
+
+        try:
+            entity = await self._client.get_entity(username)
+        except Exception:
+            return f"@{username}"
+
+        for item in getattr(entity, "usernames", None) or []:
+            if item.username.lower().endswith("bot"):
+                return f"@{item.username}"
+
+        return f"@{username}"
+
+    async def _owns_bot(self: "InlineManager", username: str) -> bool:
+        try:
+            entity = await self._client.get_entity(username.strip("@"))
+        except Exception:
+            return False
+
+        return bool(getattr(entity, "bot_can_edit", False))
+
+    async def _same_bot(self: "InlineManager", username: str, other: str) -> bool:
+        from .. import main
+
+        if not username.strip("@").lower().endswith(main.PREMIUM_BOT_USERNAME_ENDINGS):
+            return False
+
+        try:
+            return (
+                await self._client.get_entity(username.strip("@"))
+            ).id == (await self._client.get_entity(other.strip("@"))).id
+        except Exception:
+            return False
+
     async def _check_bot(self: "InlineManager", username: str):
         username = username.strip("@")
         async with self._client.conversation("@BotFather", exclusive=False) as conv:
@@ -329,7 +369,7 @@ class TokenObtainment(InlineUnit):
             await r.delete()
 
             if not hasattr(r, "reply_markup") or not hasattr(r.reply_markup, "rows"):
-                return False
+                return await self._owns_bot(username)
 
             for row in r.reply_markup.rows:
                 for button in row.buttons:
@@ -343,3 +383,11 @@ class TokenObtainment(InlineUnit):
                     await r.delete()
 
                     return True
+
+            m = await conv.send_message("/cancel")
+            r = await conv.get_response()
+
+            await m.delete()
+            await r.delete()
+
+        return await self._owns_bot(username)
