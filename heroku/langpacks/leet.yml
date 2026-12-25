@@ -346,8 +346,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>4ll 4l14535 r3m0v3d</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>4l145</b> <code>{}</code> <b>d035 n07 3x157</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>DB cl34r3d</b>"
-  ratko: "{} <b>{}.{}.{}</b> <i>{}</i>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>D3v5: <a href=\"https://t.me/h_ae_256\">@h_ae_256</a>, <a href=\"https://t.me/kot_ewik\">@kot_ewik</a></b>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Userbot</h1><table bordered><tr><th>C0mp0n3nt</th><th>Curr3nt r3l3453</th></tr><tr><td><b>V3r510n</b></td><td><code>{version}</code></td></tr><tr><td><b>Bu1ld</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>API l4y3r</b></td><td><code>{layer}</code></td></tr><tr><td><b>Curr3nt u53r</b></td><td><code>{current_user}</code></td></tr><tr><td><b>D3v3l0p3r5</b></td><td><a href="https://t.me/h_ae_256">@h_ae_256</a>, <a href="https://t.me/kot_ewik">@kot_ewik</a>, <a href="https://t.me/squeeare">@squeeare</a></td></tr></table>'
+  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b> <i>{}</i>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>D3v5: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Ratko-Upgrade</h1><table bordered><tr><th>C0mp0n3nt</th><th>Curr3nt r3l3453</th></tr><tr><td><b>V3r510n</b></td><td><code>{version}</code></td></tr><tr><td><b>Bu1ld</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>API l4y3r</b></td><td><code>{layer}</code></td></tr><tr><td><b>Curr3nt u53r</b></td><td><code>{current_user}</code></td></tr><tr><td><b>D3v3l0p3r5</b></td><td><a href="https://t.me/zewilar">@zewilar</a></td></tr></table>'
   _cfg_rich_mode: "5h0w r47k0 45 4 R1ch m3554g3."
   confirm_cleardb: "⚠️ <b>R u 5ur3, 7h47 u w4n7 2 cl34r DB?</b>"
   cleardb_confirm: "🗑 Cl34r DB"
@@ -363,7 +363,7 @@ settings:
   _cmd_doc_blacklistuser: "[user_id] - Pr3v3n7 7h15 u53r fr0m runn1ng 4ny cmd5"
   _cmd_doc_cleardb: "Cl34r 7h3 3n71r3 DB, 3ff3c71v3ly p3rf0rm1ng 4 f4c70ry r3537"
   _cmd_doc_delalias: "<4l145|-c|--clear> - R3m0v3 4n 4l145 0r 4ll 4l14535"
-  _cmd_doc_ratko: "G37 ratko v3r510n"
+  _cmd_doc_ratko: "G37 Ratko-Upgrade v3r510n"
   _cmd_doc_setprefix: "<prefix> [owner] - S375 cmd pr3f1x"
   _cmd_doc_togglecmd: "<m0dul3> <cmd> 0r <cmd> - 3n4bl3/d154bl3 cmd"
   _cmd_doc_togglemod: "<m0dul3> - 3n4bl3/d154bl3 wh0l3 m0dul3"

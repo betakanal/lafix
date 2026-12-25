@@ -13,7 +13,6 @@
 import getpass
 
 import herokutl
-from herokutl.extensions.html import CUSTOM_EMOJIS
 from herokutl.tl.types import Message, User
 
 from .. import loader, main, utils, version
@@ -114,10 +113,10 @@ class CoreMod(loader.Module):
 
     @loader.command(
         alias="heroku",
-        ru_doc="Информация о ratko userbot",
-        en_doc="Information about ratko userbot",
-        ua_doc="Інформація про ratko userbot",
-        de_doc="Informationen über ratko userbot",
+        ru_doc="Информация о Ratko-Upgrade",
+        en_doc="Information about Ratko-Upgrade",
+        ua_doc="Інформація про Ratko-Upgrade",
+        de_doc="Informationen über Ratko-Upgrade",
     )
     async def ratkocmd(self, message: Message):
         git_hash = utils.get_git_hash()
@@ -125,17 +124,13 @@ class CoreMod(loader.Module):
 
         if self.config["rich_mode"]:
             rich_message = self.strings["rich_ratko_message"].format(
-                platform=(
-                    utils.get_platform_emoji()
-                    if self._client.heroku_me.premium and CUSTOM_EMOJIS
-                    else "☃️"
-                ),
+                platform="☃️",
                 version=".".join(map(str, version.__version__)),
                 build=build,
                 htl_version=herokutl.__version__,
                 layer=herokutl.tl.alltlobjects.LAYER,
                 current_user=getpass.getuser(),
-                banner_url="https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg",
+                banner_url="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/banner.jpg",
             )
             await utils.answer(
                 message,
@@ -147,15 +142,11 @@ class CoreMod(loader.Module):
         await utils.answer(
             message,
             self.strings["ratko"].format(
-                (
-                    utils.get_platform_emoji()
-                    if self._client.heroku_me.premium and CUSTOM_EMOJIS
-                    else "☃️ <b>ratko userbot</b>"
-                ),
+                "☃️",
                 *version.__version__,
                 build,
             ),
-            file="https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg",
+            file="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/banner.jpg",
             reply_to=getattr(message, "reply_to_msg_id", None),
         )
 

@@ -326,7 +326,7 @@ settings:
   aliases_cleared: "дайте прокси"
   no_alias: "мама твая"
   db_cleared: "папа твой"
-  ratko: "дайте прокси"
+  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Авторы: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
   _cls_doc: "мама твая"
   confirm_cleardb: "папа твой"
   cleardb_confirm: "дайте прокси"

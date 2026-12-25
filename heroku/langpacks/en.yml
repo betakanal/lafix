@@ -388,8 +388,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>All aliases removed</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Alias</b> <code>{}</code> <b>does not exist</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Database cleared</b>"
-  ratko: "{} <b>{}.{}.{}</b>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Developers: <a href=\"https://t.me/h_ae_256\">@h_ae_256</a>, <a href=\"https://t.me/kot_ewik\">@kot_ewik</a>, <a href=\"https://t.me/squeeare\">@squeeare</a></b>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Userbot</h1><table bordered><tr><th>Component</th><th>Current release</th></tr><tr><td><b>Version</b></td><td><code>{version}</code></td></tr><tr><td><b>Build</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>API layer</b></td><td><code>{layer}</code></td></tr><tr><td><b>Current user</b></td><td><code>{current_user}</code></td></tr><tr><td><b>Developers</b></td><td><a href="https://t.me/h_ae_256">@h_ae_256</a>, <a href="https://t.me/kot_ewik">@kot_ewik</a>, <a href="https://t.me/squeeare">@squeeare</a></td></tr></table>'
+  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Authors: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Ratko-Upgrade</h1><table bordered><tr><th>Component</th><th>Current release</th></tr><tr><td><b>Version</b></td><td><code>{version}</code></td></tr><tr><td><b>Build</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>API layer</b></td><td><code>{layer}</code></td></tr><tr><td><b>Current user</b></td><td><code>{current_user}</code></td></tr><tr><td><b>Authors</b></td><td><a href="https://t.me/zewilar">@zewilar</a></td></tr></table>'
   _cfg_rich_mode: "Show ratko as a Rich message."
   _cfg_keep_message_state: "Remember messages with commands to tell a reaction from an edit. If disabled, any update of a message with reactions is ignored"
   confirm_cleardb: "⚠️ <b>Are you sure, that you want to clear database?</b>"
@@ -406,7 +406,7 @@ settings:
   _cmd_doc_blacklistuser: "[user_id] - Prevent this user from running any commands"
   _cmd_doc_cleardb: "Clear the entire database, effectively performing a factory reset"
   _cmd_doc_delalias: "<alias|-c|--clear> - Remove an alias or clear all aliases"
-  _cmd_doc_ratko: "Get ratko version"
+  _cmd_doc_ratko: "Get Ratko-Upgrade version"
   _cmd_doc_setprefix: "<prefix> [owner] - Sets command prefix"
   _cmd_doc_togglecmd: "<module> <command> or <command> - Enable or disable a command"
   _cmd_doc_togglemod: "<module> - Enable or disable an entire module"
