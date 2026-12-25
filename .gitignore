@@ -155,6 +155,7 @@ ftg-install.log
 config.ini
 .cache
 config-*.json
+config-*.corrupt
 config.json
 *cache*.json
 *.png

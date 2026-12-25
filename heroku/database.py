@@ -95,6 +95,11 @@ class Database(dict):
         self._save_scheduled: bool = False
         self._last_saved_data: bytes | str | None = None
         self._me: User = None
+        import threading
+
+        self._redis_lock = threading.Lock()
+        self._redis_dirty = False
+        self._read_failed = False
         self._redis: typing.Any = None
         self._saving_task: asyncio.Future = None
 
@@ -104,16 +109,16 @@ class Database(dict):
         return object.__repr__(self)
 
     def _redis_save_sync(self):
-        with self._redis.pipeline() as pipe:
-            pipe.set(
-                str(self._client.tg_id),
-                json.dumps(self, ensure_ascii=True),
-            )
-            pipe.execute()
+        if self._read_failed:
+            raise RuntimeError("Database read failed, refusing overwrite")
+        with self._redis_lock:
+            with self._redis.pipeline() as pipe:
+                pipe.set(str(self._client.tg_id), json.dumps(self, ensure_ascii=True))
+                pipe.execute()
 
     async def remote_force_save(self) -> bool:
         """Force save database to remote endpoint without waiting"""
-        if not self._redis:
+        if not self._redis or self._read_failed:
             return False
 
         await utils.run_sync(self._redis_save_sync)
@@ -125,11 +130,19 @@ class Database(dict):
         if not self._redis:
             return False
 
-        await asyncio.sleep(5)
-        await utils.run_sync(self._redis_save_sync)
-        logger.debug("Published db to Redis")
-        self._saving_task = None
-        return True
+        try:
+            while True:
+                await asyncio.sleep(5)
+                try:
+                    self._redis_dirty = False
+                    await self.remote_force_save()
+                except Exception:
+                    logger.exception("Redis write failed, retrying")
+                    continue
+                if not self._redis_dirty:
+                    return True
+        finally:
+            self._saving_task = None
 
     async def redis_init(self) -> bool:
         """Init redis database"""
@@ -297,21 +310,20 @@ class Database(dict):
 
     def read(self):
         """Read database and stores it in self"""
+        self._read_failed = True
         if self._redis:
-            try:
-                self._update_from_read(
-                    json.loads(
-                        self._redis.get(
-                            str(self._client.tg_id),
-                        ).decode(),
-                    ),
-                )
-            except Exception:
-                logger.exception("Error reading redis database")
+            raw = self._redis.get(str(self._client.tg_id))
+            self._update_from_read({} if raw is None else json.loads(raw))
+            self._read_failed = False
             return
 
         try:
-            db = self._db_file.read_text()
+            raw = self._db_file.read_bytes()
+        except FileNotFoundError:
+            self._read_failed = False
+            return
+        try:
+            db = raw.decode("utf-8")
             if re.search(r'"(hikka\.)(\S+\":)', db):
                 logging.warning("Converting db after update")
                 db = re.sub(r"(hikka\.)(\S+\":)", lambda m: "heroku." + m.group(2), db)
@@ -319,13 +331,19 @@ class Database(dict):
                 logging.warning("Converting db after update")
                 db = re.sub(r"(legacy\.)(\S+\":)", lambda m: "heroku." + m.group(2), db)
             self._update_from_read(json.loads(db))
-        except json.decoder.JSONDecodeError:
-            logger.warning("Database read failed! Creating new one...")
-        except FileNotFoundError:
-            logger.debug("Database file not found, creating new one...")
+        except (ValueError, TypeError):
+            backup = self._db_file.with_suffix(f".json.{time.time_ns()}.corrupt")
+            main._atomic_write_text(backup, raw)
+            logger.exception("Invalid database, original preserved at %s", backup)
+            raise
+        self._read_failed = False
 
     def _update_from_read(self, items: dict) -> None:
         """Update DB from persisted storage without write-protection checks."""
+        if not isinstance(items, dict) or any(
+            not isinstance(value, dict) for value in items.values()
+        ):
+            raise ValueError("Invalid database structure")
         register_secrets(items)
         super().update(items)
         self._last_saved_data = None
@@ -371,6 +389,8 @@ class Database(dict):
 
     def save(self) -> bool:
         """Save changed database content, including direct edits to nested values."""
+        if self._read_failed:
+            return False
         try:
             # orjson is ~8x faster than stdlib json on large snapshots and
             # stringifies non-str keys the same way (OPT_NON_STR_KEYS).
@@ -405,6 +425,7 @@ class Database(dict):
             self._revisions.pop(0)
 
         if self._redis:
+            self._redis_dirty = True
             if not self._saving_task:
                 self._saving_task = asyncio.ensure_future(self._redis_save())
             return True
@@ -464,9 +485,14 @@ class Database(dict):
 
     def _flush_pending(self) -> None:
         """Flush debounced and direct nested changes before restart or shutdown."""
-        if self._save_scheduled or (
-            not self._redis and hasattr(self, "_db_file")
-        ):
+        if self._read_failed or not hasattr(self, "_db_file"):
+            return
+        if self._redis:
+            try:
+                self._redis_save_sync()
+            except Exception:
+                logger.exception("Final Redis write failed")
+        else:
             self._flush()
 
     async def store_asset(self, message: Message) -> int:

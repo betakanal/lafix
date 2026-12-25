@@ -138,6 +138,40 @@ class DatabasePersistenceTest(unittest.TestCase):
         self.db._db_file = Path("unused-test-config.json")
         self.db.update({"TestMod": {"value": 1, "nested": {"items": [1]}}})
 
+    def test_corrupt_read_blocks_shutdown_overwrite(self):
+        self.namespace.update(re=re, logging=logging)
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.db._db_file = Path(directory) / "config-1.json"
+            for content in (b"{", b"[]", b'{"Broken":1}', b"\xff"):
+                path.write_bytes(content)
+                with self.assertRaises(ValueError):
+                    self.db.read()
+                self.assertEqual(self.writer.call_args.args[1], content)
+                self.assertNotEqual(self.writer.call_args.args[0], path)
+                self.writer.reset_mock()
+                self.db._flush_pending()
+                self.writer.assert_not_called()
+                self.assertEqual(path.read_bytes(), content)
+
+    def test_redis_flushes_latest_snapshot(self):
+        self.db._redis = Mock()
+        pipe = self.db._redis.pipeline.return_value
+        pipe.__enter__ = Mock(return_value=pipe)
+        pipe.__exit__ = Mock(return_value=False)
+        self.db["TestMod"]["value"] = 99
+        self.db._flush_pending()
+        pipe.execute.assert_called_once()
+        self.assertEqual(json.loads(pipe.set.call_args.args[1])["TestMod"]["value"], 99)
+
+    def test_redis_retries_and_releases_task(self):
+        self.db._redis = Mock()
+        self.db._saving_task = object()
+        self.namespace["asyncio"] = SimpleNamespace(sleep=AsyncMock())
+        self.db.remote_force_save = AsyncMock(side_effect=[OSError(), True])
+        self.assertTrue(asyncio.run(self.db._redis_save()))
+        self.assertEqual(self.db.remote_force_save.await_count, 2)
+        self.assertIsNone(self.db._saving_task)
+
     def test_first_save_writes_the_current_snapshot(self):
         self.assertTrue(self.db.save())
         self.assertIsInstance(self.writer.call_args.args[1], bytes)
