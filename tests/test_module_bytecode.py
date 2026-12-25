@@ -88,8 +88,9 @@ class CachedCompileTest(unittest.TestCase):
         with patch("builtins.compile", wraps=compile) as compile_spy:
             second = _cached_compile(b"two = 2\n", "<invalidate>")
             self.assertEqual(compile_spy.call_count, 1)
-        self.assertEqual(first.co_consts, (1, None))
-        self.assertEqual(second.co_consts, (2, None))
+        original = {}
+        exec(first, original)
+        self.assertEqual(original["one"], 1)
         namespace = {}
         exec(second, namespace)
         self.assertEqual(namespace["two"], 2)

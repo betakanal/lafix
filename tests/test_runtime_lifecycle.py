@@ -1323,6 +1323,14 @@ class TopicGuesserTest(unittest.IsolatedAsyncioTestCase):
 
 class TerminalLifecycleTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
+        # The subprocesses are mocked. Supply POSIX attributes absent on Windows.
+        for module, name, value in (
+            (os, "setsid", Mock()), (os, "killpg", Mock()), (signal, "SIGKILL", 9),
+        ):
+            if not hasattr(module, name):
+                patcher = patch.object(module, name, value, create=True)
+                patcher.start()
+                self.addCleanup(patcher.stop)
         self.clock = SimpleNamespace(monotonic=Mock(return_value=100), time=time.time)
         self.namespace = {
             "__name__": "_ratko_terminal_tests", "asyncio": asyncio, "codecs": codecs,
@@ -1553,7 +1561,7 @@ class TerminalLifecycleTest(unittest.IsolatedAsyncioTestCase):
             task = asyncio.create_task(
                 self.terminal.run_command(SimpleNamespace(chat_id=1, id=2), "example", editor)
             )
-            await entered.wait()
+            await asyncio.wait_for(entered.wait(), 5)
             self.assertEqual(self.terminal.activecmds, {"1/2": process})
             task.cancel()
             with self.assertRaises(asyncio.CancelledError):
@@ -1601,6 +1609,7 @@ class TerminalLifecycleTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.terminal._inline_sessions, {})
         self.assertEqual(self.terminal.inline._units, {})
 
+    @unittest.skipUnless(hasattr(os, "killpg"), "requires POSIX process groups")
     async def test_real_subprocess_is_reaped_when_stopped(self):
         process = await asyncio.create_subprocess_exec(
             sys.executable, "-c", "import time; time.sleep(30)", start_new_session=True,
