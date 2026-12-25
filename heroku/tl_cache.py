@@ -199,6 +199,7 @@ class CustomTelegramClient(TelegramClient):
         ] = {}
 
         self._forbidden_constructors: list[int] = []
+        self._configured_forbidden: set[int] = set()
 
         self._raw_updates_processor: None | (
             typing.Callable[
@@ -668,8 +669,11 @@ class CustomTelegramClient(TelegramClient):
         return self._heroku_fulluser_cache
 
     @property
-    def forbidden_constructors(self) -> list[str]:
-        return self._forbidden_constructors
+    def forbidden_constructors(self) -> list[int]:
+        return list(self._configured_forbidden.union(self._forbidden_constructors))
+
+    def set_configured_forbidden(self, constructors):
+        self._configured_forbidden = set(constructors)
 
     def _exteragram_transform(self, value: typing.Any) -> typing.Any:
         from . import utils
@@ -1168,7 +1172,7 @@ class CustomTelegramClient(TelegramClient):
         new_request = []
 
         for item in request:
-            if item.CONSTRUCTOR_ID in self._forbidden_constructors and next(
+            if item.CONSTRUCTOR_ID in self.forbidden_constructors and next(
                 (
                     frame_info.frame.f_locals["self"]
                     for frame_info in inspect.stack()

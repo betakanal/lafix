@@ -419,6 +419,8 @@ class CoreMod(loader.Module):
                     continue
 
                 if not self.allmodules.add_alias(alias, cmd, rest):
+                    for created in planned_aliases:
+                        self.allmodules.remove_alias(created)
                     await utils.answer(
                         message,
                         self.strings["no_command"].format(utils.escape_html(cmd)),

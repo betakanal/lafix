@@ -160,10 +160,11 @@ class APIRatelimiterMod(loader.Module):
         )
 
     async def client_ready(self):
+        await self.on_forbidden_methods_update()
         asyncio.ensure_future(self._install_protection())
 
     async def on_forbidden_methods_update(self):
-        self._client.forbid_constructors(
+        self._client.set_configured_forbidden(
             list(
                 map(
                     lambda x: CONSTRUCTORS[x],

@@ -1476,6 +1476,10 @@ class LoaderMod(loader.Module):
         raw_list = re.split(r"[,\n]", args)
         modules = [m.strip() for m in raw_list if m.strip()]
 
+        if not modules:
+            await utils.answer(message, self.strings["no_class"])
+            return
+
         if len(modules) == 1:
             if not self.lookup(modules[0]):
                 suggestions = self._get_unload_suggestions(modules[0])
@@ -1513,7 +1517,7 @@ class LoaderMod(loader.Module):
             errors = []
             msg = ""
             for module in modules:
-                status = await self.unload_module(module)
+                status = await self.unload_module(module, force=force)
                 if "❌" in status or "🚫" in status or "😖" in status:
                     if "💡" in status:
                         status = status.split("<code>")[0]
@@ -1630,13 +1634,7 @@ class LoaderMod(loader.Module):
                     for mod_name in worked:
                         base = mod_name[:-3] if mod_name.endswith("Mod") else mod_name
                         candidates = {mod_name.lower(), base.lower()}
-                        if any(
-                            low == c
-                            or low.startswith(c + ".")
-                            or low.startswith(c + "_")
-                            or c in low
-                            for c in candidates
-                        ):
+                        if low in candidates:
                             try:
                                 del self._db[key]
                             except Exception:
