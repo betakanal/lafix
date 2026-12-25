@@ -42,7 +42,7 @@ from herokutl.tl.types import (
 )
 
 from .. import loader, main, utils, version
-from .._internal import restart
+from .._internal import restart, run_exit_flushers
 from ..inline.types import BotInlineCall, InlineCall
 
 logger = logging.getLogger(__name__)
@@ -977,10 +977,14 @@ class UpdaterMod(loader.Module):
 
     @loader.command()
     async def rollback(self, message: Message):
-        if not (args := utils.get_args_raw(message)).isdigit():
+        if NO_GIT:
+            await utils.answer(message, "<b>Git disabled via --no-git.</b>")
+            return
+        args = utils.get_args_raw(message).strip()
+        if not args.isascii() or not args.isdecimal() or not args.strip("0"):
             await utils.answer(message, self.strings["invalid_args"])
             return
-        if int(args) > 10:
+        if len(args) > 2 or int(args) > 10:
             await utils.answer(message, self.strings["rollback_too_far"])
             return
         await self.inline.form(
@@ -991,7 +995,7 @@ class UpdaterMod(loader.Module):
                     {
                         "text": "✅",
                         "callback": self.rollback_confirm,
-                        "args": [args],
+                        "args": [int(args)],
                         "style": "success",
                     }
                 ],
@@ -1006,11 +1010,28 @@ class UpdaterMod(loader.Module):
         )
 
     async def rollback_confirm(self, call: InlineCall, number: int):
+        if NO_GIT:
+            await utils.answer(call, "<b>Git disabled via --no-git.</b>")
+            return
+        if str(number) not in {str(i) for i in range(1, 11)}:
+            await utils.answer(call, self.strings["invalid_args"])
+            return
         await utils.answer(call, self.strings["rollback_process"].format(num=number))
         utils.ensure_child_watcher()
-        await asyncio.create_subprocess_shell(
-            f"git reset --hard HEAD~{number}", stdout=asyncio.subprocess.PIPE
-        )
+        try:
+            process = await asyncio.create_subprocess_exec(
+                "git", "reset", "--hard", f"HEAD~{number}",
+                cwd=Path(__file__).resolve().parents[2],
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            _, error = await process.communicate()
+            if process.returncode:
+                raise RuntimeError(error.decode(errors="replace"))
+        except (OSError, RuntimeError):
+            logger.exception("Git rollback failed")
+            await utils.answer(call, "<b>Git rollback failed.</b>")
+            return
         await self.restart_common(call)
 
     async def ubstop_func(self, call: Message | InlineCall):
@@ -1019,7 +1040,8 @@ class UpdaterMod(loader.Module):
             self.strings["ub_stop"].format(emoji=utils.get_platform_emoji()),
         )
 
-        exit()
+        run_exit_flushers()
+        raise SystemExit(0)
 
     @loader.command()
     async def ubstop(self, message: Message):

@@ -6,7 +6,7 @@ services:
     volumes:
       - worker:/data
     stop_signal: SIGINT
-    restart: unless-stopped
+    restart: on-failure
     stdin_open: true
     tty: true
     init: true
