@@ -791,10 +791,30 @@ class Modules:
                     )
 
                     exc_name = (getattr(e, "name", None) or "").lower()
+                    top_pkg = exc_name.split(".", 1)[0]
+                    if (
+                        isinstance(e, ModuleNotFoundError)
+                        and top_pkg
+                        and top_pkg
+                        not in {"heroku", "herokutl", "hikka", "hikkatl", "telethon"}
+                    ):
+                        try:
+                            top_installed = (
+                                "." in exc_name
+                                and importlib.util.find_spec(top_pkg) is not None
+                            )
+                        except (ImportError, ValueError):
+                            top_installed = False
+                        if not top_installed:
+                            requirements.append(
+                                IMPORT_PIP_ALIASES.get(
+                                    exc_name,
+                                    IMPORT_PIP_ALIASES.get(top_pkg, top_pkg),
+                                )
+                            )
 
-                    requirements.extend(
-                        [IMPORT_PIP_ALIASES.get(exc_name, exc_name or e.name or "")]
-                    )
+                    if not requirements:
+                        raise
 
                     result = await self.lookup("LoaderMod").install_requirements(
                         requirements
@@ -842,7 +862,10 @@ class Modules:
                 ret.name = ret.strings["name"]
 
             await self.complete_registration(ret)
-            if save_fs and origin == "<string>":
+            if save_fs and not (origin or "").startswith(
+                ("http://", "https://", "<core", "<file")
+            ):
+                Path(LOADED_MODULES_DIR).mkdir(parents=True, exist_ok=True)
                 path = os.path.join(
                     LOADED_MODULES_DIR,
                     f"{ret.__class__.__name__}_{self.client.tg_id}.py",

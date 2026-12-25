@@ -435,6 +435,128 @@ class RegistryNamespaceTest(unittest.IsolatedAsyncioTestCase):
         self.registry._rebuild_alias_index()
         self.assertIsNone(self.registry.find_alias("protected"))
 
+    async def test_fheta_and_custom_origins_persist_to_disk_and_reload(self):
+        import tempfile
+        import shutil
+
+        source = (
+            "from _ratko_lifecycle_stub import Module\n"
+            "class FhetaSampleMod(Module):\n"
+            "    strings = {'name': 'FhetaSample'}\n"
+            "    async def fhetapingcmd(self, message):\n"
+            "        return 'pong'\n"
+        )
+        tmpdir = tempfile.mkdtemp(prefix="ratko-fheta-")
+        self.addCleanup(shutil.rmtree, tmpdir, True)
+        self.namespace["LOADED_MODULES_DIR"] = tmpdir
+        expected_file = Path(tmpdir) / "FhetaSampleMod_1.py"
+
+        # 1. fheta:// with save_fs=False -> must NOT write file
+        spec = importlib.machinery.ModuleSpec(
+            self.name, self.StringLoader(source, "<external>"), origin="<external>",
+        )
+        await self.registry.register_module(
+            spec, self.name, origin="fheta://test/sha", save_fs=False
+        )
+        self.assertFalse(expected_file.exists())
+
+        # 2. https:// with save_fs=True -> must NOT write file (DB-backed)
+        await self.registry.register_module(
+            spec, self.name, origin="https://example.org/mod.py", save_fs=True
+        )
+        self.assertFalse(expected_file.exists())
+
+        # 3. <string> with save_fs=True -> writes file
+        await self.registry.register_module(
+            spec, self.name, origin="<string>", save_fs=True
+        )
+        self.assertTrue(expected_file.exists())
+        self.assertEqual(expected_file.read_text(encoding="utf-8"), source)
+        expected_file.unlink()
+
+        # 4. fheta:// with save_fs=True -> writes file & preserves origin in memory
+        mod = await self.registry.register_module(
+            spec, self.name, origin="fheta://test/sha", save_fs=True
+        )
+        self.assertEqual(mod.__origin__, "fheta://test/sha")
+        self.assertTrue(expected_file.exists())
+        self.assertEqual(expected_file.read_text(encoding="utf-8"), source)
+
+        # 5. Simulate restart: fresh registry loads saved file from disk without duplicates
+        iter_files = load_definition(
+            "heroku/loader.py", "_iter_module_files", self.namespace
+        )
+        fresh_ns = dict(self.namespace)
+        fresh_ns["__package__"] = "heroku"
+        fresh_ns["MODULES_NAME"] = "modules"
+        fresh_ns["StringLoader"] = self.StringLoader
+        fresh_type = type("FreshRegistry", (), {})
+        bind_methods(
+            fresh_type, "heroku/loader.py", "Modules",
+            ("_register_modules", "register_module", "complete_registration"),
+            fresh_ns,
+        )
+        fresh = fresh_type()
+        fresh.modules = []
+        fresh.commands = {}
+        fresh.client = SimpleNamespace(tg_id=1, list_event_handlers=lambda: [])
+        fresh.allclients = []
+        fresh._db = {}
+        fresh._remove_core_protection = False
+        fresh.register_commands = lambda inst: fresh.commands.update(
+            {
+                name[:-3].lower(): getattr(inst, name)
+                for name in dir(inst)
+                if name.endswith("cmd") and callable(getattr(inst, name))
+            }
+        )
+        fresh.register_watchers = Mock()
+        fresh.register_raw_handlers = Mock()
+        fresh.register_bot_update_handlers = Mock()
+        fresh.register_inline_stuff = Mock()
+
+        saved_files = [
+            Path(p).resolve()
+            for p in iter_files(tmpdir, include=lambda name: name.endswith("1.py"))
+        ]
+        self.assertEqual(len(saved_files), 1)
+        loaded = await fresh._register_modules(saved_files, "<file>")
+        self.assertEqual(len(loaded), 1)
+        self.assertEqual(len(fresh.modules), 1)
+        self.assertEqual(loaded[0].__origin__, "<file>")
+        fresh.register_commands(loaded[0])
+        self.assertIn("fhetaping", fresh.commands)
+        self.assertEqual(await fresh.commands["fhetaping"](None), "pong")
+        sys.modules.pop(loaded[0].__python_module__.__name__, None)
+
+    async def test_load_module_does_not_pip_install_internal_or_dotted_existing_submodules(self):
+        external = self.make_external_loader()
+        external.install_requirements = AsyncMock(return_value=True)
+        external.lookup = Mock(return_value=None)
+        external.strings["requirements_installing"] = "installing {}"
+        external.strings["requirements_failed"] = "req failed"
+        external.config["command_emoji"] = "•"
+
+        # 1. Missing symbol from internal package (herokutl.*) must NOT trigger pip install
+        result1 = await external.load_module(
+            "from herokutl.tl.functions.channels import _DefinitelyMissingReq\n"
+            "from _ratko_lifecycle_stub import Module\n"
+            "class BadInternalMod(Module): pass",
+            None, name=self.name, save_fs=False, did_requires=True, did_packages=True,
+        )
+        self.assertFalse(result1)
+        external.install_requirements.assert_not_awaited()
+
+        # 2. Missing submodule of an already-installed stdlib/third-party package (json.*)
+        result2 = await external.load_module(
+            "import json.definitely_missing_submodule\n"
+            "from _ratko_lifecycle_stub import Module\n"
+            "class BadSubmodMod(Module): pass",
+            None, name=self.name, save_fs=False, did_requires=True, did_packages=True,
+        )
+        self.assertFalse(result2)
+        external.install_requirements.assert_not_awaited()
+
 
 class InlineWaitTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):

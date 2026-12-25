@@ -19,6 +19,7 @@ import difflib
 import functools
 import hashlib
 import importlib
+import importlib.util
 import inspect
 import io
 import logging
@@ -959,11 +960,30 @@ class LoaderMod(loader.Module):
                     save_fs=save_fs,
                 )
             except ImportError as e:
+                exc_name = getattr(e, "name", None) or ""
+                top_pkg = exc_name.split(".", 1)[0]
+                if not isinstance(e, ModuleNotFoundError) or not top_pkg or (
+                    top_pkg.lower()
+                    in {"heroku", "herokutl", "hikka", "hikkatl", "telethon"}
+                ):
+                    raise
+                if "." in exc_name:
+                    try:
+                        top_installed = importlib.util.find_spec(top_pkg) is not None
+                    except (ImportError, ValueError):
+                        top_installed = False
+                    if top_installed:
+                        raise
+
                 logger.info(
                     "Module loading failed, attemping dependency installation (%s)",
-                    e.name,
+                    exc_name,
                 )
-                requirements = [loader.IMPORT_PIP_ALIASES.get(e.name.lower(), e.name)]
+                req_name = loader.IMPORT_PIP_ALIASES.get(
+                    exc_name.lower(),
+                    loader.IMPORT_PIP_ALIASES.get(top_pkg.lower(), top_pkg),
+                )
+                requirements = [req_name] if req_name else []
 
                 if not requirements:
                     raise Exception("Nothing to install") from e
