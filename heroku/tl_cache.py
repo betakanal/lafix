@@ -1172,7 +1172,10 @@ class CustomTelegramClient(TelegramClient):
         new_request = []
 
         for item in request:
-            if item.CONSTRUCTOR_ID in self.forbidden_constructors and next(
+            if (
+                item.CONSTRUCTOR_ID in self._configured_forbidden
+                or item.CONSTRUCTOR_ID in self._forbidden_constructors
+            ) and next(
                 (
                     frame_info.frame.f_locals["self"]
                     for frame_info in inspect.stack()

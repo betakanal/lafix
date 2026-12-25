@@ -1021,7 +1021,7 @@ class UpdaterMod(loader.Module):
         try:
             process = await asyncio.create_subprocess_exec(
                 "git", "reset", "--hard", f"HEAD~{number}",
-                cwd=Path(__file__).resolve().parents[2],
+                cwd=Path(version.__file__).resolve().parent.parent,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.PIPE,
             )

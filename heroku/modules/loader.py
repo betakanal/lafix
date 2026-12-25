@@ -1635,10 +1635,8 @@ class LoaderMod(loader.Module):
                         base = mod_name[:-3] if mod_name.endswith("Mod") else mod_name
                         candidates = {mod_name.lower(), base.lower()}
                         if low in candidates:
-                            try:
-                                del self._db[key]
-                            except Exception:
-                                pass
+                            del self._db[key]
+                            break
 
                 try:
                     self._db.save()
