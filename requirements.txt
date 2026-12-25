@@ -1,4 +1,4 @@
-herokutl @ git+https://github.com/unsidogandon/ratko-tl@2.3.5
+herokutl @ git+https://github.com/betakanal/ratko-ti-upgrade@d733f9c428b02d7ddcd497be0377b345ce78d6a3
 pyaes
 cryptg
 isal
