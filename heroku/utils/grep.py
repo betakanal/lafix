@@ -14,7 +14,7 @@ _FAST_TAG_RE = re.compile(
     r"<(/?)([a-zA-Z][a-zA-Z0-9:-]*)(?:\s+([^\s<>\"'][^<>\"']*(?:\"[^\"]*\"|'[^']*'[^<>\"']*)*))?(/?)\s*>"
 )
 _ATTR_RE = re.compile(
-    r"([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+)))?"
+    r"\s*([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+)))?"
 )
 
 
@@ -76,19 +76,31 @@ class _RichGrepParser(HTMLParser):
                 self._break()
 
 
-def _parse_attrs_fast(raw: str | None) -> dict[str, str]:
+def _parse_attrs_fast(raw: str | None) -> dict[str, str | None] | None:
     if not raw:
         return {}
-    out = {}
-    for m in _ATTR_RE.finditer(raw):
+    out: dict[str, str | None] = {}
+    pos = 0
+    n = len(raw)
+    match = _ATTR_RE.match
+    while pos < n:
+        if raw[pos].isspace():
+            pos += 1
+            continue
+        m = match(raw, pos)
+        if m is None:
+            return None
         val = m.group(2)
         if val is None:
             val = m.group(3)
         if val is None:
             val = m.group(4)
+            if val is not None and val.startswith("="):
+                return None
         if val is not None and "&" in val:
             val = html.unescape(val)
         out[m.group(1).lower()] = val
+        pos = m.end()
     return out
 
 
@@ -153,9 +165,13 @@ def _fast_parse_lines(source: str) -> list[list[tuple[str, str | None]]] | None:
                     cur.append(("\t", None))
             elif tag in ("emoji", "tg-emoji"):
                 attrs = _parse_attrs_fast(raw_attrs)
+                if attrs is None:
+                    return None
                 emoji_id = attrs.get("emoji-id") or attrs.get("id")
             elif tag == "img":
                 attrs = _parse_attrs_fast(raw_attrs)
+                if attrs is None:
+                    return None
                 src = attrs.get("src") or ""
                 if src.startswith("tg://emoji?id="):
                     eid = src.removeprefix("tg://emoji?id=").split("&", 1)[0]

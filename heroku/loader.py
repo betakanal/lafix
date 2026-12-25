@@ -27,6 +27,7 @@ import re
 import sys
 import typing
 from functools import partial, wraps
+from operator import attrgetter
 from pathlib import Path
 from types import FunctionType
 from uuid import uuid4
@@ -168,6 +169,7 @@ _MAX_IMPORT_DEPTH = 80
 
 
 _REWRITE_IMPORT_PREFIXES = ("telethon", "hikkatl", "hikka")
+_GET_NAME = attrgetter("name")
 
 
 def patched_import(name: str, *args, **kwargs):
@@ -1104,25 +1106,30 @@ class Modules:
     def _build_lookup_index(self):
         libs = self.libraries
         mods = self.modules
-        index: dict[str, tuple] = {}
+        lib_ids = list(map(id, libs))
+        mod_ids = list(map(id, mods))
+        mod_types = list(map(type, mods))
+        lib_names = [getattr(lib, "name", "") for lib in libs]
+        mod_names = [getattr(mod, "name", "") for mod in mods]
+        all_have_name = all(hasattr(lib, "name") for lib in libs) and all(
+            hasattr(mod, "name") for mod in mods
+        )
+        index: dict[str, Module | Library] = {}
         # Libraries take precedence over modules (matching original lookup order)
-        for idx, lib in enumerate(libs):
-            lib_name = getattr(lib, "name", "")
+        for lib, lib_name in zip(libs, lib_names):
             if isinstance(lib_name, str) and lib_name:
-                index.setdefault(lib_name.lower(), (True, idx, lib, None, lib_name))
-        for idx, mod in enumerate(mods):
-            mod_cls = mod.__class__
-            mod_name = getattr(mod, "name", "")
-            index.setdefault(
-                mod_cls.__name__.lower(), (False, idx, mod, mod_cls, mod_name)
-            )
+                index.setdefault(lib_name.lower(), lib)
+        for mod, mod_cls, mod_name in zip(mods, mod_types, mod_names):
+            index.setdefault(mod_cls.__name__.lower(), mod)
             if isinstance(mod_name, str) and mod_name:
-                index.setdefault(mod_name.lower(), (False, idx, mod, mod_cls, mod_name))
+                index.setdefault(mod_name.lower(), mod)
         cache = (
-            len(libs),
-            len(mods),
-            libs[-1] if libs else None,
-            mods[-1] if mods else None,
+            lib_ids,
+            lib_names,
+            mod_ids,
+            mod_types,
+            mod_names,
+            all_have_name,
             index,
         )
         self._lookup_cache = cache
@@ -1134,48 +1141,37 @@ class Modules:
     ) -> bool | Module | Library:
         libs = self.libraries
         mods = self.modules
-        rebuilt = False
         try:
-            c_libs_len, c_mods_len, c_last_lib, c_last_mod, index = self._lookup_cache
+            (
+                c_lib_ids,
+                c_lib_names,
+                c_mod_ids,
+                c_mod_types,
+                c_mod_names,
+                all_have_name,
+                index,
+            ) = self._lookup_cache
             if (
-                len(libs) != c_libs_len
-                or len(mods) != c_mods_len
-                or (libs[-1] if libs else None) is not c_last_lib
-                or (mods[-1] if mods else None) is not c_last_mod
+                list(map(id, libs)) != c_lib_ids
+                or list(map(id, mods)) != c_mod_ids
+                or list(map(type, mods)) != c_mod_types
+                or (
+                    (
+                        list(map(_GET_NAME, libs)) != c_lib_names
+                        or list(map(_GET_NAME, mods)) != c_mod_names
+                    )
+                    if all_have_name
+                    else (
+                        [getattr(lib, "name", "") for lib in libs] != c_lib_names
+                        or [getattr(mod, "name", "") for mod in mods] != c_mod_names
+                    )
+                )
             ):
-                index = self._build_lookup_index()[4]
-                rebuilt = True
+                index = self._build_lookup_index()[6]
         except AttributeError:
-            index = self._build_lookup_index()[4]
-            rebuilt = True
+            index = self._build_lookup_index()[6]
 
-        key = modname.lower()
-        hit = index.get(key)
-        if hit is not None:
-            is_lib, idx, obj, expected_cls, expected_name = hit
-            if is_lib:
-                if (
-                    idx < len(libs)
-                    and libs[idx] is obj
-                    and getattr(obj, "name", "") == expected_name
-                ):
-                    return obj
-            elif (
-                idx < len(mods)
-                and mods[idx] is obj
-                and obj.__class__ is expected_cls
-                and getattr(obj, "name", "") == expected_name
-            ):
-                return obj
-
-        if not rebuilt:
-            # Verify miss / stale hit in case a module was renamed or replaced in-place
-            index = self._build_lookup_index()[4]
-            hit = index.get(key)
-            if hit is not None:
-                return hit[2]
-
-        return False
+        return index.get(modname.lower(), False)
 
     @property
     def get_approved_channel(self):

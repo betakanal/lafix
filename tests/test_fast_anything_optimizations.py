@@ -488,7 +488,7 @@ class UpstreamBetaFixesTest(unittest.TestCase):
         self.assertEqual(sec._convert_time(0), "forever")
 
     def test_audit_regression_fixes(self):
-        # 1. filter_rich_lines handles self-closing tags and Unicode line breaks
+        # 1. filter_rich_lines handles self-closing tags, Unicode line breaks, and unquoted src with '='
         self.assertEqual(
             grep.filter_rich_lines('<tg-emoji emoji-id="12345"/>hello', "", ""),
             ["hello"],
@@ -496,6 +496,14 @@ class UpstreamBetaFixesTest(unittest.TestCase):
         self.assertEqual(
             grep.filter_rich_lines("hello\u2028world", "hello", ""),
             ["<u>hello</u>\u2028world"],
+        )
+        self.assertEqual(
+            grep.filter_rich_lines("<p><img src=tg://emoji?id=12345 alt=🔥> hello</p>", "hello", ""),
+            ['<tg-emoji emoji-id="12345">🔥</tg-emoji> <u>hello</u>'],
+        )
+        self.assertEqual(
+            grep.filter_rich_lines("<p><img src=tg://emoji?id=12345&foo=bar alt=ok> hi</p>", "", ""),
+            ['<tg-emoji emoji-id="12345">ok</tg-emoji> hi'],
         )
 
         # 2. _LazyDocDict and _LazyExternalPacks support | operator before hydration
@@ -508,7 +516,7 @@ class UpstreamBetaFixesTest(unittest.TestCase):
         chunks = list(messages.smart_split("\r\n" + "hello " * 15, [], length=20, min_length=0))
         self.assertGreaterEqual(len(chunks), 2)
 
-        # 4. Modules.lookup finds in-place replaced / renamed modules & tolerates non-str names
+        # 4. Modules.lookup detects direct rename to an existing module's name, in-place replace, and non-str names
         mods = object.__new__(loader.Modules)
         mods.libraries = []
         m1 = type("ModOne", (), {"name": "One"})()
@@ -516,8 +524,13 @@ class UpstreamBetaFixesTest(unittest.TestCase):
         mbad = type("ModBad", (), {"name": 12345})()
         mods.modules = [m1, m2, mbad]
         self.assertIs(mods.lookup("One"), m1)
+        self.assertIs(mods.lookup("Two"), m2)
+        # Rename earlier module to match already-loaded later module's name -> earlier wins
+        m1.name = "Two"
+        self.assertIs(mods.lookup("Two"), m1)
         m1.name = "RenamedOne"
         self.assertIs(mods.lookup("RenamedOne"), m1)
+        self.assertIs(mods.lookup("Two"), m2)
         m3 = type("ModThree", (), {"name": "Three"})()
         mods.modules[0] = m3
         self.assertIs(mods.lookup("Three"), m3)
