@@ -11,7 +11,6 @@
 # 🔑 https://www.gnu.org/licenses/agpl-3.0.html
 
 import asyncio
-import contextlib
 import datetime
 import io
 import logging
@@ -25,7 +24,7 @@ from pathlib import Path
 
 from herokutl.tl.types import Message
 
-from .. import loader, utils
+from .. import loader, main, utils
 from ..inline.types import BotInlineCall
 
 logger = logging.getLogger(__name__)
@@ -107,7 +106,7 @@ class HerokuBackupMod(loader.Module):
         """[time] | set your backup bd period"""
         if (
             not (args := utils.get_args_raw(message))
-            or not args.isdigit()
+            or len(args) > 3 or not args.isascii() or not args.isdecimal()
             or int(args) not in range(200)
         ):
             await utils.answer(message, self.strings["invalid_args"])
@@ -131,21 +130,21 @@ class HerokuBackupMod(loader.Module):
     @loader.loop(interval=1, autostart=True)
     async def handler(self):
         try:
-            if self.get("period") == "disabled":
-                raise loader.StopLoop
-
-            if not self.get("period"):
-                await asyncio.sleep(3)
+            period = self.get("period")
+            if not period or period == "disabled":
                 return
-
-            if not self.get("last_backup"):
+            last = self.get("last_backup")
+            if not last:
                 self.set("last_backup", round(time.time()))
-                await asyncio.sleep(self.get("period"))
+                return
+            if last + period > time.time():
                 return
 
-            await asyncio.sleep(
-                self.get("last_backup") + self.get("period") - time.time()
-            )
+            backup_topic_id = await utils.get_topic_id(self._db, "Backups")
+            if not backup_topic_id:
+                logger.warning("Backups topic not found in database")
+                await asyncio.sleep(60)
+                return
 
             db = io.BytesIO(
                 orjson.dumps(
@@ -158,7 +157,7 @@ class HerokuBackupMod(loader.Module):
             with zipfile.ZipFile(mods, "w", zipfile.ZIP_DEFLATED) as zipf:
                 for root, _, files in os.walk(loader.LOADED_MODULES_DIR):
                     for file in files:
-                        if file.endswith(f"{self.tg_id}.py"):
+                        if file.endswith(f"_{self.tg_id}.py"):
                             with open(os.path.join(root, file), "rb") as f:
                                 zipf.writestr(file, f.read())
                 zipf.writestr(
@@ -178,11 +177,6 @@ class HerokuBackupMod(loader.Module):
                 z.writestr("mods.zip", mods.getvalue())
 
             archive.name = f"backup-{datetime.datetime.now():%d-%m-%Y-%H-%M}.backup"
-
-            backup_topic_id = await utils.get_topic_id(self._db, "Backups")
-            if not backup_topic_id:
-                logger.error("Backups topic not found in database")
-                return
 
             await self._assert_backup_destination()
             await self.inline.bot.send_document(
@@ -208,6 +202,66 @@ class HerokuBackupMod(loader.Module):
             logger.exception("RatkoBackup failed")
             await asyncio.sleep(60)
 
+    @staticmethod
+    def _read_modules(data):
+        files = {}
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            if archive.namelist().count("db_mods.json") != 1:
+                raise ValueError("Expected one module manifest")
+            mapping = orjson.loads(archive.read("db_mods.json"))
+            if not isinstance(mapping, dict) or not all(
+                isinstance(value, str) for value in mapping.values()
+            ):
+                raise ValueError("Invalid module manifest")
+            for info in archive.infolist():
+                name = info.filename
+                if not name.endswith(".py"):
+                    continue
+                if Path(name).name != name or name in files or ":" in name or "\\" in name:
+                    raise ValueError("Invalid or duplicate module filename")
+                files[name] = archive.read(info)
+        return mapping, files
+
+    def _restore_all(self, data):
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for name in ("db.json", "mods.zip"):
+                if archive.namelist().count(name) != 1:
+                    raise ValueError(f"Expected one {name}")
+            database = orjson.loads(archive.read("db.json"))
+            mapping, files = self._read_modules(archive.read("mods.zip"))
+        self._apply_restore(database, mapping, files)
+
+    def _apply_restore(self, database, mapping=None, files=None, *, modules_only=False):
+        if not isinstance(database, dict) or not all(
+            isinstance(value, dict) for value in database.values()
+        ) or not self._db.process_db_autofix(database):
+            raise ValueError("Invalid database")
+        if not modules_only and "heroku.inline" in database:
+            database["heroku.inline"].pop("bot_token", None)
+        if mapping is not None:
+            database["LoaderMod"] = dict(database.get("LoaderMod", {}), loaded_modules=mapping)
+
+        previous = dict(self._db)
+        originals = {}
+        try:
+            for name, content in (files or {}).items():
+                path = loader.LOADED_MODULES_PATH / name
+                originals[path] = path.read_bytes() if path.exists() else None
+                main._atomic_write_text(path, content)
+            self._db.clear()
+            self._db.update(database)
+            if not self._db.save():
+                raise RuntimeError("Database save failed")
+        except Exception:
+            self._db.clear()
+            self._db.update(previous)
+            for path, content in originals.items():
+                if content is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    main._atomic_write_text(path, content)
+            raise
+
     @loader.callback_handler()
     async def restore(self, call: BotInlineCall):
         if not call.data.startswith("heroku/backupall/restore"):
@@ -231,37 +285,7 @@ class HerokuBackupMod(loader.Module):
                 )
             )[0].download_media(bytes)
 
-            zipfile_bytes = io.BytesIO(file)
-            with zipfile.ZipFile(zipfile_bytes) as zf:
-                with zf.open("db.json") as f:
-                    db_data = orjson.loads(f.read().decode())
-
-                with contextlib.suppress(KeyError):
-                    db_data["heroku.inline"].pop("bot_token")
-
-                if not self._db.process_db_autofix(db_data):
-                    raise RuntimeError("Attempted to restore broken database")
-
-                self._db.clear()
-                self._db.update(**db_data)
-                self._db.save()
-
-                with zf.open("mods.zip") as modzip_bytes:
-                    with zipfile.ZipFile(io.BytesIO(modzip_bytes.read())) as modzip:
-                        with modzip.open("db_mods.json", "r") as modules:
-                            db_mods = orjson.loads(modules.read().decode())
-                            if isinstance(db_mods, dict):
-                                self.lookup("LoaderMod").set("loaded_modules", db_mods)
-
-                        for name in modzip.namelist():
-                            if name == "db_mods.json" or not Path(name).name.endswith(
-                                ".py"
-                            ):
-                                continue
-
-                            path = loader.LOADED_MODULES_PATH / Path(name).name
-                            with modzip.open(name, "r") as module:
-                                path.write_bytes(module.read())
+            self._restore_all(file)
 
             await self.inline.bot(
                 call.answer(self.strings["all_restored_bot"], show_alert=True)
@@ -392,15 +416,14 @@ class HerokuBackupMod(loader.Module):
             )
             return
 
-        with contextlib.suppress(KeyError):
-            decoded_text["heroku.inline"].pop("bot_token")
-
-        if not self._db.process_db_autofix(decoded_text):
-            raise RuntimeError("Attempted to restore broken database")
-
-        self._db.clear()
-        self._db.update(**decoded_text)
-        self._db.save()
+        try:
+            self._apply_restore(decoded_text)
+        except Exception:
+            logger.exception("Database restore failed")
+            await utils.answer(
+                message, self.strings["restore_failed"].format(prefix=self.get_prefix())
+            )
+            return
 
         await utils.answer(message, self.strings["db_restored"])
         await self.invoke("restart", "-f", peer=message.peer_id)
@@ -420,7 +443,7 @@ class HerokuBackupMod(loader.Module):
         with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED) as zipf:
             for root, _, files in os.walk(loader.LOADED_MODULES_DIR):
                 for file in files:
-                    if file.endswith(f"{self.tg_id}.py"):
+                    if file.endswith(f"_{self.tg_id}.py"):
                         with open(os.path.join(root, file), "rb") as f:
                             zipf.writestr(file, f.read())
                             mods_quantity += 1
@@ -472,51 +495,24 @@ class HerokuBackupMod(loader.Module):
 
         file = await reply.download_media(bytes)
         try:
-            decoded_text = orjson.loads(file.decode())
-        except Exception:
-            try:
-                file = io.BytesIO(file)
-                file.name = "mods.zip"
-
-                with zipfile.ZipFile(file) as zf:
-                    with zf.open("db_mods.json", "r") as modules:
-                        db_mods = orjson.loads(modules.read().decode())
-                        if isinstance(db_mods, dict) and all(
-                            (
-                                isinstance(key, str)
-                                and isinstance(value, str)
-                                and utils.check_url(value)
-                            )
-                            for key, value in db_mods.items()
-                        ):
-                            self.lookup("LoaderMod").set("loaded_modules", db_mods)
-
-                    for name in zf.namelist():
-                        if name == "db_mods.json" or not Path(name).name.endswith(
-                            ".py"
-                        ):
-                            continue
-
-                        path = loader.LOADED_MODULES_PATH / Path(name).name
-                        with zf.open(name, "r") as module:
-                            path.write_bytes(module.read())
-            except Exception:
-                logger.exception("Unable to restore modules")
-                await utils.answer(
-                    message,
-                    self.strings["restore_failed"].format(
-                        prefix=utils.escape_html(self.get_prefix())
-                    ),
-                )
-                return
-        else:
-            if not isinstance(decoded_text, dict) or not all(
-                isinstance(key, str) and isinstance(value, str)
-                for key, value in decoded_text.items()
+            if zipfile.is_zipfile(io.BytesIO(file)):
+                mapping, files = self._read_modules(file)
+            else:
+                mapping, files = orjson.loads(file), {}
+            if not isinstance(mapping, dict) or not all(
+                isinstance(url, str) and utils.check_url(url) for url in mapping.values()
             ):
-                raise RuntimeError("Invalid backup")
-
-            self.lookup("LoaderMod").set("loaded_modules", decoded_text)
+                raise ValueError("Invalid module manifest")
+            self._apply_restore(dict(self._db), mapping, files, modules_only=True)
+        except Exception:
+            logger.exception("Unable to restore modules")
+            await utils.answer(
+                message,
+                self.strings["restore_failed"].format(
+                    prefix=utils.escape_html(self.get_prefix())
+                ),
+            )
+            return
 
         await utils.answer(message, self.strings["mods_restored"])
         await self.invoke("restart", "-f", peer=message.peer_id)
@@ -532,7 +528,7 @@ class HerokuBackupMod(loader.Module):
         with zipfile.ZipFile(mods, "w", zipfile.ZIP_DEFLATED) as zipf:
             for root, _, files in os.walk(loader.LOADED_MODULES_DIR):
                 for file in files:
-                    if file.endswith(f"{self.tg_id}.py"):
+                    if file.endswith(f"_{self.tg_id}.py"):
                         with open(os.path.join(root, file), "rb") as f:
                             zipf.writestr(file, f.read())
             zipf.writestr(
@@ -600,37 +596,8 @@ class HerokuBackupMod(loader.Module):
         status_message = await utils.answer(message, self.strings["restoring_backup"])
         file = await reply.download_media(bytes)
         try:
-            zipfile_bytes = io.BytesIO(file)
-            with zipfile.ZipFile(zipfile_bytes) as zf:
-                with zf.open("db.json") as f:
-                    db_data = orjson.loads(f.read().decode())
+            self._restore_all(file)
 
-                with contextlib.suppress(KeyError):
-                    db_data["heroku.inline"].pop("bot_token")
-
-                if not self._db.process_db_autofix(db_data):
-                    raise RuntimeError("Attempted to restore broken database")
-
-                self._db.clear()
-                self._db.update(**db_data)
-                self._db.save()
-
-                with zf.open("mods.zip") as modzip_bytes:
-                    with zipfile.ZipFile(io.BytesIO(modzip_bytes.read())) as modzip:
-                        with modzip.open("db_mods.json", "r") as modules:
-                            db_mods = orjson.loads(modules.read().decode())
-                            if isinstance(db_mods, dict):
-                                self.lookup("LoaderMod").set("loaded_modules", db_mods)
-
-                        for name in modzip.namelist():
-                            if name == "db_mods.json" or not Path(name).name.endswith(
-                                ".py"
-                            ):
-                                continue
-
-                            path = loader.LOADED_MODULES_PATH / Path(name).name
-                            with modzip.open(name, "r") as module:
-                                path.write_bytes(module.read())
         except Exception:
             logger.exception("Restore all failed")
             await utils.answer(
