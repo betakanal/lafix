@@ -32,7 +32,7 @@ from .. import loader, utils, version
 logger = logging.getLogger(__name__)
 
 DEFAULT_INFO_BANNER = (
-    "https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+    "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
 )
 CAT_BANNERS = [
     "https://cataas.com/cat?width=900&height=700&fit=cover",

@@ -1361,7 +1361,7 @@ class Heroku:
 
                 await client.heroku_inline.bot.send_photo(
                     log_chat_id,
-                    f"{version.REPO_URL}/raw/{version.DEFAULT_BRANCH}/banner.jpg",
+                    "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
                     caption=(
                         "{} <b>{} started!</b>\n\n<tg-emoji emoji-id=5231065262228250587>⚙</tg-emoji> <b>GitHub commit SHA: <a"
                         f' href="{version.REPO_URL}/commit/{{}}">{{}}</a></b>\n<tg-emoji emoji-id=5873225338984599714>🔎</tg-emoji>'

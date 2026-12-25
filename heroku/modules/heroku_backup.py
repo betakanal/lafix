@@ -52,7 +52,7 @@ class HerokuBackupMod(loader.Module):
         ):
             await self.inline.bot.send_photo(
                 self.tg_id,
-                photo="https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg",
+                photo="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
                 caption=self.strings["period"],
                 reply_markup=self.inline.generate_markup(
                     utils.chunks(

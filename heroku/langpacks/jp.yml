@@ -443,7 +443,7 @@ test:
   ping_emoji: "Ping が大幅に増加しない場合に表示される絵文字"
   _cfg_rich_mode: "pingをRichメッセージで表示"
   back: "↩️ 戻る"
-  banner_url: "Ping 用の画像。例: https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+  banner_url: "Ping 用の画像。例: https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
   logs_caption: "<tg-emoji emoji-id=5350594756126721186>🪐</tg-emoji> <b>詳細レベル</b> <code>{}</code> <b>の Ratko ログ</b>\n\n<tg-emoji emoji-id=5228879218363872764>⚪️</tg-emoji> <b>バージョン: {}.{}.{}</b>{}"
   suspend_invalid_time: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>一時停止する時間が無効です</b>"
   suspended: "<tg-emoji emoji-id=5452023368054216810>🥶</tg-emoji> <b>ボットは {} 間一時停止されました</b>"

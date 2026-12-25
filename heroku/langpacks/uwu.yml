@@ -443,7 +443,7 @@ test:
   ping_emoji: "Emoji dat appeaws when ping does nyot incwease signyificantwy"
   _cfg_rich_mode: "Show ping as a Wich message."
   back: "↩️ Back"
-  banner_url: "Image fow youw ping, fow exampwe: https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+  banner_url: "Image fow youw ping, fow exampwe: https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
   logs_caption: "<tg-emoji emoji-id=5350594756126721186>🪐</tg-emoji> <b>Ratko wogs with vewbosity</b> <code>{}</code>\n\n<tg-emoji emoji-id=5228879218363872764>⚪️</tg-emoji> <b>Vewsion: {}.{}.{}</b>{}"
   suspend_invalid_time: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Invawid time to suspend</b>"
   suspended: "<tg-emoji emoji-id=5452023368054216810>🥶</tg-emoji> <b>Bot suspended fow {}</b>"

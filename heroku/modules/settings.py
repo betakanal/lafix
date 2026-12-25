@@ -130,7 +130,7 @@ class CoreMod(loader.Module):
                 htl_version=herokutl.__version__,
                 layer=herokutl.tl.alltlobjects.LAYER,
                 current_user=getpass.getuser(),
-                banner_url="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/banner.jpg",
+                banner_url="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
             )
             await utils.answer(
                 message,
@@ -146,7 +146,7 @@ class CoreMod(loader.Module):
                 *version.__version__,
                 build,
             ),
-            file="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/banner.jpg",
+            file="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
             reply_to=getattr(message, "reply_to_msg_id", None),
         )
 
@@ -579,5 +579,5 @@ class CoreMod(loader.Module):
             "<b>Use the maintained Ratko installation guide.</b>",
             message,
             reply_markup=self._markup(),
-            photo="https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg",
+            photo="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
         )

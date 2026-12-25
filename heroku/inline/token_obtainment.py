@@ -86,14 +86,14 @@ class TokenObtainment(InlineUnit):
 
                 if "DOCKER" in os.environ:
                     m = await conv.send_file(
-                        "https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+                        "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
                     )
                 else:
-                    local_banner = main.BASE_PATH / "banner.jpg"
+                    local_banner = main.BASE_PATH / "assets" / "logo.png"
                     m = await conv.send_file(
                         local_banner
                         if local_banner.exists()
-                        else "https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+                        else "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
                     )
                 r = await conv.get_response()
 
@@ -250,7 +250,7 @@ class TokenObtainment(InlineUnit):
                     try:
                         await fw_protect()
                         m = await conv.send_file(
-                            "https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+                            "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
                         )
                         r = await conv.get_response()
 

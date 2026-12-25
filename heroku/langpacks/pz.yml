@@ -369,7 +369,7 @@ test:
   hint: "Укажiтi подсказку"
   ping_emoji: "Эмодзi котороi появляiтся прi нi значiтiльном ростi пiнга."
   back: "↩️ Назад"
-  banner_url: "Картiнка для вашiго пiнга, для прiмiра: https://raw.githubusercontent.com/unsidogandon/ratko/main/banner.jpg"
+  banner_url: "Картiнка для вашiго пiнга, для прiмiра: https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png"
   logs_caption: "<tg-emoji emoji-id=5350594756126721186>🪐</tg-emoji> <b>Логi ratko уровня</b> <code>{}</code>\n\n<tg-emoji emoji-id=5228879218363872764>⚪️</tg-emoji> <b>Вiрсiя: {}.{}.{}</b>{}"
   debugging_enabled: "<tg-emoji emoji-id=5332533929020761310>✅</tg-emoji> <b>Рiжiм разработчiка включiн для модуля</b> <code>{0}</code>\n<i>Отправляйся в дiрiкторiю `debug_modules`, iзмiняй файл `{0}.py`, i смотрi iзмiнiнiя в рiжiмi рiального врiмiнi</i>"
   debugging_disabled: "<tg-emoji emoji-id=5332533929020761310>✅</tg-emoji> <b>Рiжiм разработчiка выключiн</b>"

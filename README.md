@@ -1,3 +1,5 @@
+<img src="assets/logo.png" alt="Ratko-Upgrade" width="220">
+
 # Ratko-Upgrade
 
 **Author Ratko-Upgrade** · [@zewilar](https://t.me/zewilar)
