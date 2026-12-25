@@ -333,8 +333,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Усі аліаси видалено</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Аліаса</b> <code>{}</code> <b>не існує</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Базу очищена</b>"
-  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b> <i>{}</i>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Автори: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Ratko-Upgrade</h1><table bordered><tr><th>Компонент</th><th>Поточний реліз</th></tr><tr><td><b>Версія</b></td><td><code>{version}</code></td></tr><tr><td><b>Збірка</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>Шар API</b></td><td><code>{layer}</code></td></tr><tr><td><b>Поточний користувач</b></td><td><code>{current_user}</code></td></tr><tr><td><b>Автори</b></td><td><a href="https://t.me/zewilar">@zewilar</a></td></tr></table>'
+  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b> <i>{}</i>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Автор: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Ratko-Upgrade</h1><table bordered><tr><th>Компонент</th><th>Поточний реліз</th></tr><tr><td><b>Версія</b></td><td><code>{version}</code></td></tr><tr><td><b>Збірка</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>Шар API</b></td><td><code>{layer}</code></td></tr><tr><td><b>Поточний користувач</b></td><td><code>{current_user}</code></td></tr><tr><td><b>Автор</b></td><td><a href="https://t.me/zewilar">@zewilar</a></td></tr></table>'
   _cfg_rich_mode: "Показувати ratko як Rich-повідомлення."
   _cls_doc: "Керування базовими налаштуваннями юзербота"
   confirm_cleardb: "⚠️ <b>Ви впевнені, що хочете зкинути базу даних?</b>"

@@ -293,7 +293,7 @@ settings:
   alias_removed: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Алiас</b> <code>{}</code> <b>удалiн</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Алiас</b> <code>{}</code> <b>нi сущiствуiт</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>База очiщiна</b>"
-  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b> <i>{}</i>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Автори: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
+  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b> <i>{}</i>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Автор: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
   _cls_doc: "Управлiнii базовымi настройкамi юзiрбота"
   confirm_cleardb: "⚠️ <b>Вы увiрiны, что хотiтi сбросiть базу данных?</b>"
   cleardb_confirm: "🗑 Очiстiть базу"

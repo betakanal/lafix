@@ -103,7 +103,7 @@ def build_startup_logo(build: str, version: str, update: str) -> str:
     enabled = _supports_truecolor()
     info = [
         f"Version : {version} | coden: ELDA",
-        "made by @h_ae_256, @kot_ewik, @squeeare (пидр) ",
+        "Ratko-Upgrade by @zewilar",
     ]
     return (
         "\n"

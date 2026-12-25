@@ -64,7 +64,7 @@ class TokenObtainment(InlineUnit):
                 return False
 
             for msg in [
-                "Ratko userbot"[:64],
+                "Ratko-Upgrade by @zewilar",
                 username,
                 "/setuserpic",
                 username,

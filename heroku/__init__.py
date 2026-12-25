@@ -14,11 +14,13 @@
 
 # Do not delete this file, it will cause errors.
 
-__author__ = "Dan Gazizullin"
-__ForkAuthor__ = "Codrago"
-__contact__ = "https://github.com/unsidogandon/ratko"
+__author__ = "@zewilar"
+__original_author__ = "Dan Gazizullin"
+__ForkAuthor__ = "@zewilar"
+__upstream_fork_author__ = "Codrago"
+__contact__ = "https://t.me/zewilar"
 __copyright__ = "Copyright 2022, Dan Gazizullin"
 __credits__ = ["LonamiWebs", "penn5"]
 __license__ = "AGPLv3"
-__maintainer__ = "unsidogandon"
+__maintainer__ = "@zewilar"
 __status__ = "Production"

@@ -1,4 +1,6 @@
-# Ratko Userbot
+# Ratko-Upgrade
+
+**Автор Ratko-Upgrade** · [@zewilar](https://t.me/zewilar)
 
 Ratko является поддерживаемым Telegram-юзерботом на базе актуальной ветки
 [`coddrago/Heroku:beta`](https://github.com/coddrago/Heroku/tree/beta).
@@ -27,7 +29,7 @@ Ubuntu и Debian:
 ```bash
 sudo apt update
 sudo apt install -y git python3 python3-venv
-git clone --branch main https://github.com/unsidogandon/ratko.git
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git ratko
 cd ratko
 ./install.sh
 ```
@@ -35,7 +37,7 @@ cd ratko
 Ручная установка на других системах:
 
 ```bash
-git clone --branch main https://github.com/unsidogandon/ratko.git
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git ratko
 cd ratko
 python3 -m venv .venv
 source .venv/bin/activate
@@ -51,7 +53,7 @@ python -m heroku
 Требуется Docker Compose v2:
 
 ```bash
-git clone --branch main https://github.com/unsidogandon/ratko.git
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git ratko
 cd ratko
 ./docker.sh
 ```

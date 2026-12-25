@@ -342,8 +342,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Все алиасы удалены</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Алиас</b> <code>{}</code> <b>не существует</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>База очищена</b>"
-  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Авторы: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Ratko-Upgrade</h1><table bordered><tr><th>Компонент</th><th>Текущий релиз</th></tr><tr><td><b>Версия</b></td><td><code>{version}</code></td></tr><tr><td><b>Сборка</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>Слой API</b></td><td><code>{layer}</code></td></tr><tr><td><b>Текущий пользователь</b></td><td><code>{current_user}</code></td></tr><tr><td><b>Авторы</b></td><td><a href="https://t.me/zewilar">@zewilar</a></td></tr></table>'
+  ratko: "{} <b>Ratko-Upgrade {}.{}.{}</b>\n\n<tg-emoji emoji-id=5310296284874159738>⚪️</tg-emoji> <b>Автор: <a href=\"https://t.me/zewilar\">@zewilar</a></b>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} Ratko-Upgrade</h1><table bordered><tr><th>Компонент</th><th>Текущий релиз</th></tr><tr><td><b>Версия</b></td><td><code>{version}</code></td></tr><tr><td><b>Сборка</b></td><td>{build}</td></tr><tr><td><b>Ratko TL</b></td><td><code>{htl_version}</code></td></tr><tr><td><b>Слой API</b></td><td><code>{layer}</code></td></tr><tr><td><b>Текущий пользователь</b></td><td><code>{current_user}</code></td></tr><tr><td><b>Автор</b></td><td><a href="https://t.me/zewilar">@zewilar</a></td></tr></table>'
   _cfg_rich_mode: "Показывать ratko как Rich-сообщение."
   _cfg_keep_message_state: "Запоминать сообщения с командами, чтобы отличать реакцию от редактирования. Если выключено, любые обновления сообщения с реакциями игнорируются"
   _cls_doc: "Управление базовыми настройками юзербота"
