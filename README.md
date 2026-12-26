@@ -7,59 +7,70 @@
 </p>
 
 <p align="center">
-  <a href="docs/guide.md#intro"><picture>
+  <img src="assets/logo-circle.png" alt="lafix logo" width="96">
+</p>
+
+<p align="center">
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
     <img src="assets/readme/hero-light.svg" alt="lafix — modular Telegram userbot" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <p align="center">
   <a href="#installation">Installation</a> · <a href="#login">Login</a> · <a href="#updating">Updating</a> · <a href="https://t.me/lafixub">Channel</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README_RU.md">Русский</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/intro-dark.svg">
+    <img src="assets/readme/intro-light.svg" alt="lafix" width="840">
+  </picture>
+</p>
+
 <a id="commands"></a>
 
 <p align="center">
-  <a href="docs/guide.md#commands"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/commands-dark.svg">
     <img src="assets/readme/commands-light.svg" alt="Commands" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <a id="security"></a>
 
 <p align="center">
-  <a href="docs/guide.md#security"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/security-dark.svg">
     <img src="assets/readme/security-light.svg" alt="Security" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <a id="requirements"></a>
 
 <p align="center">
-  <a href="docs/guide.md#requirements"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/requirements-dark.svg">
     <img src="assets/readme/requirements-light.svg" alt="Requirements" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <a id="installation"></a>
 
 <p align="center">
-  <a href="docs/guide.md#install"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
     <img src="assets/readme/install-light.svg" alt="Installation" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <a id="arch-linux"></a>
 
 <p align="center">
-  <a href="docs/guide.md#arch"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/arch-dark.svg">
     <img src="assets/readme/arch-light.svg" alt="Arch Linux" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 ```bash
@@ -75,10 +86,10 @@ python -m heroku
 <a id="ubuntu--debian"></a>
 
 <p align="center">
-  <a href="docs/guide.md#ubuntu"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ubuntu-dark.svg">
     <img src="assets/readme/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 ```bash
@@ -92,10 +103,10 @@ cd lafix
 <a id="manual-installation"></a>
 
 <p align="center">
-  <a href="docs/guide.md#manual"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/manual-dark.svg">
     <img src="assets/readme/manual-light.svg" alt="Manual installation" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 ```bash
@@ -110,19 +121,19 @@ python -m heroku
 <a id="login"></a>
 
 <p align="center">
-  <a href="docs/guide.md#login"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/login-dark.svg">
     <img src="assets/readme/login-light.svg" alt="Login" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <a id="docker"></a>
 
 <p align="center">
-  <a href="docs/guide.md#docker"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/docker-dark.svg">
     <img src="assets/readme/docker-light.svg" alt="Docker" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 ```bash
@@ -134,10 +145,10 @@ cd lafix
 <a id="updating"></a>
 
 <p align="center">
-  <a href="docs/guide.md#updating"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/updating-dark.svg">
     <img src="assets/readme/updating-light.svg" alt="Updating" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 ```bash
@@ -147,10 +158,10 @@ cd lafix
 <a id="verification"></a>
 
 <p align="center">
-  <a href="docs/guide.md#verification"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/verification-dark.svg">
     <img src="assets/readme/verification-light.svg" alt="Verification" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 ```bash
@@ -162,10 +173,10 @@ git diff --check
 <a id="license-and-credits"></a>
 
 <p align="center">
-  <a href="docs/guide.md#license"><picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/license-dark.svg">
     <img src="assets/readme/license-light.svg" alt="License And Credits" width="840">
-  </picture></a>
+  </picture>
 </p>
 
 <p align="center">
