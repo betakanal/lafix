@@ -382,9 +382,9 @@ class WebAppTest(unittest.IsolatedAsyncioTestCase):
         await resp.read()
 
     async def test_local_font(self):
-        resp = await self.http.get(f"/assets/manrope.ttf?t={self.token}")
+        resp = await self.http.get(f"/assets/manrope.woff2?t={self.token}")
         self.assertEqual(resp.status, 200)
-        self.assertTrue((await resp.read()).startswith(b"\x00\x01\x00\x00"))
+        self.assertTrue((await resp.read()).startswith(b"wOF2"))
 
 
 class MainIntegrationTest(unittest.TestCase):
