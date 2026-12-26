@@ -7,70 +7,59 @@
 </p>
 
 <p align="center">
-  <img src="assets/logo-circle.png" alt="lafix logo" width="96">
-</p>
-
-<p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#intro"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/hero-dark.svg">
     <img src="assets/readme/ru/hero-light.svg" alt="lafix — модульный юзербот для Telegram" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <p align="center">
   <a href="#установка">Установка</a> · <a href="#вход">Вход</a> · <a href="#обновление">Обновление</a> · <a href="https://t.me/lafixub">Канал</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README.md">English</a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/intro-dark.svg">
-    <img src="assets/readme/ru/intro-light.svg" alt="lafix" width="840">
-  </picture>
-</p>
-
 <a id="команды"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#commands"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/commands-dark.svg">
     <img src="assets/readme/ru/commands-light.svg" alt="Команды" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <a id="безопасность"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#security"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/security-dark.svg">
     <img src="assets/readme/ru/security-light.svg" alt="Безопасность" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <a id="требования"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#requirements"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/requirements-dark.svg">
     <img src="assets/readme/ru/requirements-light.svg" alt="Требования" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <a id="установка"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#install"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/install-dark.svg">
     <img src="assets/readme/ru/install-light.svg" alt="Установка" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <a id="arch-linux"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#arch"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/arch-dark.svg">
     <img src="assets/readme/ru/arch-light.svg" alt="Arch Linux" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 ```bash
@@ -86,10 +75,10 @@ python -m heroku
 <a id="ubuntu--debian"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#ubuntu"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/ubuntu-dark.svg">
     <img src="assets/readme/ru/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 ```bash
@@ -103,10 +92,10 @@ cd lafix
 <a id="ручная-установка"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#manual"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/manual-dark.svg">
     <img src="assets/readme/ru/manual-light.svg" alt="Ручная установка" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 ```bash
@@ -121,19 +110,19 @@ python -m heroku
 <a id="вход"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#login"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/login-dark.svg">
     <img src="assets/readme/ru/login-light.svg" alt="Вход" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <a id="docker"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#docker"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/docker-dark.svg">
     <img src="assets/readme/ru/docker-light.svg" alt="Docker" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 ```bash
@@ -145,10 +134,10 @@ cd lafix
 <a id="обновление"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#updating"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/updating-dark.svg">
     <img src="assets/readme/ru/updating-light.svg" alt="Обновление" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 ```bash
@@ -158,10 +147,10 @@ cd lafix
 <a id="проверка"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#verification"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/verification-dark.svg">
     <img src="assets/readme/ru/verification-light.svg" alt="Проверка" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 ```bash
@@ -173,10 +162,10 @@ git diff --check
 <a id="лицензия"></a>
 
 <p align="center">
-  <picture>
+  <a href="docs/guide-ru.md#license"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/license-dark.svg">
     <img src="assets/readme/ru/license-light.svg" alt="Лицензия" width="840">
-  </picture>
+  </picture></a>
 </p>
 
 <p align="center">
