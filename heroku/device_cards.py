@@ -28,6 +28,18 @@ SELECTED = "#3c4279"
 ON_SELECTED = "#e0e0ff"
 
 
+def dashboard_caption(translator, emoji, version, git_hash):
+    """Both info and lafix use the caption owned by the settings module."""
+    template = translator.getkey("heroku.modules.settings.ratko") if translator else None
+    build = (
+        f'<a href="{version.REPO_URL}/commit/{git_hash}">#{git_hash[:7]}</a>'
+        if git_hash else "—"
+    )
+    if not template:
+        template = '{} <b>{}.{}.{}</b>\n\n{}  ·  <a href="https://t.me/zewilar">@zewilar</a>'
+    return template.format(emoji, *version.__version__, build)
+
+
 @lru_cache(maxsize=3)
 def _contour(name):
     raw = (ASSETS / f"{name}.points").read_text("ascii")

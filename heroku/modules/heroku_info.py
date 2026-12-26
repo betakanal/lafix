@@ -396,13 +396,10 @@ class HerokuInfoMod(loader.Module):
         args = utils.get_args_raw(message).split()
         reply_to = getattr(message, "reply_to_msg_id", None) or utils.get_topic(message)
         git_hash = utils.get_git_hash()
-        build = f"#{git_hash[:7]}" if git_hash else "Unknown"
-        build_link = (
-            f'<a href="{version.REPO_URL}/commit/{git_hash}">{build}</a>'
-            if git_hash else "—"
-        )
-        caption = self.strings["ratko"].format(
-            utils.get_platform_emoji(), *version.__version__, build_link
+        from ..device_cards import dashboard_caption
+
+        caption = dashboard_caption(
+            self.translator, utils.get_platform_emoji(), version, git_hash
         )
         cards = await utils.run_sync(
             device_cards,

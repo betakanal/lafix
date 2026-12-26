@@ -134,7 +134,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                   version=SimpleNamespace(__version__=(0, 1, 0), REPO_URL="https://github.com/betakanal/lafix"),
                   main=SimpleNamespace(BASE_PATH=path.parent))
         exec(compile(ast.Module(body=[func], type_ignores=[]), str(path), "exec"), ns)
-        bot = SimpleNamespace(strings={"ratko": "{} {}.{}.{} {}"},
+        bot = SimpleNamespace(translator=None,
                               allmodules=SimpleNamespace(modules=[1, 2]),
                               _db=Mock(get=Mock(return_value="ru")), config={"rich_mode": False})
         for args, expected in (("", 1), ("-split", 3), ("-text", 0)):
@@ -145,6 +145,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(client.send_file.await_count, expected)
             for call in client.send_file.await_args_list:
                 self.assertEqual(call.kwargs["reply_to"], 17)
+                if call.kwargs["caption"]:
+                    self.assertIn("@zewilar", call.kwargs["caption"])
+                    self.assertNotIn("Unknown strings", call.kwargs["caption"])
                 with Image.open(call.args[1]) as img:
                     self.assertEqual(img.format, "PNG")
                     img.verify()
@@ -242,7 +245,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         )["ratko"]
         bot = SimpleNamespace(
             _db=Mock(get=Mock(return_value="ru")),
-            strings={"ratko": ratko},
+            strings={}, translator=Mock(getkey=lambda key: {"heroku.modules.settings.ratko": ratko}.get(key)),
             allmodules=SimpleNamespace(modules=[1, 2, 3]),
         )
         await ns["_info_dashboard"](bot, msg)
