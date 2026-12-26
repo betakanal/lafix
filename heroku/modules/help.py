@@ -29,7 +29,25 @@ OLD_PLAIN_EMOJI = "<tg-emoji emoji-id=4974508259839836856>▪️</tg-emoji>"
 OLD_EMPTY_EMOJI = "<tg-emoji emoji-id=5100652175172830068>🟠</tg-emoji>"
 MODULE_EMOJI = "◆"
 OLD_DESC_ICON = "<tg-emoji emoji-id=5188377234380954537>🪐</tg-emoji>"
-DESC_ICON = "✦"
+DESC_ICON = utils.get_platform_emoji()
+
+
+def _table(title, rows, icon):
+    if not rows:
+        return ""
+    body = "".join(
+        f"<tr><td>{left}</td><td>{right}</td></tr>" for left, right in rows
+    )
+    return f"<h3>{icon} {title} · {len(rows)}</h3><table>{body}</table>"
+
+
+async def _send_table(message, html):
+    try:
+        await utils.answer_with_media_fallback(message, rich_message=html)
+        return True
+    except Exception:
+        logger.debug("Rich help unavailable, using text", exc_info=True)
+        return False
 
 
 @loader.tds
@@ -107,7 +125,7 @@ class Help(loader.Module):
             if self.config[option] in (old_value, "☃️"):
                 self.config[option] = MODULE_EMOJI
         if self.config["desc_icon"] in (
-            OLD_DESC_ICON, "<tg-emoji emoji-id=5471950641918121951>🌘</tg-emoji>"
+            "✦", OLD_DESC_ICON, "<tg-emoji emoji-id=5471950641918121951>🌘</tg-emoji>"
         ):
             self.config["desc_icon"] = DESC_ICON
 
@@ -214,7 +232,7 @@ class Help(loader.Module):
         )
 
         reply = "{} <b>{}</b>:".format(
-            "<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji>",
+            self.config["desc_icon"],
             _name,
         )
         inline_cmd = ""
@@ -235,50 +253,31 @@ class Help(loader.Module):
             if await self.allmodules.check_security(message, func)
         }
 
-        if hasattr(module, "inline_handlers"):
-            for name, fun in module.inline_handlers.items():
-                inline_cmd += (
-                    "\n<tg-emoji emoji-id=5372981976804366741>🤖</tg-emoji>"
-                    " <code>{}</code> {}".format(
-                        f"@{self.inline.bot_username} {name}",
-                        (
-                            utils.escape_html(inspect.getdoc(fun))
-                            if fun.__doc__
-                            else self.strings["undoc"]
-                        ),
-                    )
-                )
+        def description(fun):
+            doc = inspect.getdoc(fun)
+            return utils.escape_html(doc) if doc else self.strings["undoc"]
+
+        inline_rows = []
+        for name, fun in getattr(module, "inline_handlers", {}).items():
+            key = f"<code>@{self.inline.bot_username} {utils.escape_html(name)}</code>"
+            doc = description(fun)
+            inline_rows.append((key, doc.replace("\n", "<br>")))
+            inline_cmd += f'\n<tg-emoji emoji-id=5372981976804366741>🤖</tg-emoji> {key} {doc}'
 
         lines = []
+        command_rows = []
         for name, fun in commands.items():
-            lines.append(
-                f'{self.config["command_emoji"]}'
-                " <code>{}{}</code>{} {}".format(
-                    utils.escape_html(self.get_prefix()),
-                    name,
-                    (
-                        " ({})".format(
-                            ", ".join(
-                                "<code>{}{}</code>".format(
-                                    utils.escape_html(self.get_prefix()),
-                                    alias,
-                                )
-                                for alias in self.find_aliases(name)
-                            )
-                        )
-                        if self.find_aliases(name)
-                        else ""
-                    ),
-                    (
-                        utils.escape_html(inspect.getdoc(fun))
-                        if fun.__doc__
-                        else self.strings["undoc"]
-                    ),
-                )
-            )
+            forms = [
+                f"<code>{utils.escape_html(self.get_prefix() + form)}</code>"
+                for form in (name, *self.find_aliases(name))
+            ]
+            doc = description(fun)
+            command_rows.append(("<br>".join(forms), doc.replace("\n", "<br>")))
+            aliases = f" ({', '.join(forms[1:])})" if len(forms) > 1 else ""
+            lines.append(f'{self.config["command_emoji"]} {forms[0]}{aliases} {doc}')
         cmds = "\n".join(lines)
         developer = re.search(
-            r"# ?meta developer: ?(.+)", getattr(module, "__source__", None)
+            r"# ?meta developer: ?(.+)", getattr(module, "__source__", None) or ""
         )
         dev_text = developer.group(1) if developer else None
         placeholders = "\n".join(
@@ -301,17 +300,19 @@ class Help(loader.Module):
                 pass
 
         if self.config["rich_mode"]:
-            rich_reply = reply.replace("\r\n", "<br>").replace("\n", "<br>")
-            rich_commands = "".join(f"<p>{line.strip()}</p>" for line in lines)
-            rich_inline_commands = inline_cmd.replace("\r\n", "<br>").replace(
-                "\n", "<br>"
-            )
+            rich_reply = f"<h2>{self.config['desc_icon']} lafix  /  {_name}</h2>"
+            if module.__doc__:
+                doc = utils.escape_html(inspect.getdoc(module)).replace("\n", "<br>")
+                rich_reply += f"<p><i>{doc}</i></p>"
             rich_placeholders = placeholders.replace("\r\n", "<br>").replace(
                 "\n", "<br>"
             )
             rich_message = (
-                f"{rich_reply}<details><summary>{self.strings['rich_commands']}</summary>"
-                f"{rich_commands}{rich_inline_commands}</details>"
+                rich_reply
+                + _table(self.strings["rich_commands"], command_rows,
+                         "<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji>")
+                + _table("Inline", inline_rows,
+                         "<tg-emoji emoji-id=5372981976804366741>🤖</tg-emoji>")
                 + (
                     f"<details><summary>{self.strings['rich_placeholders']}</summary>"
                     f"{rich_placeholders}</details>"
@@ -334,11 +335,8 @@ class Help(loader.Module):
                 rich_message = (
                     f'<figure><img src="{banner_url}"/></figure>' + rich_message
                 )
-            await utils.answer_with_media_fallback(
-                message,
-                rich_message=rich_message,
-            )
-            return
+            if await _send_table(message, rich_message):
+                return
 
         await utils.answer_with_media_fallback(
             message,
@@ -412,6 +410,8 @@ class Help(loader.Module):
         plain_ = []
         core_ = []
         no_commands_ = []
+        tables = {True: [], False: []}
+        prefix = utils.escape_html(self.get_prefix())
 
         for mod in self.allmodules.modules:
             if not hasattr(mod, "commands"):
@@ -430,6 +430,8 @@ class Help(loader.Module):
 
             name = utils.escape_html(str(name))
             placeholders = utils.module_placeholders(mod.__class__.__name__)
+            core = mod.__origin__.startswith("<core")
+            module_link = f"<code>{prefix}help {name}</code>"
 
             if (
                 not getattr(mod, "commands", None)
@@ -437,12 +439,12 @@ class Help(loader.Module):
                 and not getattr(mod, "callback_handlers", None)
                 and not placeholders
             ):
+                if force:
+                    tables[core].append((module_link, "—"))
                 no_commands_ += [
                     "\n{} <code>{}</code>".format(self.config["empty_emoji"], name)
                 ]
                 continue
-
-            core = mod.__origin__.startswith("<core")
 
             tmp += "\n{} <code>{}</code>".format(
                 self.config["core_emoji"] if core else self.config["plain_emoji"], name
@@ -502,6 +504,10 @@ class Help(loader.Module):
                     tmp += f"  /  {{{placeholder}}}"
 
             if commands or icommands or placeholders:
+                items = [f"<code>{prefix}{utils.escape_html(c)}</code>" for c in commands]
+                items.extend(f"🤖 <code>{utils.escape_html(c)}</code>" for c in icommands)
+                items.extend(f"<code>{{{utils.escape_html(p)}}}</code>" for p in placeholders)
+                tables[core].append((module_link, " · ".join(items)))
                 if core:
                     core_ += [tmp]
                 else:
@@ -524,33 +530,27 @@ class Help(loader.Module):
                     if self.config["banner_url"]
                     else ""
                 )
-                + f"{self.config['desc_icon']} {reply}".replace(
+                + f"<h2>{self.config['desc_icon']} lafix  /  {prefix}help</h2>"
+                + f"<p>{reply}</p>".replace(
                     "\r\n", "<br>"
                 ).replace("\n", "<br>")
             )
-            rich_core = "".join(f"<p>{item.strip()}</p>" for item in core_)
-            rich_modules = "".join(
-                f"<p>{item.strip()}</p>"
-                for item in plain_ + (no_commands_ if force else [])
-            )
-            if only_core:
-                sections = [(self.strings["rich_core"], rich_core)]
-            elif only_loaded:
-                sections = [(self.strings["rich_modules"], rich_modules)]
-            else:
-                sections = [
-                    (self.strings["rich_core"], rich_core),
-                    (self.strings["rich_modules"], rich_modules),
-                ]
-            rich_message += "".join(
-                f"<details><summary>{title}</summary>{content}</details>"
-                for title, content in sections
-                if content
-            )
+            if only_core or not only_loaded:
+                rich_message += _table(
+                    self.strings["rich_core"],
+                    sorted(tables[True], key=lambda row: row[0].casefold()),
+                    "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji>",
+                )
+            if not only_core:
+                rich_message += _table(
+                    self.strings["rich_modules"],
+                    sorted(tables[False], key=lambda row: row[0].casefold()),
+                    "<tg-emoji emoji-id=5341492148468465410>📦</tg-emoji>",
+                )
             if not self.lookup("LoaderMod").fully_loaded:
                 rich_message += f"<p>{self.strings['partial_load']}</p>"
-            await utils.answer_with_media_fallback(message, rich_message=rich_message)
-            return
+            if await _send_table(message, rich_message):
+                return
 
         blocks = [f"{self.config['desc_icon']} {reply}"]
         groups = [
