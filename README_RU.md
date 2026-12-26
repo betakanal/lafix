@@ -9,28 +9,38 @@ lafix является поддерживаемым Telegram-юзерботом 
 Пакет Python `heroku` и внутренние пространства имён базы данных сохранены для
 совместимости с существующими модулями, сессиями и резервными копиями.
 
-**Команды** · `8lafix` версия · `8info` система · `8ping` задержка · `8help` модули
+**Команды** · `8lafix` статистика · `8info` система · `8ping` задержка · `8help` модули
 
 Замените `8` на свой префикс. По умолчанию используется точка.
 
-## Безопасность
+`8lafix -split` отправляет три карточки отдельно. `8lafix -text` показывает версию без статистики. Значения собираются на устройстве, где запущен бот.
+
+<a id="безопасность"></a>
+
+<img src="assets/sections/security-ru.svg" width="100%" alt="Безопасность">
 
 Сторонние модули выполняют Python-код с теми же системными и Telegram-правами,
 что и lafix. Устанавливайте модули только от доверенных разработчиков. Команды
 `.terminal` и `.eval` намеренно дают полный доступ владельца, поэтому их нельзя
 разрешать другим пользователям.
 
-## Требования
+<a id="требования"></a>
+
+<img src="assets/sections/requirements-ru.svg" width="100%" alt="Требования">
 
 - Python 3.10 или новее
 - Git и FFmpeg
 - Telegram `API_ID` и `API_HASH` с <https://my.telegram.org/apps>
 
-## Установка
+<a id="установка"></a>
 
-Скачайте HTML и откройте в браузере · [Arch Linux ARM / Ubuntu / Docker](https://github.com/betakanal/lafix/raw/refs/heads/main/docs/index.html)
+<img src="assets/sections/installation-ru.svg" width="100%" alt="Установка">
 
-### Arch Linux ARM
+Скачайте HTML и откройте в браузере · [Arch Linux / Ubuntu / Docker](https://github.com/betakanal/lafix/raw/refs/heads/main/docs/index.html)
+
+<a id="arch-linux"></a>
+
+<img src="assets/sections/arch.svg" width="100%" alt="Arch Linux">
 
 ```bash
 sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
@@ -42,7 +52,9 @@ python -m pip install -r requirements.txt
 python -m heroku
 ```
 
-### Ubuntu / Debian
+<a id="ubuntu--debian"></a>
+
+<img src="assets/sections/ubuntu.svg" width="100%" alt="Ubuntu / Debian">
 
 ```bash
 sudo apt update
@@ -66,7 +78,9 @@ python -m heroku
 При запуске от `root` добавьте `--root`. Имя пакета `heroku` сохранено ради
 совместимости модулей.
 
-## Docker
+<a id="docker"></a>
+
+<img src="assets/sections/docker.svg" width="100%" alt="Docker">
 
 Требуется Docker Compose v2:
 
@@ -79,7 +93,9 @@ cd lafix
 Код приложения находится в неизменяемом образе в `/app`. Сессии, конфигурация и
 загруженные модули хранятся в томе `worker` в `/data`.
 
-## Обновление
+<a id="обновление"></a>
+
+<img src="assets/sections/update-ru.svg" width="100%" alt="Обновление">
 
 Для обычной установки используйте команду `.update` в Telegram. Обновление
 применяется только как Git fast-forward: локальные изменения отслеживаемых файлов
@@ -97,7 +113,9 @@ cd lafix
 При первом запуске lafix перенесёт корневые `ratko-*.session` и
 `heroku-*.session` в каталог `sessions/` и продолжит читать оба формата.
 
-## Проверка
+<a id="проверка"></a>
+
+<img src="assets/sections/verify-ru.svg" width="100%" alt="Проверка">
 
 Безопасные команды, которые не подключаются к Telegram:
 
@@ -107,7 +125,9 @@ bash -n install.sh docker.sh banner.sh
 git diff --check
 ```
 
-## Лицензия
+<a id="лицензия"></a>
+
+<img src="assets/sections/license-ru.svg" width="100%" alt="Лицензия">
 
 lafix распространяется по лицензии [GNU AGPLv3](LICENSE) и основан на Heroku и
 Hikka. Их copyright-уведомления и внутренние имена совместимости сохранены.

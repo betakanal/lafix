@@ -390,7 +390,7 @@ settings:
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Database cleared</b>"
   ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
   rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
-  _cfg_rich_mode: "Show lafix as a Rich message."
+  _cfg_rich_mode: "Use rich formatting for lafix -text."
   _cfg_keep_message_state: "Remember messages with commands to tell a reaction from an edit. If disabled, any update of a message with reactions is ignored"
   confirm_cleardb: "⚠️ <b>Are you sure, that you want to clear database?</b>"
   cleardb_confirm: "🗑 Clear database"

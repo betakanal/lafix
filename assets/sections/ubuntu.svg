@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="88" viewBox="0 0 960 88">
+<title>Ubuntu / Debian</title>
+<defs><clipPath id="panel"><rect width="960" height="88" rx="29"/></clipPath></defs>
+<g clip-path="url(#panel)">
+<rect width="960" height="88" fill="#1b3540"/>
+<g fill="none" stroke="#9be6d3" stroke-opacity=".3" stroke-width="1.5"><path d="M644 66 C733 -26 843 116 967 23"/><path d="M644 62 C733 -22 843 111 967 27"/><path d="M644 58 C733 -18 843 106 967 31"/><path d="M644 54 C733 -14 843 101 967 35"/><path d="M644 50 C733 -10 843 96 967 39"/><path d="M644 46 C733 -6 843 91 967 43"/><path d="M644 42 C733 -2 843 86 967 47"/><path d="M644 38 C733 2 843 81 967 51"/><path d="M644 34 C733 6 843 76 967 55"/><path d="M644 30 C733 10 843 71 967 59"/><path d="M644 26 C733 14 843 66 967 63"/></g>
+<g fill="#9be6d3"><path transform="translate(836 44)" d="M0 -24 Q2 -2 24 0 Q2 2 0 24 Q-2 2 -24 0 Q-2 -2 0 -24"/><path transform="translate(914 27) scale(.37)" d="M0 -24 Q2 -2 24 0 Q2 2 0 24 Q-2 2 -24 0 Q-2 -2 0 -24"/></g>
+<circle cx="61" cy="44" r="29" fill="#9be6d3"/>
+<path transform="translate(44.2 27.2) scale(1.4)" d="M4 5h16v14H4Z M8 9l3 3-3 3 M13 15h3" fill="none" stroke="#1b3540" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="113" y="56" fill="#faf5ff" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="600">Ubuntu / Debian</text>
+</g></svg>

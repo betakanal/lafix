@@ -344,7 +344,7 @@ settings:
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>База очищена</b>"
   ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Сборка  <code>{}</code>\nАвтор  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
   rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Автор <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Сборка</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
-  _cfg_rich_mode: "Показывать lafix как Rich-сообщение."
+  _cfg_rich_mode: "Форматировать ответ lafix -text как Rich-сообщение."
   _cfg_keep_message_state: "Запоминать сообщения с командами, чтобы отличать реакцию от редактирования. Если выключено, любые обновления сообщения с реакциями игнорируются"
   _cls_doc: "Управление базовыми настройками юзербота"
   confirm_cleardb: "⚠️ <b>Вы уверены, что хотите сбросить базу данных?</b>"

@@ -1,0 +1,168 @@
+"""On-device Telegram cards. Only bundled assets and local OS counters are used."""
+
+import io
+import math
+import platform
+import time
+from functools import lru_cache
+from pathlib import Path
+
+import psutil
+from PIL import Image, ImageDraw, ImageFont
+
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+W = 1080
+BG = "#100e19"
+INK = "#f5efff"
+MUTED = "#c3bad8"
+LILAC = "#d2b6ff"
+
+
+def _read(fn, default=None):
+    try:
+        return fn()
+    except (OSError, ValueError, AttributeError, NotImplementedError, psutil.Error):
+        return default
+
+
+def snapshot(data_root, uptime, modules):
+    """Measure the machine hosting the userbot, not the Telegram client."""
+    os_name = _read(lambda: platform.freedesktop_os_release().get("NAME", platform.system()), platform.system())
+    if os_name.lower() == "arch linux arm":
+        os_name = "Arch Linux"
+    vm = _read(psutil.virtual_memory)
+    disk = _read(lambda: psutil.disk_usage(str(data_root)))
+    return dict(
+        os=os_name, arch=platform.machine() or "—",
+        kernel=platform.release().split("-")[0], python=platform.python_version(),
+        cpu=_read(lambda: psutil.cpu_percent(interval=0.18)),
+        threads=_read(psutil.cpu_count), ram=vm, disk=disk,
+        uptime=uptime, modules=modules,
+        host_uptime=_read(lambda: time.time() - psutil.boot_time()),
+    )
+
+
+def _duration(seconds, ru):
+    if seconds is None:
+        return "—"
+    days, rem = divmod(max(0, int(seconds)), 86400)
+    hours, rem = divmod(rem, 3600)
+    mins = rem // 60
+    d, h, m, s = ("д", "ч", "м", "с") if ru else ("d", "h", "m", "s")
+    if days:
+        return f"{days}{d} {hours}{h}"
+    if hours:
+        return f"{hours}{h} {mins}{m}"
+    return f"{mins}{m} {rem % 60}{s}"
+
+
+def _capacity(device):
+    if not device:
+        return "—"
+    used = device.total - device.available if hasattr(device, "available") else device.used
+    return f"{used / 2**30:.1f} / {device.total / 2**30:.1f} GiB"
+
+
+def _image(name, image):
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    out.seek(0)
+    out.name = name + ".png"
+    return out
+
+
+def render(stats, ru=True, split=False):
+    """Compose the same three panels as a dashboard or standalone images."""
+    @lru_cache(maxsize=32)
+    def font(size, weight):
+        face = ImageFont.truetype(str(ASSETS / "manrope/Manrope.ttf"), size)
+        if hasattr(face, "set_variation_by_axes"):
+            _read(lambda: face.set_variation_by_axes([weight]))
+        return face
+
+    def label(x, y, text, size, color=INK, weight=650, anchor="lm", limit=0):
+        text = str(text)
+        face = font(size, weight)
+        if limit and draw.textlength(text, font=face) > limit:
+            while text and draw.textlength(text + "…", font=face) > limit:
+                text = text[:-1]
+            text += "…"
+        draw.text((x, y), text, fill=color, font=face, anchor=anchor)
+
+    def panel(height, color):
+        im = Image.new("RGB", (W, height), BG)
+        pen = ImageDraw.Draw(im)
+        pen.rounded_rectangle((0, 0, W-1, height-1), 50, fill=color)
+        return im, pen
+
+    def sparkle(x, y, r, color):
+        points = []
+        for i in range(96):
+            t = math.tau*i/96
+            points.append((x+r*math.cos(t)**3, y+r*math.sin(t)**3))
+        draw.polygon(points, fill=color)
+
+    hero, draw = panel(266, "#39265c")
+    for i in range(16):
+        points = [(x, 132 + (i-7)*8 + 48*math.sin((x-600)/88 + i*.09))
+                  for x in range(601, 1079, 2)]
+        draw.line(points, "#73539f", width=2)
+    sparkle(844, 128, 90, "#eddaff")
+    sparkle(967, 77, 24, "#b9bcff")
+    sparkle(720, 182, 18, "#f8c7eb")
+    with Image.open(ASSETS / "logo.png") as avatar:
+        avatar.thumbnail((152, 152), Image.Resampling.LANCZOS)
+        mask = Image.new("L", avatar.size)
+        ImageDraw.Draw(mask).ellipse((0, 0, avatar.width-1, avatar.height-1), fill=255)
+        hero.paste(avatar, (47, 57), mask)
+    label(236, 86, "lafix", 83, weight=800)
+    label(240, 167, stats["os"], 37, "#ecdbff", limit=370)
+    label(241, 213, stats["arch"], 27, MUTED, limit=360)
+
+    resources, draw = panel(414, "#221e30")
+    label(48, 59, "Ресурсы" if ru else "Resources", 40, weight=760)
+    label(W-48, 59, "Сейчас" if ru else "Now", 27, MUTED, anchor="rm")
+    threads = stats["threads"]
+    colors = [LILAC, "#9be6d3", "#ffbcda"]
+    names = ("Процессор", "Память", "Диск") if ru else ("CPU", "Memory", "Disk")
+    for i, device in enumerate((stats["cpu"], stats["ram"], stats["disk"])):
+        x = 188 + i*352
+        color = colors[i]
+        pct = device if not i or device is None else device.percent
+        ring = (x-101, 114, x+101, 316)
+        draw.arc(ring, 145, 395, "#413951", width=17)
+        if pct is not None and pct > 0:
+            draw.arc(ring, 145, 145+2.5*min(pct, 100), color, width=17)
+        label(x, 211, f"{pct:.0f}%" if pct is not None else "—", 46, color, 800, "mm")
+        label(x, 307, names[i], 32, anchor="mm")
+        detail = _capacity(device) if i else (
+            (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else "—"
+        )
+        label(x, 357, detail, 25, MUTED, 520, "mm", 320)
+
+    runtime, draw = panel(306, "#262039")
+    label(48, 56, "Время работы" if ru else "Uptime", 40, weight=760)
+    titles = ("Устройство", "Юзербот", "Модули") if ru else ("Device", "Userbot", "Modules")
+    values = (_duration(stats["host_uptime"], ru), _duration(stats["uptime"], ru), stats["modules"])
+    for i, (title, value) in enumerate(zip(titles, values)):
+        x = 48 + i*350
+        label(x, 122, title, 27, MUTED, 550)
+        label(x, 175, value, 42, INK, 760, limit=292)
+    draw.line((48, 222, W-48, 222), "#544666", 2)
+    label(48, 260, ("Ядро  " if ru else "Kernel  ") + stats["kernel"], 26, LILAC, limit=540)
+    label(W-48, 260, "Python  "+stats["python"], 26, LILAC, anchor="rm")
+    panels = [hero, resources, runtime]
+    if split:
+        return [_image(name, im) for name, im in zip(("device", "resources", "runtime"), panels)]
+    gap = 20
+    canvas = Image.new("RGB", (W+2*gap, sum(im.height for im in panels)+4*gap), BG)
+    y = gap
+    for im in panels:
+        canvas.paste(im, (gap, y))
+        y += im.height+gap
+    return [_image("lafix", canvas)]
+
+
+def device_cards(data_root, uptime, modules, ru, split):
+    return render(snapshot(data_root, uptime, modules), ru, split)

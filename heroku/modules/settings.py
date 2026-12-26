@@ -11,6 +11,8 @@
 # 🔑 https://www.gnu.org/licenses/agpl-3.0.html
 
 
+import logging
+
 import herokutl
 from herokutl.tl.types import Message, User
 
@@ -112,8 +114,8 @@ class CoreMod(loader.Module):
 
     @loader.command(
         aliases=["ratko", "heroku"],
-        ru_doc="Информация о lafix",
-        en_doc="Information about lafix",
+        ru_doc="Статистика устройства. -split — три изображения, -text — только версия.",
+        en_doc="Device stats. -split sends three images, -text shows version only.",
         ua_doc="Інформація про lafix",
         de_doc="Informationen über lafix",
     )
@@ -121,32 +123,53 @@ class CoreMod(loader.Module):
         git_hash = utils.get_git_hash()
         build = f"#{git_hash[:7]}" if git_hash else "Unknown"
 
-        if self.config["rich_mode"]:
-            rich_message = self.strings["rich_ratko_message"].format(
-                platform=utils.get_platform_emoji(),
-                version=".".join(map(str, version.__version__)),
-                build=build,
-                htl_version=herokutl.__version__,
-                layer=herokutl.tl.alltlobjects.LAYER,
-                banner_url="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
-            )
-            await utils.answer(
-                message,
-                rich_message=rich_message,
-                reply_to=getattr(message, "reply_to_msg_id", None),
-            )
+        caption = self.strings["ratko"].format(
+            utils.get_platform_emoji(), *version.__version__, build
+        )
+        args = utils.get_args_raw(message).split()
+        reply_to = getattr(message, "reply_to_msg_id", None) or utils.get_topic(message)
+        if "-text" in args:
+            if self.config["rich_mode"]:
+                rich = self.strings["rich_ratko_message"].format(
+                    platform=utils.get_platform_emoji(),
+                    version=".".join(map(str, version.__version__)),
+                    build=build,
+                    htl_version=herokutl.__version__,
+                    layer=herokutl.tl.alltlobjects.LAYER,
+                    banner_url="",
+                ).replace('<figure><img src=""/></figure>', "")
+                await utils.answer(message, rich_message=rich, reply_to=reply_to)
+            else:
+                await utils.answer(message, caption, reply_to=reply_to)
             return
 
-        await utils.answer(
-            message,
-            self.strings["ratko"].format(
-                utils.get_platform_emoji(),
-                *version.__version__,
-                build,
-            ),
-            file="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
-            reply_to=getattr(message, "reply_to_msg_id", None),
-        )
+        try:
+            from ..device_cards import device_cards
+
+            language = str(self._db.get("heroku.translations", "lang", "ru"))
+            cards = await utils.run_sync(
+                device_cards,
+                main.BASE_PATH,
+                utils.uptime(),
+                len(self.allmodules.modules),
+                language.startswith(("ru", "tiktok", "pz")),
+                "-split" in args,
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("Device dashboard unavailable")
+            await utils.answer(message, caption, reply_to=reply_to)
+            return
+
+        for index, card in enumerate(cards):
+            await message.client.send_file(
+                message.peer_id,
+                card,
+                caption=caption if index == 0 else "",
+                parse_mode="html",
+                reply_to=reply_to,
+            )
+        if message.out:
+            await message.delete()
 
     @loader.command()
     async def blacklist(self, message: Message):

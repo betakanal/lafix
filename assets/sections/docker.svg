@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="116" viewBox="0 0 960 116">
+<title>Docker</title>
+<defs><clipPath id="panel"><rect width="960" height="116" rx="38"/></clipPath></defs>
+<g clip-path="url(#panel)">
+<rect width="960" height="116" fill="#392339"/>
+<g fill="none" stroke="#ffbcda" stroke-opacity=".3" stroke-width="1.5"><path d="M644 80 C733 -12 843 130 967 37"/><path d="M644 76 C733 -8 843 125 967 41"/><path d="M644 72 C733 -4 843 120 967 45"/><path d="M644 68 C733 0 843 115 967 49"/><path d="M644 64 C733 4 843 110 967 53"/><path d="M644 60 C733 8 843 105 967 57"/><path d="M644 56 C733 12 843 100 967 61"/><path d="M644 52 C733 16 843 95 967 65"/><path d="M644 48 C733 20 843 90 967 69"/><path d="M644 44 C733 24 843 85 967 73"/><path d="M644 40 C733 28 843 80 967 77"/></g>
+<g fill="#ffbcda"><path transform="translate(846 58)" d="M0 -24 Q2 -2 24 0 Q2 2 0 24 Q-2 2 -24 0 Q-2 -2 0 -24"/><path transform="translate(914 41) scale(.37)" d="M0 -24 Q2 -2 24 0 Q2 2 0 24 Q-2 2 -24 0 Q-2 -2 0 -24"/></g>
+<circle cx="61" cy="58" r="29" fill="#ffbcda"/>
+<path transform="translate(44.2 41.2) scale(1.4)" d="M2 13h19q-2 9-12 8-6 0-7-8ZM5 13V9h12v4 M9 13V5h4v8" fill="none" stroke="#392339" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="113" y="70" fill="#faf5ff" font-family="Segoe UI,Arial,sans-serif" font-size="38" font-weight="600">Docker</text>
+</g></svg>
