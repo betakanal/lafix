@@ -103,11 +103,12 @@ def snapshot(data_root, uptime, modules):
     vm = _read(psutil.virtual_memory)
     cpu = _read(_cpu_load)
     gpu, driver = _gpu_load()
+    disk = _read(lambda: psutil.disk_usage(str(data_root))) if gpu is None else None
     return dict(
         os=os_name, arch=platform.machine() or "—",
         kernel=platform.release().split("-")[0], python=platform.python_version(),
         cpu=cpu, gpu=gpu, gpu_driver=driver,
-        threads=_read(psutil.cpu_count), ram=vm,
+        threads=_read(psutil.cpu_count), ram=vm, disk=disk,
         uptime=uptime, modules=modules,
         host_uptime=_read(lambda: time.time() - psutil.boot_time()),
     )
@@ -132,6 +133,41 @@ def _capacity(device):
         return "—"
     used = device.total - device.available if hasattr(device, "available") else device.used
     return f"{used / 2**30:.1f} / {device.total / 2**30:.1f} GiB"
+
+
+def _gauges(stats, ru):
+    """Three resource rings: CPU, memory, then GPU or disk when GPU has no counter."""
+    missing = "Нет данных" if ru else "Unavailable"
+    threads = stats["threads"]
+    gauges = [
+        ("Процессор" if ru else "CPU", stats["cpu"],
+         (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else missing),
+        ("Память" if ru else "Memory", stats["ram"].percent if stats["ram"] else None,
+         _capacity(stats["ram"])),
+    ]
+    if stats.get("gpu") is not None:
+        gauges.append(("GPU", stats["gpu"], stats.get("gpu_driver") or missing))
+    else:
+        disk = stats.get("disk")
+        gauges.append((
+            "Диск" if ru else "Disk",
+            disk.percent if disk else None,
+            _capacity(disk) if disk else missing,
+        ))
+    return gauges
+
+
+def _module_count(n, ru):
+    if not ru:
+        return f"{n} {'module' if n == 1 else 'modules'} loaded"
+    mod10, mod100 = n % 10, n % 100
+    if mod10 == 1 and mod100 != 11:
+        word = "модуль"
+    elif 2 <= mod10 <= 4 and not 12 <= mod100 <= 14:
+        word = "модуля"
+    else:
+        word = "модулей"
+    return f"{n} {word} загружено"
 
 
 def _image(name, image):
@@ -173,7 +209,7 @@ def ping_card(ms, uptime, ru=True):
     return _image("lafix-ping", im)
 
 
-def render(stats, ru=True, split=False, *, info=False, update=False):
+def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=False):
     """Compose the same three panels as a dashboard or standalone images."""
     @lru_cache(maxsize=32)
     def font(size, weight):
@@ -238,6 +274,24 @@ def render(stats, ru=True, split=False, *, info=False, update=False):
         image = Image.new("RGB", (1120, 306), BG)
         image.paste(hero, (20, 20))
         return [_image("lafix-update", image)]
+    if help_mode:
+        draw.rounded_rectangle((540, 0, 1079, 265), 50, fill="#39265c")
+        for i in range(13):
+            points = [(x, 170 + i*7 - 0.00085*(x-650)**2 + 24*math.sin(x/56+i*.1))
+                      for x in range(600, 1080)]
+            draw.line(points, "#705099", width=2)
+        draw.ellipse((749, 39, 937, 227), fill="#d9c2ff")
+        for idx, y in enumerate((84, 118, 152)):
+            draw.rounded_rectangle((785 + idx*6, y, 899 + idx*6, y+23), 7, fill="#39265c")
+            draw.ellipse((795 + idx*6, y+8, 803 + idx*6, y+16), fill="#9be6d3")
+        sparkle(711, 85, 24, "#ffbcda")
+        sparkle(976, 185, 32, "#9be6d3")
+        label(237, 76, "lafix", 64, weight=800)
+        label(240, 150, "Помощь" if ru else "Help", 43, "#ecdbff", 750)
+        label(240, 209, _module_count(stats["modules"], ru), 29, "#9be6d3", limit=345)
+        image = Image.new("RGB", (1120, 306), BG)
+        image.paste(hero, (20, 20))
+        return [_image("lafix-help", image)]
     label(236, 86, "lafix", 83, weight=800)
     if info:
         label(240, 166, stats["version"], 39, "#ecdbff", weight=800)
@@ -264,17 +318,8 @@ def render(stats, ru=True, split=False, *, info=False, update=False):
     resources, draw = panel(414, "#221e30")
     label(48, 59, "Ресурсы" if ru else "Resources", 40, weight=760)
     label(W-48, 59, "Сейчас" if ru else "Now", 27, MUTED, anchor="rm")
-    threads = stats["threads"]
     colors = [LILAC, "#9be6d3", "#ffbcda"]
-    missing = "Нет данных" if ru else "Unavailable"
-    gauges = [
-        ("Процессор" if ru else "CPU", stats["cpu"],
-         (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else missing),
-        ("Память" if ru else "Memory", stats["ram"].percent if stats["ram"] else None,
-         _capacity(stats["ram"])),
-        ("GPU", stats["gpu"], stats["gpu_driver"] or missing),
-    ]
-    for i, (title, pct, detail) in enumerate(gauges):
+    for i, (title, pct, detail) in enumerate(_gauges(stats, ru)):
         x = 188 + i*352
         color = colors[i]
         ring = (x-101, 114, x+101, 316)

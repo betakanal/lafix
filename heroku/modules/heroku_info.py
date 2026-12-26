@@ -354,40 +354,40 @@ class HerokuInfoMod(loader.Module):
         )
 
     async def _info_dashboard(self, message):
-        from ..info_card import article, caption, upload
+        from .. import main
+        from ..device_cards import device_cards
 
         lang = str(self._db.get("heroku.translations", "lang", "ru"))
         ru = lang.startswith(("ru", "tiktok", "pz"))
-        start = time.perf_counter()
-        target = await utils.answer(message, self.config["ping_emoji"])
-        ping = (time.perf_counter() - start) * 1000
-        data = await utils.run_sync(self._info_data, ping, ru)
-        image = None
-        try:
-            from ..device_cards import render
-
-            image = (await utils.run_sync(render, data, ru, info=True))[0]
-        except Exception:
-            logger.exception("Info banner unavailable")
-        if self.config["rich_mode"]:
-            try:
-                client = target.client
-                photo = await upload(client, target.peer_id, image) if image else None
-                await client.edit_rich_message(
-                    target.peer_id, target, rich_message=article(data, ru, photo)
-                )
-                return
-            except Exception:
-                logger.debug("Rich info unavailable", exc_info=True)
-        text = caption(data, ru)
-        if image:
-            try:
-                image.seek(0)
-                await target.edit(text, file=image, parse_mode="html")
-                return
-            except Exception:
-                logger.debug("Info photo unavailable", exc_info=True)
-        await utils.answer(target, caption(data, ru, include_metrics=True))
+        args = utils.get_args_raw(message).split()
+        reply_to = getattr(message, "reply_to_msg_id", None) or utils.get_topic(message)
+        git_hash = utils.get_git_hash()
+        build = f"#{git_hash[:7]}" if git_hash else "Unknown"
+        build_link = (
+            f'<a href="{version.REPO_URL}/commit/{git_hash}">{build}</a>'
+            if git_hash else "—"
+        )
+        caption = self.strings["ratko"].format(
+            utils.get_platform_emoji(), *version.__version__, build_link
+        )
+        cards = await utils.run_sync(
+            device_cards,
+            main.BASE_PATH,
+            utils.uptime(),
+            len(self.allmodules.modules),
+            ru,
+            "-split" in args,
+        )
+        for index, card in enumerate(cards):
+            await message.client.send_file(
+                message.peer_id,
+                card,
+                caption=caption if index == 0 else "",
+                parse_mode="html",
+                reply_to=reply_to,
+            )
+        if message.out:
+            await message.delete()
 
     @loader.command()
     async def infocmd(self, message: Message):

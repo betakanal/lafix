@@ -167,3 +167,86 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Fix & clean", bytes(rich))
         same = dict(data, upcoming="a" * 40, count=0, changes=[])
         self.assertEqual(len(article(same, False).blocks), 1)
+
+    def test_disk_when_gpu_missing_and_help_banner(self):
+        from heroku.help_card import article as help_article
+        from herokutl.tl import types as tl
+
+        disk = SimpleNamespace(percent=42, used=10 * 2**30, total=25 * 2**30)
+        stats = dict(
+            cpu=12.5, ram=SimpleNamespace(percent=80, used=3*2**30, total=4*2**30),
+            gpu=None, gpu_driver=None, disk=disk, threads=8,
+        )
+        gauges = cards._gauges(stats, True)
+        self.assertEqual(gauges[2][0], "Диск")
+        self.assertEqual(gauges[2][1], 42)
+        self.assertIn("10.0 / 25.0 GiB", gauges[2][2])
+        stats["gpu"] = 35
+        stats["gpu_driver"] = "Mali"
+        self.assertEqual(cards._gauges(stats, True)[2], ("GPU", 35, "Mali"))
+        self.assertEqual(cards._module_count(1, True), "1 модуль загружено")
+        self.assertEqual(cards._module_count(22, True), "22 модуля загружено")
+        self.assertEqual(cards._module_count(25, True), "25 модулей загружено")
+
+        image, = cards.render({"modules": 22}, ru=True, help_mode=True)
+        with Image.open(image) as img:
+            self.assertEqual(img.size, (1120, 306))
+            img.verify()
+        rich = help_article(
+            '<tg-emoji emoji-id=5870772616305839506>👥</tg-emoji> <b>22 модулей доступно, 0 скрыто:</b>',
+            [("Встроенные модули", [("Help", ["help", "helphide"])])],
+            True,
+            tl.InputPhoto(1, 2, b"ref"),
+        )
+        self.assertEqual(len(rich.blocks), 3)
+        self.assertEqual(rich.blocks[2].title.text, "Встроенные модули")
+        self.assertFalse(rich.blocks[2].open)
+        self.assertIn(b"helphide", bytes(rich))
+        self.assertIn("5296772128643787376",
+                      Path("heroku/langpacks/ru.yml").read_text(encoding="utf8"))
+
+    async def test_info_dashboard_matches_lafix(self):
+        path = Path(__file__).resolve().parents[1] / "heroku/modules/heroku_info.py"
+        func = next(n for n in ast.walk(ast.parse(path.read_text(encoding="utf8")))
+                    if isinstance(n, ast.AsyncFunctionDef) and n.name == "_info_dashboard")
+        func.decorator_list = []
+        ns = dict(
+            __package__="heroku.modules",
+            utils=SimpleNamespace(
+                get_args_raw=lambda m: m.args,
+                get_topic=lambda m: 0,
+                get_git_hash=lambda: "abcdef1234",
+                get_platform_emoji=lambda: "✦",
+                uptime=lambda: 5000,
+                run_sync=asyncio.to_thread,
+            ),
+            version=SimpleNamespace(
+                __version__=(0, 1, 0), REPO_URL="https://github.com/betakanal/lafix"
+            ),
+        )
+        exec(compile(ast.Module(body=[func], type_ignores=[]), str(path), "exec"), ns)
+        client = SimpleNamespace(send_file=AsyncMock())
+        msg = SimpleNamespace(
+            args="", out=True, reply_to_msg_id=17, client=client, peer_id=123,
+            delete=AsyncMock(),
+        )
+        from ruamel.yaml import YAML
+
+        ru = Path("heroku/langpacks/ru.yml").read_text(encoding="utf8")
+        ratko = YAML(typ="safe", pure=True).load(
+            next(line for line in ru.splitlines() if line.startswith("  ratko:"))
+        )["ratko"]
+        bot = SimpleNamespace(
+            _db=Mock(get=Mock(return_value="ru")),
+            strings={"ratko": ratko},
+            allmodules=SimpleNamespace(modules=[1, 2, 3]),
+        )
+        await ns["_info_dashboard"](bot, msg)
+        client.send_file.assert_awaited_once()
+        call = client.send_file.await_args
+        self.assertEqual(call.kwargs["reply_to"], 17)
+        self.assertIn("5296772128643787376", call.kwargs["caption"])
+        with Image.open(call.args[1]) as img:
+            self.assertEqual(img.size, (1120, 1066))
+            img.verify()
+        msg.delete.assert_awaited_once()

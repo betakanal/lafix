@@ -346,7 +346,7 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>All aliases flushed</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Alias</b> <code>{}</code> <b>not found</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>DB flushed</b>"
-  ratko: "{} <b>{}.{}.{}</b>\n\n<tg-emoji emoji-id=5341492148468465410>📦</tg-emoji>  <b>Build</b>  {}    ·    <tg-emoji emoji-id=5296736570609546643>✨</tg-emoji>  Author  <a href=\"https://t.me/zewilar\">@zewilar</a>"
+  ratko: "{} <b>{}.{}.{}</b>\n\n<tg-emoji emoji-id=5341492148468465410>📦</tg-emoji>  <b>Build</b>  {}    ·    <tg-emoji emoji-id=5296772128643787376>✨</tg-emoji>  Author  <a href=\"https://t.me/zewilar\">@zewilar</a>"
   rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "Render lafix info as a Rich message."
   confirm_cleardb: "<tg-emoji emoji-id=5312383351217201533>⚠️</tg-emoji> <b>Warning: Drop Database? Data loss imminent.</b>"

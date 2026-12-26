@@ -288,6 +288,8 @@ class CustomTelegramClient(TelegramClient):
         if rich_message is not None:
             return CustomTelegramClient._rich_output_to_input(rich_message)
         if html is not None:
+            if hasattr(html, "blocks"):
+                return html
             return InputRichMessageHTML(html=html, rtl=rtl, noautolink=noautolink)
         if markdown is not None:
             return InputRichMessageMarkdown(
@@ -300,6 +302,11 @@ class CustomTelegramClient(TelegramClient):
     @staticmethod
     def _rich_fallback_text(html=None, markdown=None, rich_message=None):
         if html:
+            if hasattr(html, "blocks"):
+                from .utils.rich import rich_message_to_html
+
+                text, _ = html_parser.parse(rich_message_to_html(html))
+                return text or " "
             text, _ = html_parser.parse(html)
             return text or " "
         if markdown:

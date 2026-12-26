@@ -561,8 +561,33 @@ class Help(loader.Module):
                     rich_message += (
                         f"<details><summary>{title}</summary>{content}</details>"
                     )
-            if not self.lookup("LoaderMod").fully_loaded:
-                rich_message += f"<p>{self.strings['partial_load']}</p>"
+            partial_load = (
+                None if self.lookup("LoaderMod").fully_loaded
+                else self.strings["partial_load"]
+            )
+            if partial_load:
+                rich_message += f"<p>{partial_load}</p>"
+
+            try:
+                from ..device_cards import render as render_card
+                from ..help_card import article as help_article
+                from ..info_card import upload
+
+                lang = str(self._db.get("heroku.translations", "lang", "ru"))
+                ru = lang.startswith(("ru", "tiktok", "pz"))
+                image = (await utils.run_sync(
+                    render_card, {"modules": len(self.allmodules.modules)},
+                    ru, True, help_mode=True,
+                ))[0]
+                photo = await upload(message.client, message.peer_id, image)
+                native = help_article(
+                    header, sections, ru, photo, permission_notice, partial_load
+                )
+                if await _send_table(message, native):
+                    return
+            except Exception:
+                logger.debug("Native help card unavailable", exc_info=True)
+
             if await _send_table(message, rich_message):
                 return
 

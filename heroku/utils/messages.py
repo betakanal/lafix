@@ -465,7 +465,7 @@ async def answer_with_media_fallback(message, *args, **kwargs):
         ) != "RICH_MESSAGE_PHOTO_NO_MEDIA_FOUND":
             raise
         rich_message = kwargs.get("rich_message")
-        if rich_message:
+        if isinstance(rich_message, str) and rich_message:
             without_images = re.sub(
                 r"<img\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>",
                 "",
