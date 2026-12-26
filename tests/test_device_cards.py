@@ -22,7 +22,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         with Image.open(cards.render(data, info=True)[0]) as image:
             self.assertEqual(image.size, (1080, 430))
             self.assertEqual(image.mode, "RGB")
-            self.assertEqual(image.getpixel((0, 0)), (57, 38, 92))
+            self.assertEqual(image.getpixel((0, 0)), (31, 31, 37))
         rich = article(data, True, tl.InputPhoto(1, 2, b"ref"))
         self.assertEqual(rich.blocks[0].photo_id, rich.photos[0].id)
         self.assertEqual(len(rich.blocks), 3)
@@ -162,7 +162,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         with Image.open(image) as img:
             self.assertEqual(img.size, (1080, 266))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
+            self.assertEqual(img.getpixel((0, 0)), (31, 31, 37))
         rich = article(data, True)
         self.assertEqual(len(rich.blocks), 4)
         self.assertIn(b"aaaaaaaa", bytes(rich))
@@ -195,7 +195,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         with Image.open(image) as img:
             self.assertEqual(img.size, (1080, 266))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
+            self.assertEqual(img.getpixel((0, 0)), (31, 31, 37))
         rich = help_article(
             '<tg-emoji emoji-id=5870772616305839506>👥</tg-emoji> <b>22 модулей доступно, 0 скрыто:</b>',
             [("Встроенные модули", [("Help", ["help", "helphide"])])],
@@ -253,7 +253,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         with Image.open(call.args[1]) as img:
             self.assertEqual(img.size, (1080, 986))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
+            self.assertEqual(img.getpixel((0, 0)), (31, 31, 37))
         msg.delete.assert_awaited_once()
 
     def test_system_banner_and_article(self):
@@ -273,7 +273,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         with Image.open(cards.system_card(data, True)) as img:
             self.assertEqual(img.size, (1080, 624))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
+            self.assertEqual(img.getpixel((0, 0)), (31, 31, 37))
         with Image.open(cards.system_card(data, False)) as img:
             self.assertEqual(img.size, (1080, 624))
         rich = system_article(data, True, tl.InputPhoto(1, 2, b"ref"))
