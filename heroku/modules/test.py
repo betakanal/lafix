@@ -417,19 +417,27 @@ class TestMod(loader.Module):
                 return await self._ping_text(message, ms, utils.escape_html(uptime), ru)
         # RandomLinkList selects a new entry on every str() call.
         url = str(self.config["banner_url"] or "")
-        animated = urlsplit(url).path.lower().endswith((".mp4", ".gif"))
+        animated = urlsplit(url).path.lower().endswith((".mp4", ".gif", ".mov", ".webm"))
         rich = self.config["rich_mode"] and not animated
         banner = url or None
-        if standard and url and self.config["rich_mode"]:
-            try:
-                from ..info_card import ping_article
+        if standard and url:
+            if self.config["rich_mode"]:
+                try:
+                    from ..info_card import ping_article
 
-                await ping_article(message, url, animated, ms, uptime, ru)
-                return
-            except Exception:
-                logger.debug("Falling back to a captioned ping banner", exc_info=True)
-                rich = False
-        elif url and self.config["quote_media"] and not animated:
+                    await ping_article(message, url, animated, ms, ru)
+                    return
+                except Exception:
+                    logger.debug("Falling back to a captioned ping banner", exc_info=True)
+            unit = "мс" if ru else "ms"
+            caption = (
+                '<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji> '
+                f"<code>{ms:g} {unit}</code>"
+            )
+            return await utils.answer_with_media_fallback(
+                message, caption, file=url, invert_media=self.config["invert_media"]
+            )
+        if url and self.config["quote_media"] and not animated:
             banner = InputMediaWebPage(url, optional=True)
 
         data = {

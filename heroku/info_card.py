@@ -117,7 +117,7 @@ def _heading(icon, alt, label):
     return tl.TextConcat([tl.TextCustomEmoji(icon, alt), tl.TextPlain("  " + label)])
 
 
-async def ping_article(message, banner, animated, ms, uptime, ru):
+async def ping_article(message, banner, animated, ms, ru):
     """Put an uploaded banner and native Telegram statistics in one article."""
     client, peer = message.client, message.peer_id
     media_type = tl.InputMediaDocumentExternal if animated else tl.InputMediaPhotoExternal
@@ -131,21 +131,12 @@ async def ping_article(message, banner, animated, ms, uptime, ru):
         photo = get_input_photo(media.photo)
         block = tl.PageBlockPhoto(photo.id, caption)
         files = {"photos": [photo]}
-    metrics = [
-        (5920515922505765329, "⚡", "Пинг" if ru else "Ping",
-         f"{ms:g} " + ("мс" if ru else "ms")),
-        (5900104897885376843, "🕓", "Время работы" if ru else "Uptime", uptime),
-    ]
-    rows = [
-        tl.PageTableRow([
-            tl.PageTableCell(text=_heading(icon, alt, label)),
-            tl.PageTableCell(text=tl.TextBold(tl.TextPlain(value)), align_right=True),
-        ]) for icon, alt, label, value in metrics
-    ]
-    table = tl.PageBlockTable(
-        _heading(5296736570609546643, "✨", "lafix  ·  Telegram"),
-        rows, compact=True, striped=True,
-    )
+    value = f"{ms:g} " + ("мс" if ru else "ms")
+    row = tl.PageTableRow([
+        tl.PageTableCell(text=_heading(5920515922505765329, "⚡", "Пинг" if ru else "Ping")),
+        tl.PageTableCell(text=tl.TextBold(tl.TextPlain(value)), align_right=True),
+    ])
+    table = tl.PageBlockTable(tl.TextEmpty(), [row], compact=True)
     await client.edit_rich_message(
         peer, message, rich_message=tl.InputRichMessage([block, table], **files)
     )
