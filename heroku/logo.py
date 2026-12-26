@@ -50,22 +50,36 @@ def _paint(text: str, rgb: tuple[int, int, int], enabled: bool) -> str:
     return f"\033[38;2;{r};{g};{b}m{text}\033[0m"
 
 
+COMPACT_ART = """▄▄▌   ▄▄▄· ·▄▄▄▪  ▐▄• ▄
+██•  ▐█ ▀█ ▐▄▄·██  █▌█▌▪
+██▪  ▄█▀▀█ ██▪ ▐█· ·██·
+▐█▌▐▌▐█ ▪▐▌██▌.▐█▌▪▐█·█▌
+.▀▀▀  ▀  ▀ ▀▀▀ ▀▀▀•▀▀ ▀▀""".splitlines()
+
+
 def _render_art(lines: list[str], enabled: bool) -> str:
     available = _terminal_width()
+    if max(map(len, lines)) >= available:
+        lines = COMPACT_ART
+    if max(map(len, lines)) >= available:
+        lines = ["✦  lafix  ✦"] if available >= 12 else ["lafix"[:max(1, available - 1)]]
     width = max(map(len, lines))
-    if width >= available:
-        lines = ["✦  lafix  ✦"] if available >= 12 else ["lafix"]
-        width = len(lines[0])
     margin = " " * max(0, (available - width) // 2)
-    start = (162, 123, 255)
-    end = (242, 210, 255)
     rendered = []
-    for line in lines:
+    for y, line in enumerate(lines):
         row = []
-        for index, char in enumerate(line):
-            ratio = index / max(width - 1, 1)
-            color = _interpolate(start, end, ratio)
-            row.append(char if char == " " else _paint(char, color, enabled))
+        for x, char in enumerate(line):
+            if char == " ":
+                row.append(char)
+                continue
+            # Light falls across the letter faces, leaving a darker extruded edge.
+            t = .75 * x / max(width - 1, 1) + .25 * y / max(len(lines) - 1, 1)
+            if char in "╔╗╚╝║═":
+                color = _interpolate((91, 61, 173), (184, 100, 213), t)
+            else:
+                color = _interpolate((142, 159, 255), (243, 168, 255), t)
+                color = _interpolate(color, (253, 243, 255), max(0, 1 - abs(t - .48) * 4))
+            row.append(_paint(char, color, enabled))
         rendered.append(margin + "".join(row))
     return "\n".join(rendered)
 
@@ -94,6 +108,8 @@ def _render_info(lines: list[str], enabled: bool) -> str:
 def build_startup_logo(build: str, version: str, update: str) -> str:
     enabled = _supports_truecolor()
     info = [f"{version}  ·  @zewilar"] if _terminal_width() >= 20 else [version, "@zewilar"]
+    if _terminal_width() >= 36:
+        info = [f"───  {version}   ✦   @zewilar  ───"]
     return (
         "\n"
         + _render_art(LAFIX_ART, enabled)
