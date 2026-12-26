@@ -63,13 +63,34 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_update_checks_remote_then_waits_for_confirmation(self):
         self.commit("second")
+        self.bot._update_article = AsyncMock(return_value="preview")
         await self.bot.update("")
+        self.assertEqual(self.bot.inline.form.await_args.kwargs["rich_message"], "preview")
         button = self.bot.inline.form.await_args.kwargs["reply_markup"][0]
         path = self.local / "version.txt"
         self.assertEqual(path.read_text(), "first")
         await button["callback"]("confirmed")
         self.assertEqual(path.read_text(), "second")
         self.bot.restart_common.assert_awaited_once()
+
+    async def test_update_preview(self):
+        from heroku.update_card import article
+
+        for i in range(11):
+            self.commit(f"feature {i} [skip ci]")
+        current, latest, data = self.bot._get_update_state("main", True, True)
+        self.assertEqual(data["count"], 11)
+        self.assertEqual(len(data["changes"]), 10)
+        self.assertEqual(data["changes"][0], (latest, "feature 10"))
+        preview = bytes(article(data, True))
+        self.assertIn(current.encode(), preview)
+        self.assertIn(latest.encode(), preview)
+        self.assertIn(b"feature 10", preview)
+        self.assertNotIn(b"[skip ci]", preview)
+        self.bot._update_article = AsyncMock(side_effect=ValueError())
+        await self.bot.update("")
+        self.assertIn("feature 10", self.bot.inline.form.await_args.kwargs["text"])
+        self.bot.restart_common.assert_not_awaited()
 
     async def test_current_version_does_not_restart(self):
         for args in ("", "-f"):

@@ -169,8 +169,8 @@ class UpdaterMod(loader.Module):
         return res
 
     def _get_update_state(
-        self, branch: str | None = None, force_fetch: bool = False
-    ) -> tuple[str, str, str | typing.Literal[False]]:
+        self, branch: str | None = None, force_fetch: bool = False, preview: bool = False
+    ) -> tuple[str, str, str | typing.Literal[False] | dict]:
         branch = branch if branch is not None else self.config["GIT_BRANCH"]
         target_ref = f"origin/{branch}"
         with git.Repo(Path(version.__file__).resolve().parent.parent) as repo:
@@ -201,22 +201,21 @@ class UpdaterMod(loader.Module):
 
             current = repo.head.commit.hexsha
             latest = next(repo.iter_commits(target_ref, max_count=1)).hexsha
-            commits = [*repo.iter_commits(f"HEAD..{target_ref}")]
-            changes = []
-            for commit in commits[:10]:
-                message = commit.message
-                if isinstance(message, bytes):
-                    message = message.decode(errors="replace")
-                subject = message.splitlines()[0] if message.splitlines() else commit.hexsha
-                changes.append((commit.hexsha, subject))
-            self._update_details = {
-                "current": current,
-                "upcoming": latest,
-                "count": len(commits),
-                "changes": changes,
-                "branch": branch,
-            }
-
+            commits = [*repo.iter_commits(f"{current}..{latest}")]
+            if preview:
+                changes = []
+                for commit in commits[:10]:
+                    subject = commit.message
+                    if isinstance(subject, bytes):
+                        subject = subject.decode(errors="replace")
+                    subject = subject.partition("\n")[0].removesuffix("[skip ci]").strip()
+                    if len(subject) > 160:
+                        subject = subject[:159] + "…"
+                    changes.append((commit.hexsha, subject or commit.hexsha[:8]))
+                return current, latest, dict(
+                    current=current, upcoming=latest, branch=branch,
+                    changes=changes, count=len(commits),
+                )
             return (
                 current,
                 latest,
@@ -654,6 +653,29 @@ class UpdaterMod(loader.Module):
             if temporary:
                 Path(temporary).unlink(missing_ok=True)
 
+    async def _update_article(self, message, data):
+        from ..update_card import article
+
+        ru = str(self._db.get("heroku.translations", "lang", "ru")).startswith(
+            ("ru", "tiktok", "pz")
+        )
+        photo = None
+        try:
+            from ..device_cards import render
+            from ..info_card import upload
+
+            image = (await utils.run_sync(render, data, ru, update=True))[0]
+            if data["current"] == data["upcoming"]:
+                photo = await upload(message.client, message.peer_id, image)
+            else:
+                await message.client.send_file(
+                    message.peer_id, image,
+                    reply_to=getattr(message, "reply_to_msg_id", None) or utils.get_topic(message),
+                )
+        except Exception:
+            logger.debug("Update banner unavailable", exc_info=True)
+        return article(data, ru, photo)
+
     @loader.command()
     async def update(self, message: Message):
         if NO_GIT:
@@ -667,46 +689,33 @@ class UpdaterMod(loader.Module):
             return
 
         try:
-            current, upcoming, _ = await utils.run_sync(
-                self._get_update_state, self.config["GIT_BRANCH"], True
+            current, upcoming, data = await utils.run_sync(
+                self._get_update_state, self.config["GIT_BRANCH"], True, True
             )
         except Exception:
             logger.exception("Failed to check for lafix updates")
             await utils.answer(message, self.strings["check_failed"])
             return
         if current == upcoming:
-            await utils.answer(message, self.strings["already_current"])
+            try:
+                rich = await self._update_article(message, data)
+                if message.out:
+                    await message.client.edit_rich_message(
+                        message.peer_id, message, rich_message=rich
+                    )
+                else:
+                    await message.client.send_rich_message(
+                        message.peer_id, rich_message=rich, reply_to=message.id
+                    )
+            except Exception:
+                logger.debug("Update status article unavailable", exc_info=True)
+                await utils.answer(message, self.strings["already_current"])
             return
         if not self.inline.init_complete:
             await self.inline_update(message)
             return
 
-        rich = None
-        details = getattr(self, "_update_details", None)
-        if details and details.get("changes"):
-            try:
-                from ..device_cards import render
-                from ..update_card import article
-                from ..utils.rich import rich_message_to_html
-
-                lang = str(self._db.get("heroku.translations", "lang", "ru"))
-                ru = lang.startswith(("ru", "tiktok", "pz"))
-                stats = {
-                    "current": current,
-                    "upcoming": upcoming,
-                    "branch": self.config["GIT_BRANCH"],
-                }
-                image = (await utils.run_sync(render, stats, ru, True, update=True))[0]
-                await message.client.send_file(
-                    message.peer_id,
-                    image,
-                    reply_to=getattr(message, "reply_to_msg_id", None),
-                )
-                rich = rich_message_to_html(article(details, ru, None))
-            except Exception:
-                logger.debug("Rich update preview unavailable", exc_info=True)
-
-        await self.inline.form(
+        form = dict(
             message=message,
             text=self.strings["update_confirm"].format(
                 current, current[:8], upcoming, upcoming[:8]
@@ -723,8 +732,18 @@ class UpdaterMod(loader.Module):
                     "style": "danger",
                 },
             ],
-            **({"rich_message": rich} if rich is not None else {}),
         )
+        try:
+            rich = await self._update_article(message, data)
+            if await self.inline.form(**form, rich_message=rich):
+                return
+        except Exception:
+            logger.debug("Rich update confirmation unavailable", exc_info=True)
+        if data["changes"]:
+            form["text"] += "\n\n<blockquote expandable>" + "\n".join(
+                f"• {utils.escape_html(title)}" for _, title in data["changes"]
+            ) + "</blockquote>"
+        await self.inline.form(**form)
 
     @loader.command()
     async def autoupdate(self, message: Message):
