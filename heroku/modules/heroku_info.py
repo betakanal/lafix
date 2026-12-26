@@ -321,8 +321,82 @@ class HerokuInfoMod(loader.Module):
 
         return rendered
 
+    def _info_data(self, ping, ru):
+        owner = self._client.heroku_me
+        revision = utils.get_git_hash()
+        status = "—"
+        if revision:
+            try:
+                if utils.is_up_to_date():
+                    status = "Актуально" if ru else "Up to date"
+                else:
+                    status = self.get_prefix() + "update"
+            except Exception:
+                logger.debug("Update status unavailable", exc_info=True)
+        try:
+            os_name = lib_platform.freedesktop_os_release()["NAME"]
+        except (OSError, AttributeError, KeyError):
+            os_name = lib_platform.system()
+        if os_name == "Arch Linux ARM":
+            os_name = "Arch Linux"
+        return dict(
+            owner=get_display_name(owner) or str(owner.id),
+            profile=f"tg://user?id={owner.id}", prefix=self.get_prefix(),
+            version=".".join(map(str, version.__version__)),
+            build=f"#{revision[:7]}" if revision else "—",
+            commit=f"{version.REPO_URL}/commit/{revision}" if revision else None,
+            status=status, uptime=utils.uptime(), elapsed=utils.formatted_uptime(),
+            modules=len(self.allmodules.modules),
+            ping=f"{ping:.1f} " + ("мс" if ru else "ms"),
+            os=f"{os_name} · {lib_platform.machine()}",
+            kernel=lib_platform.release().split("-")[0],
+            python=lib_platform.python_version(), tl=str(herokutl.__version__),
+        )
+
+    async def _info_dashboard(self, message):
+        from ..info_card import article, caption, upload
+
+        lang = str(self._db.get("heroku.translations", "lang", "ru"))
+        ru = lang.startswith(("ru", "tiktok", "pz"))
+        start = time.perf_counter()
+        target = await utils.answer(message, self.config["ping_emoji"])
+        ping = (time.perf_counter() - start) * 1000
+        data = await utils.run_sync(self._info_data, ping, ru)
+        image = None
+        try:
+            from ..device_cards import render
+
+            image = (await utils.run_sync(render, data, ru, info=True))[0]
+        except Exception:
+            logger.exception("Info banner unavailable")
+        if self.config["rich_mode"]:
+            try:
+                client = target.client
+                photo = await upload(client, target.peer_id, image) if image else None
+                await client.edit_rich_message(
+                    target.peer_id, target, rich_message=article(data, ru, photo)
+                )
+                return
+            except Exception:
+                logger.debug("Rich info unavailable", exc_info=True)
+        text = caption(data, ru)
+        if image:
+            try:
+                image.seek(0)
+                await target.edit(text, file=image, parse_mode="html")
+                return
+            except Exception:
+                logger.debug("Info photo unavailable", exc_info=True)
+        await utils.answer(target, caption(data, ru, include_metrics=True))
+
     @loader.command()
     async def infocmd(self, message: Message):
+        if (
+            self._get_effective_info_template() == DEFAULT_INFO_MESSAGE
+            and self.config["banner_url"] in (DEFAULT_INFO_BANNER, [DEFAULT_INFO_BANNER])
+            and not self.config.get("random_cats")
+        ):
+            return await self._info_dashboard(message)
         start = time.perf_counter_ns()
 
         if self.config["rich_mode"]:

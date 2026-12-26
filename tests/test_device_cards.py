@@ -12,6 +12,25 @@ from heroku import device_cards as cards
 
 
 class DashboardTest(unittest.IsolatedAsyncioTestCase):
+    def test_info_article_and_fallback(self):
+        from heroku.info_card import article, caption, tl
+
+        data = dict(version="0.1.0", uptime=60, elapsed="0:01:00", modules=23,
+                    ping="42.8 ms", owner="A & B", profile="tg://user?id=1",
+                    prefix="<", build="—", commit=None, status="—",
+                    os="Arch Linux", kernel="5.15", python="3.14", tl="1")
+        with Image.open(cards.render(data, info=True)[0]) as image:
+            self.assertEqual(image.size, (1120, 490))
+        rich = article(data, True, tl.InputPhoto(1, 2, b"ref"))
+        self.assertEqual(rich.blocks[0].photo_id, rich.photos[0].id)
+        self.assertEqual(len(rich.blocks), 3)
+        self.assertEqual(rich.blocks[1].title.texts[0].document_id, 5296736570609546643)
+        self.assertIn(b"Arch Linux", bytes(rich))
+        self.assertIn(b"42.8 ms", bytes(article(data, False, None)))
+        text = caption(data, True, include_metrics=True)
+        self.assertIn("A &amp; B", text)
+        self.assertIn("42.8 ms", text)
+
     async def test_ping_window_and_text(self):
         from collections import deque
         import time

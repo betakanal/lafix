@@ -165,7 +165,7 @@ def ping_card(ms, uptime, ru=True):
     return _image("lafix-ping", im)
 
 
-def render(stats, ru=True, split=False):
+def render(stats, ru=True, split=False, *, info=False):
     """Compose the same three panels as a dashboard or standalone images."""
     @lru_cache(maxsize=32)
     def font(size, weight):
@@ -210,6 +210,25 @@ def render(stats, ru=True, split=False):
         ImageDraw.Draw(mask).ellipse((0, 0, avatar.width-1, avatar.height-1), fill=255)
         hero.paste(avatar, (47, 57), mask)
     label(236, 86, "lafix", 83, weight=800)
+    if info:
+        label(240, 166, stats["version"], 39, "#ecdbff", weight=800)
+        label(241, 215, "@zewilar", 27, MUTED)
+        strip, draw = panel(164, "#252035")
+        metrics = (
+            ("Отклик" if ru else "Latency", stats["ping"], "#9be6d3"),
+            ("Время работы" if ru else "Uptime", _duration(stats["uptime"], ru), LILAC),
+            ("Модули" if ru else "Modules", stats["modules"], "#ffbcda"),
+        )
+        for i, (title, value, color) in enumerate(metrics):
+            x = 180 + i * 360
+            if i:
+                draw.line((x-180, 38, x-180, 126), "#514762", width=2)
+            label(x, 49, title, 29, MUTED, anchor="mm")
+            label(x, 105, value, 44, color, 800, "mm", 332)
+        image = Image.new("RGB", (1120, 490), BG)
+        image.paste(hero, (20, 20))
+        image.paste(strip, (20, 306))
+        return [_image("lafix-info", image)]
     label(240, 167, stats["os"], 37, "#ecdbff", limit=370)
     label(241, 213, stats["arch"], 27, MUTED, limit=360)
 
