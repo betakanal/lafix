@@ -36,8 +36,6 @@ lafix является поддерживаемым Telegram-юзерботом 
 
 <img src="assets/sections/installation-ru.svg" width="100%" alt="Установка">
 
-Скачайте HTML и откройте в браузере · [Arch Linux / Ubuntu / Docker](https://github.com/betakanal/lafix/raw/refs/heads/main/docs/index.html)
-
 <a id="arch-linux"></a>
 
 <img src="assets/sections/arch.svg" width="100%" alt="Arch Linux">
@@ -77,6 +75,10 @@ python -m heroku
 
 При запуске от `root` добавьте `--root`. Имя пакета `heroku` сохранено ради
 совместимости модулей.
+
+<a id="вход"></a>
+
+**Вход** · `python -m heroku` входит из терминала (код по номеру или QR). Чтобы подключить юзербот через браузер на этом же компьютере, запустите `python -m heroku --web-login`: страница откроется по адресу `http://127.0.0.1:8080/?t=…` (ссылка печатается в терминале) и проведёт через API-данные, номер или QR, облачный пароль и юзернейм инлайн-бота. `--web-host` и `--web-port` меняют адрес; страница слушает localhost и защищена токеном из ссылки.
 
 <a id="docker"></a>
 

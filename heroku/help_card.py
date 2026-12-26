@@ -6,6 +6,8 @@ from herokutl.tl import types as tl
 
 EMOJI = 5870772616305839506
 ALT = "👥"
+HEADER_EMOJI = 5341492148468465410
+HEADER_ALT = "📦"
 
 
 def _plain(html_text):
@@ -14,10 +16,12 @@ def _plain(html_text):
 
 def _heading(header):
     text = _plain(header)
-    if text.startswith(ALT):
-        text = text[len(ALT):].strip()
+    for prefix in (HEADER_ALT, ALT):
+        if text.startswith(prefix):
+            text = text[len(prefix):].strip()
+            break
     return tl.PageBlockParagraph(tl.TextConcat([
-        tl.TextCustomEmoji(EMOJI, ALT),
+        tl.TextCustomEmoji(HEADER_EMOJI, HEADER_ALT),
         tl.TextBold(tl.TextPlain("  " + text)),
     ]))
 

@@ -36,8 +36,6 @@ access and must never be granted to other users.
 
 <img src="assets/sections/installation.svg" width="100%" alt="Installation">
 
-Download the Russian setup guide and open it in your browser · [Arch Linux / Ubuntu / Docker](https://github.com/betakanal/lafix/raw/refs/heads/main/docs/index.html)
-
 <a id="arch-linux"></a>
 
 <img src="assets/sections/arch.svg" width="100%" alt="Arch Linux">
@@ -77,6 +75,10 @@ python -m heroku
 
 Root users must add `--root`. The package remains named `heroku` for module
 compatibility.
+
+<a id="login"></a>
+
+**Login** · `python -m heroku` signs in from the terminal (phone code or QR). To connect through a browser on the same machine, run `python -m heroku --web-login`: the page opens at `http://127.0.0.1:8080/?t=…` (the link is printed in the terminal) and walks through API credentials, phone or QR, the 2FA password and the inline bot username. `--web-host` and `--web-port` change the address; the page is bound to localhost and protected by the token from the link.
 
 <a id="docker"></a>
 

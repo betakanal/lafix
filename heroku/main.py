@@ -60,7 +60,7 @@ from ._internal import (
     print_banner,
     register_secret,
     register_secrets,
-    restart,
+    restart as restart_process,
     run_exit_flushers,
 )
 from .dispatcher import CommandDispatcher
@@ -443,6 +443,28 @@ def parse_arguments() -> dict:
             "Use QR code login instead of phone number (will only work if scanned from"
             " another device)"
         ),
+    )
+    parser.add_argument(
+        "--web-login",
+        dest="web_login",
+        action="store_true",
+        help=(
+            "Authorize through the local web page in a browser instead of the"
+            " terminal (also collects API ID and API hash)"
+        ),
+    )
+    parser.add_argument(
+        "--web-host",
+        dest="web_host",
+        default="127.0.0.1",
+        help="Interface for the local web login page (default: 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--web-port",
+        dest="web_port",
+        type=int,
+        default=8080,
+        help="Port for the local web login page (default: 8080)",
     )
     parser.add_argument(
         "--data-root",
@@ -921,6 +943,7 @@ class Heroku:
         delay_restart: bool = False,
         require_inline_bot: bool = False,
         allow_random_bot: bool = False,
+        restart: bool = True,
     ):
         if hasattr(client, "tg_id"):
             telegram_id = client.tg_id
@@ -981,9 +1004,13 @@ class Heroku:
 
         client.session = session
 
+        if not restart:
+            await client.disconnect()
+            return
+
         if not delay_restart:
             await client.disconnect()
-            restart()
+            restart_process()
 
         if delay_restart:
             await client.disconnect()
@@ -1082,21 +1109,8 @@ class Heroku:
         except ValueError:
             return True
 
-    async def _initial_setup(self) -> bool:
-        """Responsible for first start"""
-        if self.arguments.no_auth:
-            return False
-
-        if not sys.stdin.isatty():
-            logging.critical(
-                "Interactive login is required, but no terminal is attached. "
-                "The session was likely terminated and must be re-authorized. "
-                "Refusing to prompt in a non-interactive environment to avoid "
-                "a restart loop. Re-login manually or run me from a terminal."
-            )
-            raise RuntimeError("No TTY available for interactive login")
-
-        client = CustomTelegramClient(
+    def _new_login_client(self) -> CustomTelegramClient:
+        return CustomTelegramClient(
             MemorySession(),
             self.api_token.ID,
             self.api_token.HASH,
@@ -1109,6 +1123,44 @@ class Heroku:
             lang_code="en",
             system_lang_code="en-US",
         )
+
+    async def _web_login_setup(self) -> bool:
+        from . import web_login
+
+        print(
+            "Interactive login via the local web page is starting. "
+            "Keep this terminal open while you sign in from the browser."
+        )
+        return await web_login.run(self)
+
+    async def _initial_setup(self) -> bool:
+        """Responsible for first start"""
+        if self.arguments.no_auth:
+            return False
+
+        if self.arguments.web_login:
+            return await self._web_login_setup()
+
+        if not sys.stdin.isatty():
+            logging.critical(
+                "Interactive login is required, but no terminal is attached. "
+                "The session was likely terminated and must be re-authorized. "
+                "Refusing to prompt in a non-interactive environment to avoid "
+                "a restart loop. Re-login manually, or run me from a terminal "
+                "or with --web-login to sign in from a browser."
+            )
+            raise RuntimeError("No TTY available for interactive login")
+
+        try:
+            browser_choice = input(
+                "\033[0;96mOpen the login page in the browser? [y/N]: \033[0m"
+            )
+        except (EOFError, KeyboardInterrupt):
+            browser_choice = ""
+        if browser_choice.strip().lower() in {"y", "yes", "д", "да"}:
+            return await self._web_login_setup()
+
+        client = self._new_login_client()
         await client.connect()
 
         print(
@@ -1487,20 +1539,23 @@ class Heroku:
         """Main entrypoint"""
         initialized = bool(self.clients)
         while not initialized:
-            await self._get_token()
-            if self.api_token is None:
-                return
+            if not self.arguments.web_login:
+                await self._get_token()
+                if self.api_token is None:
+                    return
 
-            initialized = bool(self.sessions) and await self._init_clients()
-            if initialized:
-                break
-            if self._session_init_blocked:
-                logging.critical(
-                    "Saved sessions could not be opened; refusing to overwrite them"
-                )
-                return
-            if self.sessions:
-                continue
+            if self.api_token is not None and self.sessions:
+                initialized = await self._init_clients()
+                if initialized:
+                    break
+                if self._session_init_blocked:
+                    logging.critical(
+                        "Saved sessions could not be opened; refusing to overwrite them"
+                    )
+                    return
+                if self.sessions:
+                    continue
+
             initialized = await self._initial_setup()
             if not initialized:
                 return

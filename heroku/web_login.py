@@ -1,0 +1,1004 @@
+"""Local web login wizard: authorizes the userbot through a browser page."""
+
+import asyncio
+import base64
+import json
+import logging
+import os
+import re
+import secrets
+import sys
+import webbrowser
+from pathlib import Path
+
+from aiohttp import web
+from herokutl import utils as tl_utils
+from herokutl.errors import (
+    ApiIdInvalidError,
+    FloodWaitError,
+    PasswordHashInvalidError,
+    PhoneCodeEmptyError,
+    PhoneCodeExpiredError,
+    PhoneCodeInvalidError,
+    PhoneNumberBannedError,
+    PhoneNumberInvalidError,
+    SessionPasswordNeededError,
+)
+from herokutl.sessions import MemorySession
+from herokutl.tl.functions.account import GetPasswordRequest
+
+from .qr import QRCode
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8080
+PORT_SCAN = 25
+QR_POLL_TIMEOUT = 8
+DONE_DELAY = 0.5
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+BROWSER_DISABLE_ENV = "LAFIX_NO_BROWSER"
+
+
+class LoginError(Exception):
+    """User-facing login failure shown on the page."""
+
+
+def qr_svg(url: str) -> str:
+    """Return the QR code for ``url`` as an SVG data URI."""
+    code = QRCode(border=2)
+    code.add_data(url)
+    code.make()
+    matrix = code.get_matrix()
+    size = len(matrix)
+    runs = []
+    for y, row in enumerate(matrix):
+        x = 0
+        while x < size:
+            if not row[x]:
+                x += 1
+                continue
+            start = x
+            while x < size and row[x]:
+                x += 1
+            runs.append(f"M{start} {y}h{x - start}v1h{start - x}z")
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}"'
+        ' shape-rendering="crispEdges">'
+        f'<rect width="{size}" height="{size}" fill="#ffffff"/>'
+        f'<path d="{"".join(runs)}" fill="#100e19"/></svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+def _url_host(host: str) -> str:
+    if host in ("0.0.0.0", "::", ""):
+        return "127.0.0.1"
+    if ":" in host and not host.startswith("["):
+        return f"[{host}]"
+    return host
+
+
+def _browser_allowed(host: str) -> bool:
+    if os.environ.get(BROWSER_DISABLE_ENV):
+        return False
+    if host not in ("127.0.0.1", "localhost", "::1", "0.0.0.0", "::"):
+        return False
+    if sys.platform.startswith("linux") and not (
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    ):
+        return False
+    return True
+
+
+class WebLoginWizard:
+    """State machine behind the local login page."""
+
+    def __init__(self, heroku):
+        self.heroku = heroku
+        self.client = None
+        self.client_factory = None
+        self.step = "api" if getattr(heroku, "api_token", None) is None else "phone"
+        self.error = None
+        self.phone = None
+        self.qr_image = None
+        self.qr_login_obj = None
+        self._qr_task = None
+        self.password_hint = ""
+        self.bot_suggestion = ""
+        self.db = None
+        self.me = None
+        self.done_event = asyncio.Event()
+
+    # -- state ---------------------------------------------------------
+
+    def state(self) -> dict:
+        token = getattr(self.heroku, "api_token", None)
+        me = self.me
+        return {
+            "step": self.step,
+            "error": self.error,
+            "api_id": getattr(token, "ID", None),
+            "phone": self.phone or "",
+            "qr": self.qr_image,
+            "password_hint": self.password_hint or "",
+            "bot_suggestion": self.bot_suggestion or "",
+            "user": None
+            if me is None
+            else {
+                "id": getattr(me, "id", None),
+                "name": " ".join(
+                    part
+                    for part in (
+                        getattr(me, "first_name", "") or "",
+                        getattr(me, "last_name", "") or "",
+                    )
+                    if part
+                ),
+                "username": getattr(me, "username", None),
+            },
+            "done": self.step == "done",
+        }
+
+    def _complete(self) -> None:
+        self.step = "done"
+        self.error = None
+        self.qr_image = None
+        self.qr_login_obj = None
+        self._stop_qr()
+        asyncio.get_running_loop().call_later(DONE_DELAY, self.done_event.set)
+
+    def _fail(self, message: str) -> None:
+        self.error = message
+
+    # -- telegram client ----------------------------------------------
+
+    def _new_client(self):
+        if self.client_factory is not None:
+            return self.client_factory()
+
+        from . import main as main_module
+
+        token = getattr(self.heroku, "api_token", None)
+        if token is None:
+            raise LoginError("Сначала сохраните API ID и API hash.")
+
+        return main_module.CustomTelegramClient(
+            MemorySession(),
+            token.ID,
+            token.HASH,
+            connection=self.heroku.conn,
+            proxy=self.heroku.proxy,
+            connection_retries=None,
+            device_model=main_module.get_app_name(),
+            system_version=main_module.generate_random_system_version(),
+            app_version=".".join(map(str, main_module.__version__)) + " x64",
+            lang_code="en",
+            system_lang_code="en-US",
+        )
+
+    async def _ensure_client(self):
+        if self.client is None:
+            self.client = self._new_client()
+            self._connected = False
+
+        if not getattr(self, "_connected", False) or not self.client.is_connected():
+            await self.client.connect()
+            self._connected = True
+
+        return self.client
+
+    async def close(self) -> None:
+        self._stop_qr()
+        client, self.client = self.client, None
+        self._connected = False
+        if client is not None:
+            try:
+                if client.is_connected():
+                    await client.disconnect()
+            except Exception:
+                logger.debug("Unable to disconnect login client", exc_info=True)
+
+    # -- api credentials ----------------------------------------------
+
+    async def submit_api(self, raw_id, raw_hash) -> None:
+        self.error = None
+        try:
+            api_id = int(str(raw_id).strip())
+        except (TypeError, ValueError):
+            raise LoginError("API ID должен быть числом")
+
+        api_hash = str(raw_hash or "").strip().lower()
+        if api_id <= 0:
+            raise LoginError("API ID должен быть положительным числом")
+        if len(api_hash) != 32 or any(ch not in "0123456789abcdef" for ch in api_hash):
+            raise LoginError("API hash — 32 символа (цифры и буквы a–f)")
+
+        from . import main as main_module
+
+        main_module.save_config_key("api_id", api_id)
+        main_module.save_config_key("api_hash", api_hash)
+        self.heroku._get_api_token()
+        if getattr(self.heroku, "api_token", None) is None:
+            raise LoginError("Не удалось сохранить API-данные")
+
+        self.step = "phone"
+
+    # -- phone / code / password --------------------------------------
+
+    async def submit_phone(self, raw) -> None:
+        self.error = None
+        phone = tl_utils.parse_phone(raw or "")
+        if not phone or len(phone) < 7:
+            raise LoginError("Неверный формат номера. Пример: +7 999 123-45-67")
+
+        self._stop_qr()
+        self.qr_image = None
+        client = await self._ensure_client()
+
+        try:
+            await client.send_code_request(phone)
+        except PhoneNumberInvalidError:
+            raise LoginError(
+                "Telegram не принял этот номер. Проверьте формат и код страны."
+            )
+        except PhoneNumberBannedError:
+            raise LoginError("Этот номер заблокирован в Telegram.")
+        except ApiIdInvalidError:
+            raise LoginError(
+                "Telegram отклонил API ID / API hash. Проверьте данные на my.telegram.org."
+            )
+        except FloodWaitError as exc:
+            raise LoginError(
+                f"Слишком много попыток. Попробуйте через {exc.seconds} сек."
+            )
+
+        self.phone = phone
+        self.step = "code"
+
+    async def resend_code(self) -> None:
+        self.error = None
+        if not self.phone:
+            self.step = "phone"
+            raise LoginError("Сначала укажите номер телефона")
+        await self.submit_phone(self.phone)
+
+    async def submit_code(self, raw) -> None:
+        self.error = None
+        code = re.sub(r"\D", "", str(raw or ""))
+        if not code:
+            raise LoginError("Введите код из Telegram")
+        if self.client is None or not self.phone:
+            self.step = "phone"
+            raise LoginError("Сначала укажите номер телефона")
+
+        try:
+            await self.client.sign_in(phone=self.phone, code=code)
+        except SessionPasswordNeededError:
+            await self._password_step()
+        except PhoneCodeInvalidError:
+            raise LoginError("Неверный код. Попробуйте ещё раз.")
+        except PhoneCodeEmptyError:
+            raise LoginError("Введите код из Telegram")
+        except PhoneCodeExpiredError:
+            raise LoginError("Код устарел — нажмите «Отправить ещё раз».")
+        except FloodWaitError as exc:
+            raise LoginError(
+                f"Слишком много попыток. Попробуйте через {exc.seconds} сек."
+            )
+        else:
+            await self._after_login()
+
+    async def _password_step(self) -> None:
+        self.password_hint = ""
+        try:
+            password = await self.client(GetPasswordRequest())
+            self.password_hint = getattr(password, "hint", "") or ""
+        except Exception:
+            logger.debug("Unable to read the 2FA hint", exc_info=True)
+        self.error = None
+        self.step = "password"
+
+    async def submit_password(self, raw) -> None:
+        self.error = None
+        password = str(raw or "")
+        if not password:
+            raise LoginError("Введите пароль")
+        if self.client is None:
+            self.step = "phone"
+            raise LoginError("Сессия входа потеряна — начните заново")
+
+        try:
+            await self.client.sign_in(password=password)
+        except PasswordHashInvalidError:
+            raise LoginError("Неверный пароль. Попробуйте ещё раз.")
+        except FloodWaitError as exc:
+            raise LoginError(
+                f"Слишком много попыток. Попробуйте через {exc.seconds} сек."
+            )
+        else:
+            await self._after_login()
+
+    # -- QR ------------------------------------------------------------
+
+    def _stop_qr(self) -> None:
+        self.qr_login_obj = None
+        task, self._qr_task = self._qr_task, None
+        if task is None or task.done():
+            return
+        try:
+            current = asyncio.current_task()
+        except RuntimeError:
+            current = None
+        if task is not current:
+            task.cancel()
+
+    async def start_qr(self) -> None:
+        self.error = None
+        self._stop_qr()
+        client = await self._ensure_client()
+        try:
+            qr_login = await client.qr_login()
+        except FloodWaitError as exc:
+            raise LoginError(
+                f"Слишком много попыток. Попробуйте через {exc.seconds} сек."
+            )
+        except Exception as exc:
+            logger.warning("Unable to start QR login: %s", exc)
+            raise LoginError("Не удалось получить QR-код. Попробуйте ещё раз.")
+
+        self.qr_login_obj = qr_login
+        self.qr_image = qr_svg(qr_login.url)
+        self.step = "qr"
+        self._qr_task = asyncio.create_task(self._qr_loop(qr_login))
+
+    async def cancel_qr(self) -> None:
+        self._stop_qr()
+        self.qr_image = None
+        if self.step == "qr":
+            self.step = "phone"
+
+    async def _qr_loop(self, qr_login) -> None:
+        try:
+            while self.qr_login_obj is qr_login and self.step == "qr":
+                try:
+                    await qr_login.wait(QR_POLL_TIMEOUT)
+                except asyncio.TimeoutError:
+                    if self.qr_login_obj is not qr_login or self.step != "qr":
+                        return
+                    await qr_login.recreate()
+                    if self.qr_login_obj is qr_login:
+                        self.qr_image = qr_svg(qr_login.url)
+                    continue
+
+                if self.qr_login_obj is not qr_login:
+                    return
+                self.qr_image = None
+                self.qr_login_obj = None
+                await self._after_login()
+                return
+        except SessionPasswordNeededError:
+            self.qr_image = None
+            self.qr_login_obj = None
+            if self.step == "qr":
+                await self._password_step()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning("QR login failed: %s", exc)
+            if self.step == "qr":
+                self.qr_image = None
+                self.qr_login_obj = None
+                self.step = "phone"
+                self._fail("QR-вход не удался. Попробуйте войти по номеру телефона.")
+
+    # -- after login: inline bot ---------------------------------------
+
+    async def _after_login(self) -> None:
+        from . import database
+        from . import main as main_module
+
+        self._stop_qr()
+        self.qr_image = None
+        client = self.client
+        me = await client.get_me()
+        if me is None:
+            self.step = "phone"
+            raise LoginError("Не удалось получить данные аккаунта. Попробуйте ещё раз.")
+
+        telegram_id = me.id
+        client._tg_id = telegram_id
+        client.tg_id = telegram_id
+        client.id = telegram_id
+        client.hikka_me = me
+        client.heroku_me = me
+        try:
+            main_module.register_secret(main_module.StringSession.save(client.session))
+            main_module.register_secret(getattr(me, "phone", None))
+        except Exception:
+            logger.debug("Unable to register session secrets", exc_info=True)
+
+        self.me = me
+        self.password_hint = ""
+        self.db = database.Database(client)
+        await self.db.init()
+        try:
+            existing = self.db.get("heroku.inline", "custom_bot", False)
+        except Exception:
+            existing = False
+
+        self.error = None
+        if existing:
+            self._complete()
+        else:
+            self.bot_suggestion = main_module.generate_inline_bot_username()
+            self.step = "bot"
+
+    async def submit_bot(self, raw) -> None:
+        from . import main as main_module
+
+        self.error = None
+        username = main_module.normalize_inline_bot_username(str(raw or ""))
+        if not username:
+            raise LoginError(
+                "Неверный юзернейм: 5–32 символа, только латиница, цифры и «_»,"
+                " начинается с буквы и заканчивается на «bot»."
+            )
+        if self.client is None or self.db is None:
+            self.step = "phone"
+            raise LoginError("Сессия входа потеряна — начните заново")
+
+        try:
+            free = await self.heroku._check_bot(self.client, username)
+        except Exception:
+            logger.warning("Inline bot check failed", exc_info=True)
+            raise LoginError(
+                "Не удалось проверить юзернейм через @BotFather. Попробуйте ещё раз."
+            )
+        if not free:
+            raise LoginError("Этот юзернейм уже занят. Попробуйте другой.")
+
+        self.db.set("heroku.inline", "custom_bot", username)
+        self.db.save()
+        self._complete()
+
+
+# -- HTTP layer ---------------------------------------------------------
+
+
+def _json(payload: dict, status: int = 200) -> web.Response:
+    return web.Response(
+        text=json.dumps(payload, ensure_ascii=False),
+        status=status,
+        content_type="application/json",
+        charset="utf-8",
+    )
+
+
+def build_app(wizard: WebLoginWizard, token: str) -> web.Application:
+    @web.middleware
+    async def guard(request: web.Request, handler):
+        if request.path.startswith("/api/"):
+            supplied = request.headers.get("X-Login-Token", "")
+            if not secrets.compare_digest(supplied, token):
+                return _json({"ok": False, "error": "forbidden"}, 403)
+        else:
+            supplied = request.query.get("t", "")
+            if not secrets.compare_digest(supplied, token):
+                return web.Response(
+                    text="lafix: open the link printed in the terminal",
+                    status=403,
+                    content_type="text/plain",
+                )
+        response = await handler(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    async def index(_request):
+        return web.Response(
+            text=PAGE.replace("__TOKEN__", token),
+            content_type="text/html",
+            charset="utf-8",
+        )
+
+    async def logo(_request):
+        try:
+            data = (ASSETS_DIR / "logo.png").read_bytes()
+        except OSError:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type="image/png")
+
+    async def state(_request):
+        return _json({"ok": True, "state": wizard.state()})
+
+    async def body(request) -> dict:
+        try:
+            data = await request.json()
+        except Exception:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def action(run):
+        async def handler(request):
+            request_body = await body(request) if request.method == "POST" else {}
+            try:
+                await run(request_body)
+            except LoginError as exc:
+                return _json(
+                    {"ok": False, "error": str(exc), "state": wizard.state()}, 400
+                )
+            except Exception as exc:
+                logger.exception("Web login action failed")
+                return _json(
+                    {
+                        "ok": False,
+                        "error": f"Внутренняя ошибка: {type(exc).__name__}",
+                        "state": wizard.state(),
+                    },
+                    500,
+                )
+            return _json({"ok": True, "state": wizard.state()})
+
+        return handler
+
+    app = web.Application(middlewares=[guard])
+    app.router.add_get("/", index)
+    app.router.add_get("/assets/logo.png", logo)
+    app.router.add_get("/api/state", state)
+    app.router.add_post(
+        "/api/api", action(lambda d: wizard.submit_api(d.get("api_id"), d.get("api_hash")))
+    )
+    app.router.add_post("/api/phone", action(lambda d: wizard.submit_phone(d.get("phone"))))
+    app.router.add_post("/api/resend", action(lambda _d: wizard.resend_code()))
+    app.router.add_post("/api/code", action(lambda d: wizard.submit_code(d.get("code"))))
+    app.router.add_post(
+        "/api/password", action(lambda d: wizard.submit_password(d.get("password")))
+    )
+    app.router.add_post("/api/qr", action(lambda _d: wizard.start_qr()))
+    app.router.add_post("/api/qr/cancel", action(lambda _d: wizard.cancel_qr()))
+    app.router.add_post("/api/bot", action(lambda d: wizard.submit_bot(d.get("username"))))
+    return app
+
+
+async def start_server(wizard: WebLoginWizard):
+    token = secrets.token_urlsafe(24)
+    arguments = wizard.heroku.arguments
+    host = (getattr(arguments, "web_host", None) or DEFAULT_HOST).strip() or DEFAULT_HOST
+    try:
+        port = int(getattr(arguments, "web_port", None) or DEFAULT_PORT)
+    except (TypeError, ValueError):
+        port = DEFAULT_PORT
+
+    if host not in ("0.0.0.0", "::"):
+        logger.info("Local login page is bound to %s", host)
+
+    runner = web.AppRunner(build_app(wizard, token), access_log=None)
+    await runner.setup()
+    candidates = [port] if port == 0 else list(range(port, port + PORT_SCAN))
+    last_error = None
+    for candidate in candidates:
+        site = web.TCPSite(runner, host, candidate)
+        try:
+            await site.start()
+        except OSError as exc:
+            last_error = exc
+            continue
+        bound = candidate
+        if candidate == 0:
+            sockets = getattr(getattr(site, "_server", None), "sockets", None) or []
+            if sockets:
+                bound = sockets[0].getsockname()[1]
+        return runner, host, bound, token
+    await runner.cleanup()
+    raise RuntimeError(
+        f"Unable to bind the web login page on {host}:{port}: {last_error}"
+    )
+
+
+async def run(heroku) -> bool:
+    """Serve the local login page until the user finishes authorization."""
+    wizard = WebLoginWizard(heroku)
+    runner, host, port, token = await start_server(wizard)
+    url = f"http://{_url_host(host)}:{port}/?t={token}"
+
+    print()
+    print("  lafix · вход через браузер")
+    print(f"  Откройте ссылку: {url}")
+    print()
+    sys.stdout.flush()
+    logger.info("Local login page: http://%s:%s/", _url_host(host), port)
+
+    if _browser_allowed(host):
+        asyncio.ensure_future(asyncio.to_thread(webbrowser.open, url))
+
+    try:
+        await wizard.done_event.wait()
+    except asyncio.CancelledError:
+        await wizard.close()
+        raise
+    finally:
+        await runner.cleanup()
+
+    wizard._stop_qr()
+    client = wizard.client
+    if wizard.step != "done" or client is None:
+        await wizard.close()
+        return False
+
+    try:
+        await heroku.save_client_session(client, restart=False)
+    except Exception:
+        logger.exception("Unable to save the authorized session")
+        await wizard.close()
+        return False
+
+    heroku.clients += [client]
+    return True
+
+
+PAGE = r"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>lafix — подключение юзербота</title>
+<style>
+:root{--card:#100e19;--ink:#f5efff;--muted:#a79fc0;--line:#2a2540;--line2:#3a3357;--lilac:#d2b6ff;--accent:#b89af9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 14px;background:#0a0812 radial-gradient(900px 520px at 12% -8%,#2b1d4d 0%,transparent 60%),radial-gradient(760px 520px at 105% 110%,#3a255f 0%,transparent 62%);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+.card{width:min(460px,100%);background:linear-gradient(180deg,#15122a 0%,var(--card) 46%);border:1px solid rgba(184,154,249,.16);border-radius:26px;padding:26px 26px 20px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.logo{width:58px;height:58px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(184,154,249,.35),0 10px 26px rgba(0,0,0,.45)}
+.brand{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1}
+.sub{color:var(--muted);font-size:14px;margin-top:3px}
+.steps{display:flex;gap:8px;list-style:none;margin:0 0 20px;padding:0}
+.steps li{flex:1;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);border-radius:999px;padding:7px 10px;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.steps li.active{color:#161226;background:linear-gradient(135deg,#d2b6ff,#9a7bff);border-color:transparent;font-weight:700}
+.steps li.done{color:var(--lilac);border-color:rgba(184,154,249,.4)}
+h2{margin:0 0 8px;font-size:21px;font-weight:700;letter-spacing:-.2px}
+.lead{margin:0 0 16px;color:#cbc2e3;font-size:14.5px;line-height:1.45}
+.lead a{color:var(--lilac)}
+.muted{color:var(--muted)}
+.small{font-size:12.5px;line-height:1.4}
+label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 12px;letter-spacing:.2px}
+input{display:block;width:100%;margin-top:6px;background:#0c0a17;border:1px solid var(--line2);color:var(--ink);border-radius:13px;padding:13px 14px;font-size:15.5px;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(184,154,249,.18)}
+input::placeholder{color:#6c6686}
+.btn{display:block;width:100%;border:0;border-radius:13px;padding:13px 16px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:filter .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.55;cursor:default}
+.primary{background:linear-gradient(135deg,#d2b6ff 0%,#a785ff 100%);color:#17122a;box-shadow:0 10px 26px rgba(150,110,255,.28)}
+.primary:hover{filter:brightness(1.06)}
+.ghost{margin-top:10px;background:transparent;border:1px solid var(--line2);color:#d7cdea;font-weight:600;font-size:14px}
+.ghost:hover{border-color:var(--accent)}
+.err{display:none;margin:0 0 12px;padding:10px 13px;border-radius:12px;background:rgba(255,96,128,.12);border:1px solid rgba(255,96,128,.35);color:#ffb7c5;font-size:13.5px;line-height:1.35;word-break:break-word}
+.err.show{display:block}
+.err.ok{background:rgba(120,230,180,.1);border-color:rgba(120,230,180,.3);color:#a9f0cf}
+.tabs{display:flex;gap:6px;background:#0c0a17;border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px}
+.tab{flex:1;border:0;border-radius:10px;padding:9px 8px;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.tab.active{background:linear-gradient(135deg,#d2b6ff,#a785ff);color:#17122a}
+.qr-wrap{display:flex;justify-content:center;margin:4px auto 12px;background:#fff;border-radius:18px;padding:10px;width:max-content;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#qr-img{display:block;width:210px;height:210px;image-rendering:pixelated}
+#pane-qr .small{text-align:center}
+.done{text-align:center;padding:8px 0 6px}
+.check{width:74px;height:74px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:#17122a;background:linear-gradient(135deg,#c8ffdd,#7de2ae);box-shadow:0 12px 34px rgba(90,220,160,.3)}
+.done .lead{margin-bottom:4px}
+footer{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);color:#6f6889;font-size:11.5px;text-align:center;letter-spacing:.2px}
+[hidden]{display:none !important}
+code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-size:12.5px}
+</style>
+</head>
+<body>
+<main class="card">
+  <header class="top">
+    <img class="logo" src="/assets/logo.png?t=__TOKEN__" alt="lafix">
+    <div>
+      <div class="brand">lafix</div>
+      <div class="sub">Подключение юзербота</div>
+    </div>
+  </header>
+
+  <ol class="steps">
+    <li>API</li>
+    <li>Telegram</li>
+    <li>Готово</li>
+  </ol>
+
+  <section class="step" id="step-api" hidden>
+    <h2>Данные приложения</h2>
+    <p class="lead">Укажите <b>API ID</b> и <b>API hash</b> — их выдаёт Telegram на
+      <a href="https://my.telegram.org/apps" target="_blank" rel="noreferrer">my.telegram.org/apps</a>.</p>
+    <form id="form-api" autocomplete="off">
+      <label>API ID<input id="api-id" inputmode="numeric" placeholder="1234567" required></label>
+      <label>API hash<input id="api-hash" placeholder="0123456789abcdef0123456789abcdef" maxlength="32" spellcheck="false" required></label>
+      <div class="err" data-err></div>
+      <button class="btn primary" type="submit">Продолжить</button>
+    </form>
+  </section>
+
+  <section class="step" id="step-login" hidden>
+    <h2>Вход в Telegram</h2>
+    <div class="tabs">
+      <button class="tab active" data-tab="phone" type="button">По номеру</button>
+      <button class="tab" data-tab="qr" type="button">QR-код</button>
+    </div>
+    <div id="pane-phone">
+      <p class="lead">Введите номер телефона аккаунта, который подключаем.</p>
+      <form id="form-phone">
+        <label>Номер телефона<input id="phone" type="tel" inputmode="tel" placeholder="+7 999 123-45-67" required></label>
+        <div class="err" data-err></div>
+        <button class="btn primary" type="submit">Получить код</button>
+      </form>
+    </div>
+    <div id="pane-qr" hidden>
+      <p class="lead">Откройте Telegram → <b>Настройки → Устройства → Подключить устройство</b>
+        и отсканируйте код.</p>
+      <div class="qr-wrap"><img id="qr-img" alt="QR-код для входа"></div>
+      <p class="muted small">Код обновляется сам. Не успели — просто отсканируйте новый.</p>
+    </div>
+  </section>
+
+  <section class="step" id="step-code" hidden>
+    <h2>Код подтверждения</h2>
+    <p class="lead">Telegram отправил код на номер <b id="code-phone"></b>. Введите его ниже.</p>
+    <form id="form-code">
+      <label>Код из Telegram<input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="12345" maxlength="6" required></label>
+      <div class="err" data-err></div>
+      <button class="btn primary" type="submit">Подтвердить</button>
+    </form>
+    <button class="btn ghost" id="btn-resend" type="button">Отправить код ещё раз</button>
+  </section>
+
+  <section class="step" id="step-password" hidden>
+    <h2>Облачный пароль</h2>
+    <p class="lead">На аккаунте включена двухэтапная аутентификация. Введите облачный пароль.</p>
+    <p class="muted small" id="pwd-hint" hidden></p>
+    <form id="form-password">
+      <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
+      <div class="err" data-err></div>
+      <button class="btn primary" type="submit">Войти</button>
+    </form>
+  </section>
+
+  <section class="step" id="step-bot" hidden>
+    <h2>Инлайн-бот</h2>
+    <p class="lead">Укажите юзернейм инлайн-бота для lafix. Если бота ещё нет — создайте его в
+      <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">@BotFather</a> командой <code>/newbot</code>.</p>
+    <form id="form-bot" autocomplete="off">
+      <label>Юзернейм бота<input id="bot" placeholder="@my_lafix_bot" spellcheck="false" required></label>
+      <div class="err" data-err></div>
+      <button class="btn primary" type="submit">Сохранить и продолжить</button>
+    </form>
+  </section>
+
+  <section class="step done" id="step-done" hidden>
+    <div class="check">✓</div>
+    <h2>Аккаунт подключён</h2>
+    <p class="lead" id="done-text">Сессия сохранена. lafix запускается — эту страницу можно закрыть.</p>
+  </section>
+
+  <footer>Соединение локальное · страница доступна только на этом устройстве</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var TOKEN = "__TOKEN__";
+  var SECTIONS = {
+    api: "step-api",
+    phone: "step-login",
+    qr: "step-login",
+    code: "step-code",
+    password: "step-password",
+    bot: "step-bot",
+    done: "step-done"
+  };
+  var lastStep = null;
+  var lastError = "";
+  var pollTimer = null;
+
+  function $(sel) { return document.querySelector(sel); }
+  function $all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+  async function call(path, payload, method) {
+    var opts = {
+      method: method || "POST",
+      headers: { "X-Login-Token": TOKEN },
+      cache: "no-store"
+    };
+    if (opts.method === "POST") {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(payload || {});
+    }
+    var res = await fetch(path, opts);
+    var data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok || !data || data.ok === false) {
+      var err = new Error((data && data.error) || ("HTTP " + res.status));
+      err.state = data && data.state ? data.state : null;
+      throw err;
+    }
+    return data.state;
+  }
+
+  function note(form, text, ok) {
+    var box = form.querySelector("[data-err]");
+    if (!box) return;
+    box.textContent = text || "";
+    box.classList.toggle("show", !!text);
+    box.classList.toggle("ok", !!ok);
+  }
+
+  function clearNotes() {
+    $all("[data-err]").forEach(function (box) {
+      box.textContent = "";
+      box.classList.remove("show", "ok");
+    });
+  }
+
+  function applyState(s) {
+    if (!s) return;
+    if (s.step !== lastStep) {
+      clearNotes();
+      lastStep = s.step;
+      lastError = "";
+    }
+    var current = SECTIONS[s.step] || "step-api";
+    $all(".step").forEach(function (el) { el.hidden = el.id !== current; });
+
+    var index = s.step === "api" ? 0 : (s.step === "done" ? 2 : 1);
+    $all(".steps li").forEach(function (li, i) {
+      li.classList.toggle("done", i < index);
+      li.classList.toggle("active", i === index);
+    });
+
+    var onQr = s.step === "qr";
+    $all(".tab").forEach(function (t) {
+      t.classList.toggle("active", (t.dataset.tab === "qr") === onQr);
+    });
+    $("#pane-phone").hidden = onQr;
+    $("#pane-qr").hidden = !onQr;
+
+    if (s.step === "phone") {
+      var phone = $("#phone");
+      if (phone && !phone.value && s.phone) phone.value = s.phone;
+    }
+    if (onQr && s.qr) {
+      var qr = $("#qr-img");
+      if (qr.dataset.v !== s.qr) { qr.src = s.qr; qr.dataset.v = s.qr; }
+    }
+    if (s.step === "code") {
+      $("#code-phone").textContent = s.phone || "";
+      var codeInput = $("#code");
+      if (codeInput && !codeInput.value) codeInput.focus();
+    }
+    if (s.step === "password") {
+      var hint = $("#pwd-hint");
+      hint.hidden = !s.password_hint;
+      hint.textContent = s.password_hint ? ("Подсказка: " + s.password_hint) : "";
+      var pwd = $("#password");
+      if (pwd && !pwd.value) pwd.focus();
+    }
+    if (s.step === "bot") {
+      var bot = $("#bot");
+      if (bot && !bot.value && s.bot_suggestion) bot.placeholder = "@" + s.bot_suggestion;
+    }
+    if (s.step === "done") {
+      stopPolling();
+      var who = s.user && (s.user.name || s.user.username);
+      if (who) {
+        $("#done-text").textContent = "Аккаунт " + who + " подключён. lafix запускается — эту страницу можно закрыть.";
+      }
+    }
+    if (s.error && s.error !== lastError) {
+      lastError = s.error;
+      var form = document.querySelector("#" + current + " form");
+      if (form) note(form, s.error, false);
+    }
+  }
+
+  function pollError(message, s) {
+    var form = document.querySelector("#" + (SECTIONS[s.step] || "step-api") + " form");
+    if (form) note(form, message, false);
+  }
+
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(async function () {
+      try {
+        var s = await call("/api/state", null, "GET");
+        if (!s) return;
+        if (s.step !== lastStep) applyState(s);
+        else {
+          if (s.step === "qr" && s.qr) {
+            var qr = $("#qr-img");
+            if (qr.dataset.v !== s.qr) { qr.src = s.qr; qr.dataset.v = s.qr; }
+          }
+          if (s.error && s.error !== lastError) { lastError = s.error; pollError(s.error, s); }
+        }
+      } catch (e) { /* server closed after login */ }
+    }, 1200);
+  }
+
+  function bindForm(id, path, collect) {
+    var form = document.getElementById(id);
+    form.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      note(form, "", false);
+      var btn = form.querySelector("button[type=submit]");
+      if (btn) btn.disabled = true;
+      try {
+        var s = await call(path, collect());
+        applyState(s);
+      } catch (err) {
+        note(form, err.message || "Что-то пошло не так", false);
+        if (err.state) applyState(err.state);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  bindForm("form-api", "/api/api", function () {
+    return { api_id: $("#api-id").value, api_hash: $("#api-hash").value };
+  });
+  bindForm("form-phone", "/api/phone", function () {
+    return { phone: $("#phone").value };
+  });
+  bindForm("form-code", "/api/code", function () {
+    return { code: $("#code").value };
+  });
+  bindForm("form-password", "/api/password", function () {
+    return { password: $("#password").value };
+  });
+  bindForm("form-bot", "/api/bot", function () {
+    return { username: $("#bot").value };
+  });
+
+  $("#btn-resend").addEventListener("click", async function () {
+    var form = document.getElementById("form-code");
+    note(form, "", false);
+    try {
+      var s = await call("/api/resend", {});
+      applyState(s);
+      note(form, "Код отправлен ещё раз", true);
+    } catch (err) {
+      note(form, err.message || "Не удалось отправить код", false);
+      if (err.state) applyState(err.state);
+    }
+  });
+
+  $all(".tab").forEach(function (tab) {
+    tab.addEventListener("click", async function () {
+      var target = tab.dataset.tab;
+      var current = lastStep === "qr" ? "qr" : "phone";
+      if (target === current) return;
+      var form = document.getElementById("form-phone");
+      note(form, "", false);
+      try {
+        var s = await call(target === "qr" ? "/api/qr" : "/api/qr/cancel", {});
+        applyState(s);
+      } catch (err) {
+        note(form, err.message || "Не удалось переключить способ входа", false);
+        if (err.state) applyState(err.state);
+      }
+    });
+  });
+
+  (async function init() {
+    try {
+      var s = await call("/api/state", null, "GET");
+      if (s) applyState(s);
+    } catch (e) { /* ignore */ }
+    startPolling();
+  })();
+})();
+</script>
+</body>
+</html>
+"""
