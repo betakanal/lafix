@@ -226,6 +226,16 @@ def _module_count(n, ru):
 
 
 def _image(name, image):
+    # Wide previews get center-cropped on mobile. Extend the panel colors
+    # without stretching the artwork or introducing a black frame.
+    height = (image.width * 4 + 8) // 9
+    if image.height < height:
+        top = (height - image.height) // 2
+        padded = Image.new("RGB", (image.width, height), image.getpixel((0, 0)))
+        padded.paste(image, (0, top))
+        padded.paste(image.getpixel((0, image.height-1)),
+                     (0, top + image.height, image.width, height))
+        image = padded
     out = io.BytesIO()
     image.save(out, "PNG")
     out.seek(0)
@@ -260,7 +270,7 @@ def ping_card(ms, uptime, ru=True):
     return _image("lafix-ping", im)
 
 
-def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=False):
+def render(stats, ru=True, split=False, *, bot=False, info=False, update=False, help_mode=False):
     """Compose the same three panels as a dashboard or standalone images."""
     font = lru_cache(maxsize=48)(_face)
 
@@ -281,7 +291,9 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
     hero, draw = panel(266, BG)
     _decor(hero, 843, 133, 238)
     _logo(hero, 47, 57, 152)
-    if not update and not help_mode:
+    if not update and not help_mode and not (info or bot):
+        label(843, 132, stats["arch"], 29, ON_SELECTED, 600, "mm", 178)
+    elif not update and not help_mode:
         from .version import __version__
         release = stats.get("version") or ".".join(map(str, __version__))
         label(843, 132, f"v{release}", 34, ON_SELECTED, 600, "mm", 166)
@@ -304,7 +316,34 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(240, 150, "Помощь" if ru else "Help", 43, INK, 750)
         label(240, 209, _module_count(stats["modules"], ru), 29, MINT, limit=345)
         return [_image("lafix-help", hero)]
-    label(236, 86, "lafix", 83, weight=700)
+    if bot:
+        label(236, 80, "lafix", 72, weight=700)
+        label(240, 157, "Юзербот" if ru else "Userbot", 36, LILAC)
+        label(240, 209, "@zewilar", 28, MUTED)
+        panels = [hero]
+        for color, metrics in (
+            (FIELD, (
+                ("Время работы" if ru else "Uptime", _duration(stats["uptime"], ru)),
+                ("Модули" if ru else "Modules", stats["modules"]),
+                ("Команды" if ru else "Commands", stats["commands"]),
+            )),
+            (BG, (
+                ("Префикс" if ru else "Prefix", stats["prefix"]),
+                ("Сборка" if ru else "Build", stats["build"]),
+                ("Ветка" if ru else "Branch", stats["branch"]),
+            )),
+        ):
+            strip, draw = panel(194, color)
+            for i, (title, value) in enumerate(metrics):
+                x = 180 + 360*i
+                if i:
+                    draw.line((x-180, 40, x-180, 154), LINE, 2)
+                label(x, 59, title, 29, MUTED, 600, "mm")
+                label(x, 123, value, 41, (MINT, LILAC, PINK)[i], 700, "mm", 314)
+            panels.append(strip)
+        return _compose(panels, split, ("lafix", "activity", "build"), "lafix")
+    label(236, 86, "lafix" if info else ("Устройство" if ru else "Device"),
+          83 if info else 57, weight=700)
     if info:
         label(240, 166, "Информация" if ru else "Information", 38, INK, weight=600)
         label(241, 215, "@zewilar", 27, MUTED)
@@ -325,7 +364,7 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         image.paste(strip, (0, hero.height))
         return [_image("lafix-info", image)]
     label(240, 167, stats["os"], 37, INK, limit=370)
-    label(241, 213, stats["arch"], 27, MUTED, limit=360)
+    label(241, 213, ("Ядро " if ru else "Kernel ") + stats["kernel"], 27, MUTED, limit=375)
 
     resources, draw = panel(414, FIELD)
     _decor(resources, 808, 55, 60)
@@ -346,25 +385,28 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
 
     runtime, draw = panel(306, BG)
     _decor(runtime, 947, 57, 78)
-    label(48, 56, "Время работы" if ru else "Uptime", 40, weight=700)
-    titles = ("Устройство", "Юзербот", "Модули") if ru else ("Device", "Userbot", "Modules")
-    values = (_duration(stats["host_uptime"], ru), _duration(stats["uptime"], ru), stats["modules"])
+    label(48, 56, "Система" if ru else "System", 40, weight=700)
+    titles = ("Время работы", "Потоки CPU", "Архитектура") if ru else ("Uptime", "CPU threads", "Architecture")
+    values = (_duration(stats["host_uptime"], ru), stats["threads"] or "—", stats["arch"])
     for i, (title, value) in enumerate(zip(titles, values)):
         x = 48 + i*350
         label(x, 122, title, 27, MUTED, 550)
-        label(x, 175, value, 42, INK, 760, limit=292)
+        label(x, 175, value, 42, INK, 700, limit=292)
     draw.line((48, 222, W-48, 222), LINE, 2)
-    label(48, 260, ("Ядро  " if ru else "Kernel  ") + stats["kernel"], 26, LILAC, limit=540)
+    label(48, 260, stats["os"], 26, LILAC, limit=540)
     label(W-48, 260, "Python  "+stats["python"], 26, LILAC, anchor="rm")
-    panels = [hero, resources, runtime]
+    return _compose([hero, resources, runtime], split, ("device", "resources", "runtime"), "info")
+
+
+def _compose(panels, split, names, filename):
     if split:
-        return [_image(name, im) for name, im in zip(("device", "resources", "runtime"), panels)]
+        return [_image(name, im) for name, im in zip(names, panels)]
     canvas = Image.new("RGB", (W, sum(im.height for im in panels)), BG)
     y = 0
     for im in panels:
         canvas.paste(im, (0, y))
         y += im.height
-    return [_image("lafix", canvas)]
+    return [_image(filename, canvas)]
 
 
 def device_cards(data_root, uptime, modules, ru, split):

@@ -361,7 +361,7 @@ settings:
   _cmd_doc_blacklistuser: "[пользователь] - Запретить пользователю выполнять команды"
   _cmd_doc_cleardb: "Очистить базу данных"
   _cmd_doc_delalias: "<алиас|-c|--clear> - Удалить алиас или все алиасы"
-  _cmd_doc_lafix: "Показать версию lafix"
+  _cmd_doc_lafix: "Информация о юзерботе lafix"
   _cmd_doc_setprefix: "<префикс> [владелец] - Установить префикс команд"
   _cmd_doc_togglecmd: "<модуль> <команда> или <команда> - Включить или отключить команду"
   _cmd_doc_togglemod: "<модуль> - Включить или отключить весь модуль"
@@ -596,7 +596,7 @@ heroku_info:
   incorrect_format_font: "<tg-emoji emoji-id=5465665476971471368>❌</tg-emoji> <b>Неверный формат шрифта!</b>\n<blockquote>Поддерживаемые форматы -> otf, ttf</blockquote>"
   incorrect_img_format: "<tg-emoji emoji-id=5465665476971471368>❌</tg-emoji> <b>Неверный формат изображения</b>\n<blockquote>Поддерживаемые форматы -> jpg, jpeg, png, bmp, webp</blockquote>"
   _cmd_doc_ubinfo: "Отправить информацию по типу 'Что такое lafix?'"
-  _cmd_doc_info: "Отправляет информацию о боте"
+  _cmd_doc_info: "Статистика устройства. -split — три изображения."
   _cmd_doc_setinfo: "<текст> - Изменить текст в .info"
 
   name: lafixInfo

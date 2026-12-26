@@ -8,8 +8,8 @@ lafix is a maintained Telegram userbot based on the current coddrago/Heroku beta
 
 ## Commands
 
-- 8lafix — device stats
-- 8info — system
+- 8lafix — userbot details
+- 8info — device stats
 - 8ping — latency
 - 8help — modules
 

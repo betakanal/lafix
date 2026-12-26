@@ -20,7 +20,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                     prefix="<", build="—", commit=None, status="—",
                     os="Arch Linux", kernel="5.15", python="3.14", tl="1")
         with Image.open(cards.render(data, info=True)[0]) as image:
-            self.assertEqual(image.size, (1080, 430))
+            self.assertEqual(image.size, (1080, 480))
             self.assertEqual(image.mode, "RGB")
             self.assertEqual(image.getpixel((0, 0)), (31, 31, 37))
         rich = article(data, True, tl.InputPhoto(1, 2, b"ref"))
@@ -59,7 +59,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("<blockquote>", answer.await_args.args[1])
         self.assertIn("42 мс", answer.await_args.args[1])
         with Image.open(cards.ping_card(42, "1:00")) as image:
-            self.assertEqual(image.size, (1120, 464))
+            self.assertEqual(image.size, (1120, 498))
 
     def test_cpu_ticks(self):
         start = Mock()
@@ -131,11 +131,11 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             run_sync=asyncio.to_thread, answer=AsyncMock()
         )
         ns = dict(__package__="heroku.modules", utils=utils, Message=object,
-                  version=SimpleNamespace(__version__=(0, 1, 0), REPO_URL="https://github.com/betakanal/lafix"),
+                  version=SimpleNamespace(__version__=(0, 1, 0), branch="main", REPO_URL="https://github.com/betakanal/lafix"),
                   main=SimpleNamespace(BASE_PATH=path.parent))
         exec(compile(ast.Module(body=[func], type_ignores=[]), str(path), "exec"), ns)
         bot = SimpleNamespace(translator=None,
-                              allmodules=SimpleNamespace(modules=[1, 2]),
+                              get_prefix=lambda: "8", allmodules=SimpleNamespace(modules=[1, 2], commands=["ping"]),
                               _db=Mock(get=Mock(return_value="ru")), config={"rich_mode": False})
         for args, expected in (("", 1), ("-split", 3), ("-text", 0)):
             client = SimpleNamespace(send_file=AsyncMock())
@@ -150,6 +150,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn("Unknown strings", call.kwargs["caption"])
                 with Image.open(call.args[1]) as img:
                     self.assertEqual(img.format, "PNG")
+                    self.assertLessEqual(img.width / img.height, 2.25)
+                    if not args:
+                        self.assertEqual(img.size, (1080, 654))
                     img.verify()
         utils.answer.assert_awaited_once()
 
@@ -163,7 +166,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         )
         image, = cards.render(data, ru=True, update=True)
         with Image.open(image) as img:
-            self.assertEqual(img.size, (1080, 266))
+            self.assertEqual(img.size, (1080, 480))
             self.assertEqual(img.mode, "RGB")
             self.assertEqual(img.getpixel((0, 0)), (31, 31, 37))
         rich = article(data, True)
@@ -196,7 +199,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
 
         image, = cards.render({"modules": 22}, ru=True, help_mode=True)
         with Image.open(image) as img:
-            self.assertEqual(img.size, (1080, 266))
+            self.assertEqual(img.size, (1080, 480))
             self.assertEqual(img.mode, "RGB")
             self.assertEqual(img.getpixel((0, 0)), (31, 31, 37))
         rich = help_article(
@@ -212,7 +215,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("5296772128643787376",
                       Path("heroku/langpacks/ru.yml").read_text(encoding="utf8"))
 
-    async def test_info_dashboard_matches_lafix(self):
+    async def test_info_dashboard_shows_device(self):
         path = Path(__file__).resolve().parents[1] / "heroku/modules/heroku_info.py"
         func = next(n for n in ast.walk(ast.parse(path.read_text(encoding="utf8")))
                     if isinstance(n, ast.AsyncFunctionDef) and n.name == "_info_dashboard")

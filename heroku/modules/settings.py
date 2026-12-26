@@ -114,8 +114,8 @@ class CoreMod(loader.Module):
 
     @loader.command(
         aliases=["ratko", "heroku"],
-        ru_doc="Статистика устройства. -split — три изображения, -text — только версия.",
-        en_doc="Device stats. -split sends three images, -text shows version only.",
+        ru_doc="Информация о юзерботе. -split — три изображения, -text — только версия.",
+        en_doc="Userbot details. -split sends three images, -text shows version only.",
         ua_doc="Інформація про lafix",
         de_doc="Informationen über lafix",
     )
@@ -146,19 +146,23 @@ class CoreMod(loader.Module):
             return
 
         try:
-            from ..device_cards import device_cards
+            from ..device_cards import render
 
             language = str(self._db.get("heroku.translations", "lang", "ru"))
             cards = await utils.run_sync(
-                device_cards,
-                main.BASE_PATH,
-                utils.uptime(),
-                len(self.allmodules.modules),
+                render,
+                dict(
+                    version=".".join(map(str, version.__version__)),
+                    prefix=self.get_prefix(), build=build, branch=version.branch,
+                    uptime=utils.uptime(), modules=len(self.allmodules.modules),
+                    commands=len(self.allmodules.commands),
+                ),
                 language.startswith(("ru", "tiktok", "pz")),
                 "-split" in args,
+                bot=True,
             )
         except Exception:
-            logging.getLogger(__name__).exception("Device dashboard unavailable")
+            logging.getLogger(__name__).exception("Userbot dashboard unavailable")
             await utils.answer(message, caption, reply_to=reply_to)
             return
 
