@@ -201,6 +201,20 @@ class WebLoginWizard:
 
     # -- api credentials ----------------------------------------------
 
+    async def edit_api(self, error=None) -> None:
+        if self.step not in {"api", "phone", "qr", "code", "password"}:
+            raise LoginError("Аккаунт уже подключён.")
+        self.step = "api"
+        self.error = error
+        self.phone = self.qr_image = None
+        self.password_hint = ""
+        await self.close()
+
+    async def _api_rejected(self):
+        reason = "Telegram отклонил API ID или API hash. Проверьте оба значения в одном приложении на my.telegram.org."
+        await self.edit_api(reason)
+        raise LoginError(reason)
+
     async def submit_api(self, raw_id, raw_hash) -> None:
         self.error = None
         try:
@@ -216,8 +230,9 @@ class WebLoginWizard:
 
         from . import main as main_module
 
-        main_module.save_config_key("api_id", api_id)
-        main_module.save_config_key("api_hash", api_hash)
+        await self.edit_api()
+        if not main_module.save_config_key("api_id", api_id) or not main_module.save_config_key("api_hash", api_hash):
+            raise LoginError("Не удалось сохранить API-данные")
         self.heroku._get_api_token()
         if getattr(self.heroku, "api_token", None) is None:
             raise LoginError("Не удалось сохранить API-данные")
@@ -234,9 +249,8 @@ class WebLoginWizard:
 
         self._stop_qr()
         self.qr_image = None
-        client = await self._ensure_client()
-
         try:
+            client = await self._ensure_client()
             await client.send_code_request(phone)
         except PhoneNumberInvalidError:
             raise LoginError(
@@ -245,9 +259,7 @@ class WebLoginWizard:
         except PhoneNumberBannedError:
             raise LoginError("Этот номер заблокирован в Telegram.")
         except ApiIdInvalidError:
-            raise LoginError(
-                "Telegram отклонил API ID / API hash. Проверьте данные на my.telegram.org."
-            )
+            await self._api_rejected()
         except FloodWaitError as exc:
             raise LoginError(
                 f"Слишком много попыток. Попробуйте через {exc.seconds} сек."
@@ -342,7 +354,7 @@ class WebLoginWizard:
         except LoginError:
             raise
         except ApiIdInvalidError:
-            raise LoginError("Telegram отклонил API ID / API hash. Проверьте данные на my.telegram.org.")
+            await self._api_rejected()
         except (asyncio.TimeoutError, OSError):
             raise LoginError("Нет связи с Telegram. Проверьте подключение и повторите запрос QR-кода.")
         except FloodWaitError as exc:
@@ -385,6 +397,9 @@ class WebLoginWizard:
                 self.qr_login_obj = None
                 await self._after_login()
                 return
+        except ApiIdInvalidError:
+            if self.qr_login_obj is qr_login:
+                await self.edit_api("Telegram отклонил API ID или API hash. Проверьте оба значения.")
         except SessionPasswordNeededError:
             self.qr_image = None
             self.qr_login_obj = None
@@ -559,6 +574,7 @@ def build_app(wizard: WebLoginWizard, token: str) -> web.Application:
     app.router.add_get("/assets/manrope.woff2", font)
     app.router.add_get("/assets/logo.png", logo)
     app.router.add_get("/api/state", state)
+    app.router.add_post("/api/edit-api", action(lambda _d: wizard.edit_api()))
     app.router.add_post(
         "/api/api", action(lambda d: wizard.submit_api(d.get("api_id"), d.get("api_hash")))
     )
@@ -893,6 +909,7 @@ footer svg{color:var(--mint);width:16px}
     <p class="lead" id="done-text">Сессия сохранена. lafix запускается — эту страницу можно закрыть.</p>
   </section>
 
+  <button class="btn ghost" id="edit-api" type="button" hidden>← Изменить API ID и API hash</button>
   <footer><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Локальное подключение</footer>
   </div>
 </main>
@@ -980,6 +997,13 @@ footer svg{color:var(--mint);width:16px}
       lastError = "";
     }
     var current = SECTIONS[s.step] || "step-api";
+    $("#edit-api").hidden = !["phone", "qr", "code", "password"].includes(s.step);
+    if (s.step === "api") {
+      if (!$("#api-id").value && s.api_id) $("#api-id").value = s.api_id;
+      $("#code").value = $("#password").value = "";
+    } else {
+      $("#api-hash").value = "";
+    }
     $all(".step").forEach(function (el) { el.hidden = el.id !== current; });
 
     var index = s.step === "api" ? 0 : s.step === "bot" ? 2 : s.step === "done" ? 3 : 1;
@@ -1097,6 +1121,19 @@ footer svg{color:var(--mint);width:16px}
       }
     });
   }
+
+  $("#edit-api").addEventListener("click", async function () {
+    if (pending) return;
+    setBusy(true);
+    try {
+      applyState(await call("/api/edit-api", {}));
+      $("#api-id").focus();
+    } catch (err) {
+      if (err.state) applyState(err.state);
+      var form = $(".step:not([hidden]) form");
+      if (form) note(form, err.message, false);
+    } finally { setBusy(false); }
+  });
 
   bindForm("form-api", "/api/api", function () {
     return { api_id: $("#api-id").value, api_hash: $("#api-hash").value };

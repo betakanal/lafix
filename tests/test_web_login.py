@@ -253,6 +253,21 @@ class WizardFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wizard.step, "done")
         heroku._check_bot.assert_not_awaited()
 
+    async def test_api_rejection_returns_to_settings(self):
+        for method in ("qr_login", "send_code_request"):
+            _, wizard = self.make_wizard()
+            client = await wizard._ensure_client()
+            setattr(client, method, AsyncMock(side_effect=web_login.ApiIdInvalidError(request=None)))
+            with self.assertRaisesRegex(web_login.LoginError, "API ID"):
+                if method == "qr_login":
+                    await wizard.start_qr()
+                else:
+                    await wizard.submit_phone("79990000000")
+            self.assertEqual(wizard.step, "api")
+            self.assertFalse(client.connected)
+            self.assertIsNone(wizard.client)
+            self.assertNotIn("api_hash", wizard.state())
+
     async def test_qr_reports_request_failure(self):
         _, wizard = self.make_wizard()
         client = await wizard._ensure_client()
