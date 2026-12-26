@@ -26,18 +26,80 @@ def _read(fn, default=None):
         return default
 
 
+def _cpu_load():
+    before = psutil.cpu_times()._asdict()
+    time.sleep(1)
+    after = psutil.cpu_times()._asdict()
+    # Guest ticks are included in user/nice. Windows interrupt time is in system.
+    fields = ("user", "nice", "system", "idle", "iowait", "irq", "softirq", "steal")
+    ticks = {k: max(0, after.get(k, 0) - before.get(k, 0)) for k in fields}
+    total = sum(ticks.values())
+    if total <= 0:
+        return None
+    busy = sum(t for k, t in ticks.items() if k not in ("idle", "iowait"))
+    return 100 * busy / total
+
+
+def _gpu_load(root=Path("/sys")):
+    """Read driver utilization, never substitute clock speed or memory use."""
+    sources = (
+        ("kernel/ged/hal/gpu_utilization", "MediaTek"),
+        ("class/kgsl/kgsl-3d0/gpu_busy_percentage", "Adreno"),
+        ("class/kgsl/kgsl-3d0/gpubusy", "Adreno"),
+        ("class/misc/mali0/device/utilization", "Mali"),
+        ("class/misc/mali0/device/gpu_utilization", "Mali"),
+        ("devices/platform/*.mali/utilization", "Mali"),
+        ("devices/platform/*.gpu/utilization", "GPU"),
+        ("class/devfreq/*gpu*/load", "GPU"),
+        ("class/devfreq/*mali*/load", "Mali"),
+        ("class/drm/card[0-9]*/device/gpu_busy_percent", "DRM"),
+    )
+    for pattern, driver in sources:
+        paths = _read(lambda: sorted(root.glob(pattern)), []) if "*" in pattern else [root / pattern]
+        for path in paths:
+            try:
+                raw = path.read_text(encoding="ascii").strip()
+                if path.name == "gpubusy":
+                    busy, total = map(int, raw.split())
+                    if total <= 0:
+                        continue
+                    value = 100 * busy / total
+                elif driver == "MediaTek":
+                    value = float(raw.split()[0].rstrip("%"))
+                elif path.name == "load":
+                    if "%" not in raw:
+                        continue
+                    value = float(raw.split("%", 1)[0])
+                else:
+                    value = float(raw.rstrip("%"))
+                if 0 <= value <= 100:
+                    return value, driver
+            except (OSError, ValueError, IndexError, OverflowError):
+                continue
+    return None, None
+
+
+def _percent(value):
+    if value is None:
+        return "—"
+    if 0 < value < 0.1:
+        return "<0.1%"
+    return f"{value:.1f}".removesuffix(".0") + "%"
+
+
 def snapshot(data_root, uptime, modules):
     """Measure the machine hosting the userbot, not the Telegram client."""
     os_name = _read(lambda: platform.freedesktop_os_release().get("NAME", platform.system()), platform.system())
     if os_name.lower() == "arch linux arm":
         os_name = "Arch Linux"
     vm = _read(psutil.virtual_memory)
-    disk = _read(lambda: psutil.disk_usage(str(data_root)))
+    cpu = _read(_cpu_load)
+    gpu, driver = _gpu_load()
     return dict(
         os=os_name, arch=platform.machine() or "—",
         kernel=platform.release().split("-")[0], python=platform.python_version(),
-        cpu=_read(lambda: psutil.cpu_percent(interval=0.18)),
-        threads=_read(psutil.cpu_count), ram=vm, disk=disk,
+        cpu=cpu, gpu=gpu, gpu_driver=driver,
+        threads=_read(psutil.cpu_count), ram=vm,
         uptime=uptime, modules=modules,
         host_uptime=_read(lambda: time.time() - psutil.boot_time()),
     )
@@ -125,20 +187,24 @@ def render(stats, ru=True, split=False):
     label(W-48, 59, "Сейчас" if ru else "Now", 27, MUTED, anchor="rm")
     threads = stats["threads"]
     colors = [LILAC, "#9be6d3", "#ffbcda"]
-    names = ("Процессор", "Память", "Диск") if ru else ("CPU", "Memory", "Disk")
-    for i, device in enumerate((stats["cpu"], stats["ram"], stats["disk"])):
+    missing = "Нет данных" if ru else "Unavailable"
+    gauges = [
+        ("Процессор" if ru else "CPU", stats["cpu"],
+         (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else missing),
+        ("Память" if ru else "Memory", stats["ram"].percent if stats["ram"] else None,
+         _capacity(stats["ram"])),
+        ("GPU", stats["gpu"], stats["gpu_driver"] or missing),
+    ]
+    for i, (title, pct, detail) in enumerate(gauges):
         x = 188 + i*352
         color = colors[i]
-        pct = device if not i or device is None else device.percent
         ring = (x-101, 114, x+101, 316)
         draw.arc(ring, 145, 395, "#413951", width=17)
         if pct is not None and pct > 0:
             draw.arc(ring, 145, 145+2.5*min(pct, 100), color, width=17)
-        label(x, 211, f"{pct:.0f}%" if pct is not None else "—", 46, color, 800, "mm")
-        label(x, 307, names[i], 32, anchor="mm")
-        detail = _capacity(device) if i else (
-            (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else "—"
-        )
+        value = _percent(pct)
+        label(x, 211, value, 41 if len(value) >= 5 else 46, color, 800, "mm")
+        label(x, 307, title, 32, anchor="mm")
         label(x, 357, detail, 25, MUTED, 520, "mm", 320)
 
     runtime, draw = panel(306, "#262039")

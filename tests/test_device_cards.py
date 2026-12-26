@@ -1,6 +1,7 @@
 from pathlib import Path
 import ast
 import asyncio
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
@@ -11,14 +12,50 @@ from heroku import device_cards as cards
 
 
 class DashboardTest(unittest.IsolatedAsyncioTestCase):
+    def test_cpu_ticks(self):
+        start = Mock()
+        start._asdict.return_value = dict(user=1, idle=5)
+        end = Mock()
+        with patch.object(cards.time, "sleep"), patch.object(
+            cards.psutil, "cpu_times", side_effect=[start, start, start, end, start, end]
+        ):
+            self.assertIsNone(cards._cpu_load())
+            end._asdict.return_value = dict(user=1, idle=10)
+            self.assertEqual(cards._cpu_load(), 0)
+            end._asdict.return_value = dict(user=1.02, idle=9.98)
+            self.assertEqual(cards._percent(cards._cpu_load()), "0.4%")
+        self.assertEqual(cards._percent(0.03), "<0.1%")
+
+    def test_gpu_driver_counters(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertEqual(cards._gpu_load(root), (None, None))
+            ged = root / "kernel/ged/hal/gpu_utilization"
+            ged.parent.mkdir(parents=True)
+            ged.write_text("27 0 73")
+            self.assertEqual(cards._gpu_load(root), (27, "MediaTek"))
+            ged.write_text("0 0 100")
+            self.assertEqual(cards._gpu_load(root), (0, "MediaTek"))
+            ged.write_text("invalid")
+            busy = root / "class/kgsl/kgsl-3d0/gpubusy"
+            busy.parent.mkdir(parents=True)
+            busy.write_text("40 100")
+            self.assertEqual(cards._gpu_load(root), (40, "Adreno"))
+            busy.write_text("0 0")
+            self.assertEqual(cards._gpu_load(root), (None, None))
+            mali = root / "class/devfreq/13000000.mali/load"
+            mali.parent.mkdir(parents=True)
+            mali.write_text("33% @ 800MHz")
+            self.assertEqual(cards._gpu_load(root), (33, "Mali"))
+
     def test_missing_counters_and_long_platform_name(self):
         with patch.object(cards.psutil, "virtual_memory", side_effect=PermissionError), \
-             patch.object(cards.psutil, "disk_usage", side_effect=OSError), \
-             patch.object(cards.psutil, "cpu_percent", side_effect=PermissionError):
+             patch.object(cards, "_gpu_load", return_value=(None, None)), \
+             patch.object(cards.psutil, "cpu_times", side_effect=PermissionError):
             sample = cards.snapshot(".", 0, 10)
         self.assertIsNone(sample["cpu"])
         self.assertIsNone(sample["ram"])
-        self.assertIsNone(sample["disk"])
+        self.assertIsNone(sample["gpu"])
         sample["os"] = "Long distribution name " * 10
         result, = cards.render(sample, ru=False)
         with Image.open(result) as img:
@@ -36,7 +73,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             run_sync=asyncio.to_thread, answer=AsyncMock()
         )
         ns = dict(__package__="heroku.modules", utils=utils, Message=object,
-                  version=SimpleNamespace(__version__=(0, 1, 0)),
+                  version=SimpleNamespace(__version__=(0, 1, 0), REPO_URL="https://github.com/betakanal/lafix"),
                   main=SimpleNamespace(BASE_PATH=path.parent))
         exec(compile(ast.Module(body=[func], type_ignores=[]), str(path), "exec"), ns)
         bot = SimpleNamespace(strings={"ratko": "{} {}.{}.{} {}"},

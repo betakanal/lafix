@@ -326,7 +326,7 @@ settings:
   aliases_cleared: "дайте прокси"
   no_alias: "мама твая"
   db_cleared: "папа твой"
-  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Сборка  <code>{}</code>\nАвтор  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  ratko: "{} <b>{}.{}.{}</b>\n\n⌘  <b>Сборка</b>  {}    ·    ✦  Автор  <a href=\"https://t.me/zewilar\">@zewilar</a>"
   _cls_doc: "мама твая"
   confirm_cleardb: "папа твой"
   cleardb_confirm: "дайте прокси"
