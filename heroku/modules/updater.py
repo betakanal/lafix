@@ -857,7 +857,7 @@ class UpdaterMod(loader.Module):
                         folder_id,
                         DialogFilter(
                             folder_id,
-                            title=TextWithEntities(text="Ratko", entities=[]),
+                            title=TextWithEntities(text="lafix", entities=[]),
                             pinned_peers=(
                                 [
                                     await self._client.get_input_entity(
@@ -878,7 +878,7 @@ class UpdaterMod(loader.Module):
                                     and dialog.name
                                     and any(
                                         name in dialog.name.lower()
-                                        for name in ("heroku", "ratko")
+                                        for name in ("heroku", "ratko", "lafix")
                                     )
                                 )
                                 or (

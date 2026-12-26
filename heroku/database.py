@@ -59,8 +59,8 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-CONTENT_CHANNEL_TITLE = "ratko-userbot"
-LEGACY_CONTENT_CHANNEL_TITLE = "heroku-userbot"
+CONTENT_CHANNEL_TITLE = "lafix-userbot"
+LEGACY_CONTENT_CHANNEL_TITLES = ("heroku-userbot", "ratko-userbot")
 
 _RATKO_OWNER_MIGRATIONS = {
     "ratko.main": "heroku.main",
@@ -192,8 +192,10 @@ class Database(dict):
         forums_cache = (
             forums_data.get("forums_cache") if isinstance(forums_data, dict) else None
         )
-        if isinstance(forums_cache, dict) and LEGACY_CONTENT_CHANNEL_TITLE in forums_cache:
-            legacy_cache = forums_cache.pop(LEGACY_CONTENT_CHANNEL_TITLE)
+        for old_title in reversed(LEGACY_CONTENT_CHANNEL_TITLES):
+            if not isinstance(forums_cache, dict) or old_title not in forums_cache:
+                continue
+            legacy_cache = forums_cache.pop(old_title)
             current_cache = forums_cache.get(CONTENT_CHANNEL_TITLE, {})
             if not isinstance(legacy_cache, dict):
                 legacy_cache = {}
@@ -207,7 +209,7 @@ class Database(dict):
     async def _normalize_content_channel_title(self, content_channel):
         if (
             getattr(content_channel, "title", "").lower()
-            != LEGACY_CONTENT_CHANNEL_TITLE
+            not in LEGACY_CONTENT_CHANNEL_TITLES
         ):
             return content_channel
 
@@ -220,7 +222,7 @@ class Database(dict):
             )
             content_channel.title = CONTENT_CHANNEL_TITLE
         except Exception:
-            logger.exception("Failed to rename the legacy Ratko content channel")
+            logger.exception("Failed to rename the legacy content channel")
 
         return content_channel
 
@@ -250,7 +252,7 @@ class Database(dict):
                 break
             if dialog_title in {
                 CONTENT_CHANNEL_TITLE,
-                LEGACY_CONTENT_CHANNEL_TITLE,
+                *LEGACY_CONTENT_CHANNEL_TITLES,
             } and await utils.is_private_asset_channel(
                 self._client, dialog.entity, allow_participants=True
             ):
@@ -283,7 +285,7 @@ class Database(dict):
             content_channel, _ = await utils.asset_channel(
                 client=self._client,
                 title=CONTENT_CHANNEL_TITLE,
-                description="Content related to Ratko will be here",
+                description="Content related to lafix will be here",
                 silent=True,
                 invite_bot=bool(
                     getattr(
@@ -295,7 +297,7 @@ class Database(dict):
                 avatar="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
                 forum=True,
                 hide_general=True,
-                _folder="Ratko",
+                _folder="lafix",
                 allow_participants=True,
             )
         content_channel_id = int(content_channel.id)

@@ -41,6 +41,7 @@ from herokutl.tl.functions.channels import JoinChannelRequest
 from herokutl.tl.types import Channel, InputMediaWebPage
 
 from .. import loader, main, utils
+from ..version import HEROKU_API_VERSION
 from .._internal import fetch_text
 from .._local_storage import RemoteStorage
 from ..inline.types import InlineCall
@@ -48,7 +49,8 @@ from ..types import CoreOverwriteError, CoreUnloadError
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODULES_REPO = "https://raw.githubusercontent.com/unsidogandon/ratko/main"
+DEFAULT_MODULES_REPO = "https://raw.githubusercontent.com/betakanal/lafix/main"
+PREVIOUS_MODULES_REPO = "https://raw.githubusercontent.com/unsidogandon/ratko/main"
 LEGACY_MODULES_REPO = "https://raw.githubusercontent.com/coddrago/modules/main"
 
 
@@ -137,7 +139,9 @@ class LoaderMod(loader.Module):
         )
 
     async def client_ready(self):
-        if self.config["MODULES_REPO"].rstrip("/") == LEGACY_MODULES_REPO:
+        if self.config["MODULES_REPO"].rstrip("/") in (
+            LEGACY_MODULES_REPO, PREVIOUS_MODULES_REPO
+        ):
             self.config["MODULES_REPO"] = DEFAULT_MODULES_REPO
 
         while not (settings := self.lookup("settings")):
@@ -805,12 +809,12 @@ class LoaderMod(loader.Module):
         if re.search(r"# ?scope: ?heroku_min", doc):
             ver = re.search(r"# ?scope: ?heroku_min ((?:\d+\.){2}\d+)", doc).group(1)
             ver_ = tuple(map(int, ver.split(".")))
-            if main.__version__ < ver_:
+            if HEROKU_API_VERSION < ver_:
                 logger.error(
-                    "Module %s requires lafix %s, current version is %s",
+                    "Module %s requires Heroku API %s, current version is %s",
                     module_label,
                     ver,
-                    ".".join(map(str, main.__version__)),
+                    ".".join(map(str, HEROKU_API_VERSION)),
                 )
                 if isinstance(message, Message):
                     if getattr(message, "file", None):

@@ -25,9 +25,9 @@ def _terminal_width() -> int:
 
 
 def _center_fit_plain(line: str) -> str:
-    width = max(_terminal_width() - 1, 20)
+    width = max(_terminal_width() - 1, 1)
     if len(line) <= width:
-        return line.center(width)
+        return line.center(width).rstrip()
 
     if width <= 3:
         return line[:width]
@@ -51,24 +51,22 @@ def _paint(text: str, rgb: tuple[int, int, int], enabled: bool) -> str:
 
 
 def _render_art(lines: list[str], enabled: bool) -> str:
-    width = max(len(_center_fit_plain(line)) for line in lines)
-    start = (174, 139, 255)
-    end = (239, 217, 255)
+    available = _terminal_width()
+    width = max(map(len, lines))
+    if width >= available:
+        lines = ["✦  lafix  ✦"] if available >= 12 else ["lafix"]
+        width = len(lines[0])
+    margin = " " * max(0, (available - width) // 2)
+    start = (162, 123, 255)
+    end = (242, 210, 255)
     rendered = []
-
     for line in lines:
-        padded = _center_fit_plain(line).ljust(width)
         row = []
-        for index, char in enumerate(padded):
-            if char == " ":
-                row.append(char)
-                continue
-
+        for index, char in enumerate(line):
             ratio = index / max(width - 1, 1)
-            row.append(_paint(char, _interpolate(start, end, ratio), enabled))
-
-        rendered.append("".join(row).rstrip())
-
+            color = _interpolate(start, end, ratio)
+            row.append(char if char == " " else _paint(char, color, enabled))
+        rendered.append(margin + "".join(row))
     return "\n".join(rendered)
 
 
@@ -95,10 +93,7 @@ def _render_info(lines: list[str], enabled: bool) -> str:
 
 def build_startup_logo(build: str, version: str, update: str) -> str:
     enabled = _supports_truecolor()
-    info = [
-        f"lafix  ·  v{version}  ·  {build}",
-        "@zewilar",
-    ]
+    info = [f"{version}  ·  @zewilar"] if _terminal_width() >= 20 else [version, "@zewilar"]
     return (
         "\n"
         + _render_art(LAFIX_ART, enabled)

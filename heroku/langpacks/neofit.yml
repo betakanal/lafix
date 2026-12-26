@@ -1,5 +1,5 @@
 heroku_security:
-  name: "RatkoSecurity"
+  name: "lafixSecurity"
   owner_prefix_invalid: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>ValueError: each prefix must be one non-whitespace character other than s; enable allow_nonstandart_prefixes for longer values.</b>"
   owneradd_usage: "<tg-emoji emoji-id=5870609858520158157>ℹ</tg-emoji> <b>Usage:</b> <code>owneradd [uid or reply] [-f] [-n] [-p prefix]...</code>"
   owner_prefix: "<tg-emoji emoji-id=5873204392429096339>⌨</tg-emoji> <b>user.command_prefix:</b> <code>{}</code>"
@@ -101,7 +101,7 @@ heroku_security:
   _cmd_doc_sgroupdel: "<name> [uid] - gpasswd -d"
 
 heroku_settings:
-  name: "RatkoSettings"
+  name: "lafixSettings"
   watchers: "<tg-emoji emoji-id=5424885441100782420>👀</tg-emoji> <b>systemctl list-units --type=service:</b>\n\n<blockquote expandable><b>{}</b></blockquote>"
   no_args: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>argc < 2</b>"
   invoke404: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Method</b> <code>{}</code> <b>MissingSymbol</b>"
@@ -232,7 +232,7 @@ heroku_web:
   switch_failed: "🚫 <b>Switch failed:</b> <code>{}</code>"
   _cmd_doc_switchacc: "Перенести юзербота на другой аккаунт"
 
-  name: RatkoAccounts
+  name: lafixAccounts
   _cls_doc: Inline account manager
   _cmd_doc_addacc: '[user/id/reply] - Attach another account via inline auth'
 heroku_backup:
@@ -266,7 +266,7 @@ heroku_backup:
   _cmd_doc_backupall: "Make Snapshot"
   _cmd_doc_restoreall: "Restore Snapshot"
 
-  name: RatkoBackup
+  name: lafixBackup
 presets:
   name: "Presets"
   _fun_title: "🪩 /usr/games"
@@ -346,8 +346,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>All aliases flushed</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Alias</b> <code>{}</code> <b>not found</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>DB flushed</b>"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} lafix</h1><p>v{version} · Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "Render lafix info as a Rich message."
   confirm_cleardb: "⚠️ <b>Warning: Drop Database? Data loss imminent.</b>"
   cleardb_confirm: "🗑 DROP DATABASE"
@@ -376,7 +376,7 @@ settings:
   cmd404: <tg-emoji emoji-id=5469791106591890404>🪄</tg-emoji> <b>Command not found in PATH</b>
   mod404: <tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Daemon {} 404 Not Found</b>
 heroku_config:
-  name: "RatkoConfig"
+  name: "lafixConfig"
   choose_core: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Select Category</b>"
   configure: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Select Module</b>"
   configure_lib: "📦 <b>Select Library</b>"
@@ -429,7 +429,7 @@ inline_stuff:
   profile_cmd: "ℹ️ System Status\n\n<blockquote>• Prefix: {prefix}\n• RAM: {ram_usage} MB\n• CPU: {cpu_usage}%\n• Host: {host}</blockquote>"
   restart: "🔄 Restarting daemon.."
   prefix_reset: "🔀 Prefix reset."
-  _cmd_doc_ch_ratko_bot: "<username> - Change inline bot username"
+  _cmd_doc_ch_lafix_bot: "<username> - Change inline bot username"
   _cls_doc: "Inline Mode Handler"
 
   _cmd_doc_ch_bot_token: <token> - Replace inline bot token
@@ -584,7 +584,7 @@ heroku_info:
   _cls_doc: "System Stats"
   show_preview_in_help: "Show # meta banner in help preview [module] (btw I use Arch)"
 
-  name: RatkoInfo
+  name: lafixInfo
 loader:
   name: "Loader"
   link: "<tg-emoji emoji-id=5256113064821926998>📁</tg-emoji> <b>Src:</b> {class_name}\n\n<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji> <b>{prefix}lm to install</b>\n\n<tg-emoji emoji-id=4916086774649848789>🔗</tg-emoji> <code>{prefix}dlm {url}</code>\n\n{not_exact}"
@@ -794,7 +794,7 @@ $inline:
   command: "🪐 CMD «{}»"
   button403: "Access Denied"
   keep_id: "⚠️ Don't delete ID! {}"
-  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Failed to create form</b>\n\nPossible ways to fix the error:\n\n1. Restart lafix: <code>{prefix}restart</code>\n\n2. Enable inline mode for the bot: go to @BotFather, send /mybots, click Bot Settings -> Inline Mode -> On\n\n3. Create a new bot: send the command <code>{prefix}ch_ratko_bot</code> <@botname>"
+  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Failed to create form</b>\n\nPossible ways to fix the error:\n\n1. Restart lafix: <code>{prefix}restart</code>\n\n2. Enable inline mode for the bot: go to @BotFather, send /mybots, click Bot Settings -> Inline Mode -> On\n\n3. Create a new bot: send the command <code>{prefix}ch_lafix_bot</code> <@botname>"
 heroku_plugin_security:
   name: HikkaPluginSecurity
   _cls_doc: Manage external module security flags

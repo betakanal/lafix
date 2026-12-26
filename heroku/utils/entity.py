@@ -511,7 +511,8 @@ async def get_topic_id(db: "Database", topic_name: str) -> int | None:
     try:
         forums_cache = db.get("heroku.forums", "forums_cache", {})
         return (
-            forums_cache.get("ratko-userbot", {}).get(topic_name)
+            forums_cache.get("lafix-userbot", {}).get(topic_name)
+            or forums_cache.get("ratko-userbot", {}).get(topic_name)
             or forums_cache.get("heroku-userbot", {}).get(topic_name)
         )
     except Exception:

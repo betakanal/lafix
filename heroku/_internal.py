@@ -314,5 +314,6 @@ def print_banner(banner: str):
                 banner,
             )
         ),
+        encoding="utf-8",
     ) as f:
         print(f.read())

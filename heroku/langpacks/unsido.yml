@@ -326,7 +326,7 @@ settings:
   aliases_cleared: "дайте прокси"
   no_alias: "мама твая"
   db_cleared: "папа твой"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Сборка  <code>{}</code>\nАвтор  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Сборка  <code>{}</code>\nАвтор  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
   _cls_doc: "мама твая"
   confirm_cleardb: "папа твой"
   cleardb_confirm: "дайте прокси"
@@ -406,7 +406,7 @@ inline_stuff:
   profile_cmd: "мама твая"
   restart: "папа твой"
   prefix_reset: "дайте прокси"
-  _cmd_doc_ch_ratko_bot: "мама твая"
+  _cmd_doc_ch_lafix_bot: "мама твая"
 
   name: "папа твой"
   _cls_doc: "дайте прокси"

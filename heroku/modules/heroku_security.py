@@ -47,7 +47,7 @@ TIME_UNITS = {"w": 7 * 24 * 60 * 60, "d": 24 * 60 * 60, "h": 60 * 60, "m": 60, "
 class HerokuSecurityMod(loader.Module):
     """Control security settings"""
 
-    strings = {"name": "RatkoSecurity"}
+    strings = {"name": "lafixSecurity"}
 
     async def client_ready(self):
         self._sgroups: typing.Iterable[str, SecurityGroup] = self.pointer(

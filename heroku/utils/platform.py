@@ -116,21 +116,8 @@ def get_named_platform_emoji() -> str:
 
 
 def get_platform_emoji() -> str:
-    """
-    Returns custom emoji for current platform
-    :return: Emoji entity in string
-    """
-
-    BASE = "".join(
-        (
-            "<tg-emoji emoji-id={}>🥶</tg-emoji>",
-            "<tg-emoji emoji-id=5451610746251158913>🥶</tg-emoji>",
-            "<tg-emoji emoji-id=5449592064377398434>🥶</tg-emoji>",
-            "<tg-emoji emoji-id=5451676721243793322>🥶</tg-emoji>",
-        )
-    )
-
-    return BASE.format(5451886105194440191)
+    """Return the lafix mark with a Unicode fallback."""
+    return '<tg-emoji emoji-id="5296736570609546643">✨</tg-emoji>'
 
 
 def uptime() -> int:

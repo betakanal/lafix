@@ -99,7 +99,7 @@ heroku_security:
   _cmd_doc_sgroupadd: "<имя> [пользователь или ответ] - Добавить пользователя в группу безопасности"
   _cmd_doc_sgroupdel: "<имя> [пользователь или ответ] - Удалить пользователя из группы безопасности"
 
-  name: RatkoSecurity
+  name: lafixSecurity
   cancel_btn: 🚫 Отмена
   confirm_btn: 👑 Подтвердить
   li: <tg-emoji emoji-id=4974307891025543730>▫️</tg-emoji> <b><a href="tg://user?id={}">{}</a></b>
@@ -161,7 +161,7 @@ heroku_settings:
   core_protection_removed: "🔓 <b>Защита ядра успешно удалена</b>"
   core_protection_enabled: "🔓 <b>Защита ядра успешно установлена</b>"
 
-  name: RatkoSettings
+  name: lafixSettings
 terminal:
   fw_protect: "Задержка между редактированиями"
   command_protect: "Блокировать явно разрушительные команды терминала перед выполнением"
@@ -230,7 +230,7 @@ heroku_web:
   switch_failed: "🚫 <b>Ошибка переноса:</b> <code>{}</code>"
   _cmd_doc_switchacc: "Перенести юзербота на другой Telegram-аккаунт"
 
-  name: RatkoAccounts
+  name: lafixAccounts
   _cls_doc: Управление аккаунтами через inline
   _cmd_doc_addacc: '[user/id/reply] - Добавить другой аккаунт через inline-вход'
 heroku_backup:
@@ -247,7 +247,7 @@ heroku_backup:
   all_restored_bot: "🔄 Ваша полная резервная копия восстановлена, перезапуск..."
   reply_to_file: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Ответьте этой командой на файл бэкапа</b>"
   restore_failed: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не удалось восстановить бэкап: файл повреждён или имеет неподходящий формат.</b> Для <code>{prefix}restoreall</code> нужен файл .backup, для <code>{prefix}restoremods</code> нужен .zip или .json, для <code>{prefix}restoredb</code> нужен .json."
-  backup_topic_missing: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не найден топик «Backups» в канале ratko-userbot. Бэкап не создан.</b> Перезапустите юзербота (<code>{prefix}restart</code>), чтобы топик создался заново."
+  backup_topic_missing: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Не найден топик «Backups» в канале lafix-userbot. Бэкап не создан.</b> Перезапустите юзербота (<code>{prefix}restart</code>), чтобы топик создался заново."
   db_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>База данных обновлена, перезапуск...</b>"
   modules_backup: "<tg-emoji emoji-id=5431736674147114227>🗂</tg-emoji> <b>Бэкап модулей ({})</b>\n\n<b>Вы можете восстановить его используя:</b>\n<pre><code class=\"language-heroku\">{}restoremods</code></pre>"
   mods_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Модули восстановлены, перезапуск</b>"
@@ -266,7 +266,7 @@ heroku_backup:
   _cmd_doc_backupall: "Создаёт общую резервную копию (модули + база)"
   _cmd_doc_restoreall: "Восстанавливает общую резервную копию (база + модули)"
 
-  name: RatkoBackup
+  name: lafixBackup
 presets:
   _fun_title: "🪩 Развлекательные модули"
   _fun_desc: "Забавные модули — анимации, спам, игры, и др."
@@ -342,8 +342,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Все алиасы удалены</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Алиас</b> <code>{}</code> <b>не существует</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>База очищена</b>"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Сборка  <code>{}</code>\nАвтор  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} lafix</h1><p>v{version} · Автор <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Сборка</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Сборка  <code>{}</code>\nАвтор  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Автор <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Сборка</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "Показывать lafix как Rich-сообщение."
   _cfg_keep_message_state: "Запоминать сообщения с командами, чтобы отличать реакцию от редактирования. Если выключено, любые обновления сообщения с реакциями игнорируются"
   _cls_doc: "Управление базовыми настройками юзербота"
@@ -415,7 +415,7 @@ heroku_config:
   _cmd_doc_config: "Настроить модули"
   _cmd_doc_fconfig: "<модуль> <настройка> <значение> - установить значение конфига для модуля"
 
-  name: RatkoConfig
+  name: lafixConfig
 inline_stuff:
   bot_username_invalid: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Неправильный ник бота. Он должен заканчиваться на</b> <code>bot</code> <b>и быть не короче чем 5 символов</b>"
   token_invalid: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Указанный токен бота недействителен. Он должен содержать 8-10 цифр, </b><code>:</code> <b>и 34-36 символов</b>"
@@ -425,7 +425,7 @@ inline_stuff:
   profile_cmd: "ℹ️ Основная информация об юзерботе\n\n<blockquote>• Префикс: {prefix}\n• Использование RAM: {ram_usage} МБ\n• Использование CPU: {cpu_usage}%\n• Хостинг: {host}</blockquote>"
   restart: "🔄 Ваша lafix перезапускается..."
   prefix_reset: "🔀 Префикс сброшен!"
-  _cmd_doc_ch_ratko_bot: "<юзернейм> - Изменить юзернейм инлайн бота"
+  _cmd_doc_ch_lafix_bot: "<юзернейм> - Изменить юзернейм инлайн бота"
 
   name: InlineStuff
   _cls_doc: Настройка inline-бота
@@ -595,11 +595,11 @@ heroku_info:
   font_installed: "<tg-emoji emoji-id=5436040291507247633>🎉</tg-emoji> <b>Шрифт установлен!</b>\n<tg-emoji emoji-id=5436040291507247633>🎉</tg-emoji> <i>Теперь вы с удовольствием можете пользоваться им.</i>"
   incorrect_format_font: "<tg-emoji emoji-id=5465665476971471368>❌</tg-emoji> <b>Неверный формат шрифта!</b>\n<blockquote>Поддерживаемые форматы -> otf, ttf</blockquote>"
   incorrect_img_format: "<tg-emoji emoji-id=5465665476971471368>❌</tg-emoji> <b>Неверный формат изображения</b>\n<blockquote>Поддерживаемые форматы -> jpg, jpeg, png, bmp, webp</blockquote>"
-  _cmd_doc_ubinfo: "Отправить информацию по типу 'Что такое Ратко?'"
+  _cmd_doc_ubinfo: "Отправить информацию по типу 'Что такое lafix?'"
   _cmd_doc_info: "Отправляет информацию о боте"
   _cmd_doc_setinfo: "<текст> - Изменить текст в .info"
 
-  name: RatkoInfo
+  name: lafixInfo
   _cls_doc: Показать информацию о юзерботе
 loader:
   link: "<tg-emoji emoji-id=5256113064821926998>📁</tg-emoji> <b>Файл</b> {class_name}\n\n<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji> <b>{prefix}lm в ответ на это сообщение для установки</b>\n\n<tg-emoji emoji-id=4916086774649848789>🔗</tg-emoji> <code>{prefix}dlm {url}</code>\n\n{not_exact}"
@@ -643,7 +643,7 @@ loader:
   save_for_all: "💽 Всегда сохранять"
   never_save: "🚫 Никогда не сохранять"
   will_save_fs: "💽 Теперь все модули, загруженные из файла, будут сохраняться на жесткий диск"
-  inline_init_failed: "<tg-emoji emoji-id=5287372146039861774>❌</tg-emoji> <b>Этому модулю нужен RatkoInline, а инициализация менеджера инлайна неудачна</b>\n<i>Попробуй удалить одного из старых ботов в @BotFather и перезагрузить юзербота</i>"
+  inline_init_failed: "<tg-emoji emoji-id=5287372146039861774>❌</tg-emoji> <b>Этому модулю нужен lafixInline, а инициализация менеджера инлайна неудачна</b>\n<i>Попробуй удалить одного из старых ботов в @BotFather и перезагрузить юзербота</i>"
   _cmd_doc_dlmod: "Скачивает и устаналвивает модуль из репозитория"
   _cmd_doc_loadmod: "Скачивает и устанавливает модуль из файла"
   _cmd_doc_unloadmod: "Выгружает (удаляет) модуль"
@@ -812,7 +812,7 @@ $inline:
   command: "🪐 Команда «{}»"
   button403: "Вы не можете нажать на эту кнопку!"
   keep_id: "⚠️ Не удаляйте ID! {}"
-  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Не удалось создать форму</b>\n\nВозможные способы исправления ошибки:\n\n1. Перезагрузите lafix: <code>{prefix}restart</code>\n\n2. Включите inline-режим для бота: перейдите в @BotFather, отправьте /mybots, нажмите Bot Settings -> Inline Mode -> On\n\n3. Создайте нового бота: отправьте команду <code>{prefix}ch_ratko_bot</code> <@имя_бота>"
+  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Не удалось создать форму</b>\n\nВозможные способы исправления ошибки:\n\n1. Перезагрузите lafix: <code>{prefix}restart</code>\n\n2. Включите inline-режим для бота: перейдите в @BotFather, отправьте /mybots, нажмите Bot Settings -> Inline Mode -> On\n\n3. Создайте нового бота: отправьте команду <code>{prefix}ch_lafix_bot</code> <@имя_бота>"
 
 command_conflicts:
   choose: "<tg-emoji emoji-id=5870982283724328568>⚙</tg-emoji> Выбери модуль для <code>{}</code>:"

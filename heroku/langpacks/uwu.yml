@@ -101,7 +101,7 @@ heroku_security:
   _cmd_doc_sgroupdel: "<name> [user ow wepwy] - Wemove usew fwom secuwity gwoup"
 
 heroku_settings:
-  name: "RatkoSettings"
+  name: "lafixSettings"
   watchers: "<tg-emoji emoji-id=5424885441100782420>👀</tg-emoji> <b>Watchews:</b>\n\n<blockquote expandable><b>{}</b></blockquote>"
   no_args: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Nyo awguments specified</b>"
   invoke404: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Intewnaw debug medod</b> <code>{}</code> <b>nyot found, ewgo can't be invoked</b>"
@@ -232,7 +232,7 @@ heroku_web:
   switch_failed: "🚫 <b>Switch account faiwed:</b> <code>{}</code>"
   _cmd_doc_switchacc: "Twansfew usewbot to anothew Tewegwam account"
 
-  name: RatkoAccounts
+  name: lafixAccounts
   _cls_doc: Inwine account management
   _cmd_doc_addacc: '[usew/id/wepwy] - Add anyothew account thwough inwine wogin'
 heroku_backup:
@@ -266,7 +266,7 @@ heroku_backup:
   _cmd_doc_backupall: "Cweates a genyewaw backup copy (moduwes + database)"
   _cmd_doc_restoreall: "Westowes a common backup (base + moduwes)"
 
-  name: RatkoBackup
+  name: lafixBackup
 presets:
   name: "Pwesets"
   _fun_title: "🪩 Entewtainment moduwes"
@@ -346,8 +346,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Aww awiases wemoved</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Awias</b> <code>{}</code> <b>does nyot exist</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Database cweawed</b>"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} lafix</h1><p>v{version} · Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "Show watko as a Wich message."
   confirm_cleardb: "⚠️ <b>Awe you suwe, dat you want to cweaw database?</b>"
   cleardb_confirm: "🗑 Cweaw database"
@@ -376,7 +376,7 @@ settings:
   cmd404: <tg-emoji emoji-id=5469791106591890404>🪄</tg-emoji> <b>Command nyot found</b>
   mod404: <tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Watchew {} nyot found</b>
 heroku_config:
-  name: "RatkoConfig"
+  name: "lafixConfig"
   choose_core: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Choose a categowy</b>"
   configure: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Choose a moduwe to configuwe</b>"
   configure_lib: "📦 <b>Choose a wibwawy to configuwe</b>"
@@ -429,7 +429,7 @@ inline_stuff:
   profile_cmd: "ℹ️ Usewbot Main Infowmation\n\n<blockquote>• Pwefix: {prefix}\n• WAM Usage: {ram_usage} MB\n• CPU Usage: {cpu_usage}%\n• Hosting: {host}</blockquote>"
   restart: "🔄 Youw lafix is being westawted.."
   prefix_reset: "🔀 Pwefix weset!"
-  _cmd_doc_ch_ratko_bot: "<username> - Change youw lafix inwine bot usewnyame"
+  _cmd_doc_ch_lafix_bot: "<username> - Change youw lafix inwine bot usewnyame"
   _cls_doc: "Pwovides suppowt fow inwine stuff"
 
   _cmd_doc_ch_bot_token: <token> - Change inwine bot token
@@ -583,7 +583,7 @@ heroku_info:
   _ihandle_doc_info: "Send usewbot info"
   _cls_doc: "Show usewbot info"
 
-  name: RatkoInfo
+  name: lafixInfo
 loader:
   name: "Woadew"
   link: "<tg-emoji emoji-id=5256113064821926998>📁</tg-emoji> <b>Fiwe of</b> {class_name}\n\n<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji> <b>{prefix}lm in wepwy to dis message to instaww</b>\n\n<tg-emoji emoji-id=4916086774649848789>🔗</tg-emoji> <code>{prefix}dlm {url}</code>\n\n{not_exact}"
@@ -792,7 +792,7 @@ $inline:
   command: "🪐 Command «{}»"
   button403: "You awe nyot awwowed to pwess dis button! >w<"
   keep_id: "⚠️ Do nyot wemove ID! {}"
-  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Faiwed to cweate fowm UwU</b>\n\nPossibwe ways to fix the ewwow:\n\n1. Westawt lafix: <code>{prefix}restart</code>\n\n2. Enabwe inwine mode fow the bot: go to @BotFather, send /mybots, cwick Bot Settings -> Inwine Mode -> On\n\n3. Cweate a new bot: send the command <code>{prefix}ch_ratko_bot</code> <@botname>"
+  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Faiwed to cweate fowm UwU</b>\n\nPossibwe ways to fix the ewwow:\n\n1. Westawt lafix: <code>{prefix}restart</code>\n\n2. Enabwe inwine mode fow the bot: go to @BotFather, send /mybots, cwick Bot Settings -> Inwine Mode -> On\n\n3. Cweate a new bot: send the command <code>{prefix}ch_lafix_bot</code> <@botname>"
 heroku_plugin_security:
   name: HikkaPluginSecurity
   _cls_doc: Manage extewnaw moduwe secuwity ovewwides

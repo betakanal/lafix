@@ -1363,15 +1363,11 @@ class Heroku:
                     log_chat_id,
                     "https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
                     caption=(
-                        "{} <b>{} started!</b>\n\n<tg-emoji emoji-id=5231065262228250587>⚙</tg-emoji> <b>GitHub commit SHA: <a"
+                        "{} <b>{}</b>\n\n<tg-emoji emoji-id=5231065262228250587>⚙</tg-emoji> <b>GitHub commit SHA: <a"
                         f' href="{version.REPO_URL}/commit/{{}}">{{}}</a></b>\n<tg-emoji emoji-id=5873225338984599714>🔎</tg-emoji>'
                         " <b>Update status: {}</b>\n<tg-emoji emoji-id=5870903672937911120>🕶</tg-emoji> <b>Prefix:</b> <code>{}</code>"
                     ).format(
-                        (
-                            utils.get_platform_emoji()
-                            if client.heroku_me.premium is True
-                            else "lafix"
-                        ),
+                        utils.get_platform_emoji(),
                         ".".join(list(map(str, list(__version__)))),
                         build,
                         build[:7],

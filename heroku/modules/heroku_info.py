@@ -38,7 +38,7 @@ CAT_BANNERS = [
     "https://cataas.com/cat?width=900&height=700&fit=cover",
     "https://cataas.com/cat/cute?width=900&height=700&fit=cover",
     "https://cataas.com/cat/funny?width=900&height=700&fit=cover",
-    "https://cataas.com/cat/says/ratko?width=900&height=700&fit=cover&fontSize=28",
+    "https://cataas.com/cat/says/lafix?width=900&height=700&fit=cover&fontSize=28",
 ]
 LEGACY_INFO_MESSAGE = (
     "<blockquote>влд: {me}</blockquote>\n"
@@ -72,7 +72,7 @@ MAX_CAT_IMAGE_SIZE = 10 * 1024 * 1024
 class HerokuInfoMod(loader.Module):
     """Show userbot info"""
 
-    strings = {"name": "RatkoInfo"}
+    strings = {"name": "lafixInfo"}
 
     def __init__(self):
         self.config = loader.ModuleConfig(

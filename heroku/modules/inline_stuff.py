@@ -66,8 +66,8 @@ class InlineStuff(loader.Module):
         except ValueError:
             return True
 
-    @loader.command(alias="ch_heroku_bot")
-    async def ch_ratko_bot(self, message: Message):
+    @loader.command(aliases=["ch_heroku_bot", "ch_ratko_bot"])
+    async def ch_lafix_bot(self, message: Message):
         args = utils.get_args_raw(message).strip("@")
 
         if not args:

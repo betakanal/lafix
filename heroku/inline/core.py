@@ -454,7 +454,7 @@ class InlineManager(
         _folders = await self._client(GetDialogFiltersRequest())
         for folder in _folders.filters:
             folder_title = getattr(folder, "title", "")
-            if getattr(folder_title, "text", folder_title) in {"Heroku", "Ratko"}:
+            if getattr(folder_title, "text", folder_title) in {"Heroku", "Ratko", "lafix"}:
                 if any(
                     [
                         isinstance(peer, InputPeerUser) and peer.user_id == self.bot_id
@@ -502,7 +502,7 @@ class InlineManager(
 
         try:
             bot_peer = self._bot_entity or self.bot_username
-            m = await self._client.send_message(bot_peer, "/start ratko init")
+            m = await self._client.send_message(bot_peer, "/start lafix init")
         except (InputUserDeactivatedError, ValueError):
             self._db.set("heroku.inline", "bot_token", None)
             self._token = False
@@ -518,7 +518,7 @@ class InlineManager(
             await self._client(UnblockRequest(id=bot_peer))
             try:
                 m = await self._client.send_message(
-                    bot_peer, "/start ratko init"
+                    bot_peer, "/start lafix init"
                 )
             except Exception:
                 logger.critical("Can't unblock users bot", exc_info=True)

@@ -571,10 +571,10 @@ class Module:
                 )
             )
 
-            if version.__version__ < ver:
+            if version.HEROKU_API_VERSION < ver:
                 _raise(
                     RuntimeError(
-                        f"Library requires lafix version {'{}.{}.{}'.format(*ver)}+"
+                        f"Library requires Heroku API version {'{}.{}.{}'.format(*ver)}+"
                     )
                 )
 

@@ -64,7 +64,7 @@ class _InlineFormDraft:
 class HerokuConfigMod(loader.Module):
     """Interactive configurator for lafix Userbot"""
 
-    strings = {"name": "RatkoConfig"}
+    strings = {"name": "lafixConfig"}
 
     def __init__(self):
         self.config = loader.ModuleConfig(

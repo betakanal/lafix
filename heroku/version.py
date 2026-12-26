@@ -14,7 +14,9 @@
 
 # Ratko modifications, 2026
 
-__version__ = (6, 6, 6)
+__version__ = (0, 1, 0)
+# Legacy #scope:heroku_min checks use the upstream API version.
+HEROKU_API_VERSION = (6, 6, 6)
 
 PROJECT_NAME = "lafix"
 REPO_URL = "https://github.com/betakanal/lafix"

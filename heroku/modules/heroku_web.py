@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 class HerokuWebMod(loader.Module):
     """Inline account management"""
 
-    strings = {"name": "RatkoAccounts"}
+    strings = {"name": "lafixAccounts"}
 
     @loader.command()
     async def addacc(self, message: Message):

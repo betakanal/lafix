@@ -123,7 +123,7 @@ class CoreMod(loader.Module):
 
         if self.config["rich_mode"]:
             rich_message = self.strings["rich_ratko_message"].format(
-                platform="✦",
+                platform=utils.get_platform_emoji(),
                 version=".".join(map(str, version.__version__)),
                 build=build,
                 htl_version=herokutl.__version__,
@@ -140,7 +140,7 @@ class CoreMod(loader.Module):
         await utils.answer(
             message,
             self.strings["ratko"].format(
-                "✦",
+                utils.get_platform_emoji(),
                 *version.__version__,
                 build,
             ),

@@ -95,7 +95,7 @@ heroku_security:
   _cmd_doc_sgroupadd: "<Name> [Benutzer oder Antwort] - Benutzer zur Sicherheitsgruppe hinzufügen"
   _cmd_doc_sgroupdel: "<Name> [Benutzer oder Antwort] - Benutzer aus der Sicherheitsgruppe entfernen"
 
-  name: RatkoSecurity
+  name: lafixSecurity
   cancel_btn: 🚫 Abbrechen
   confirm_btn: 👑 Bestätigen
   li: <tg-emoji emoji-id=4974307891025543730>▫️</tg-emoji> <b><a href="tg://user?id={}">{}</a></b>
@@ -157,7 +157,7 @@ heroku_settings:
   core_protection_removed: "🔓 <b>Kernschutz erfolgreich entfernt</b>"
   core_protection_enabled: "🔓 <b>Kernschutz erfolgreich installiert</b>"
 
-  name: RatkoSettings
+  name: lafixSettings
 terminal:
   fw_protect: "Verzögerung zwischen Bearbeitungen"
   command_protect: "Eindeutig destruktive Terminalbefehle vor der Ausführung blockieren"
@@ -225,7 +225,7 @@ heroku_web:
   switch_failed: "🚫 <b>Kontoübertragung fehlgeschlagen:</b> <code>{}</code>"
   _cmd_doc_switchacc: "Userbot auf ein anderes Telegram-Konto übertragen"
 
-  name: RatkoAccounts
+  name: lafixAccounts
   _cls_doc: Inline-Kontoverwaltung
   _cmd_doc_addacc: '[user/id/reply] - Weiteres Konto über Inline-Login hinzufügen'
 heroku_backup:
@@ -259,7 +259,7 @@ heroku_backup:
   _cmd_doc_backupall: "Erstellt eine allgemeine Sicherungskopie (Module + Datenbank)"
   _cmd_doc_restoreall: "Stellt ein gemeinsames Backup wieder her (Basis + Module)"
 
-  name: RatkoBackup
+  name: lafixBackup
 presets:
   _fun_title: "🪩 Unterhaltsame Module"
   _fun_desc: "Lustige Module – Animationen, Spam, Spiele und mehr."
@@ -333,8 +333,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Alle Aliase wurden entfernt</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Alias</b> <code>{}</code> <b>existiert nicht</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Datenbank wurde gelöscht</b>"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Build  <code>{}</code>\nAutor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} lafix</h1><p>v{version} · Autor <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Build  <code>{}</code>\nAutor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Autor <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "lafix als Rich-Nachricht anzeigen."
   _cls_doc: "Verwaltung der grundlegenden Einstellungen des Userbots"
   confirm_cleardb: "⚠️ <b>Bist du sicher, dass du die Datenbank zurücksetzen möchtest?</b>"
@@ -405,7 +405,7 @@ heroku_config:
   _cmd_doc_config: "Module konfigurieren"
   _cmd_doc_fconfig: "<Modul> <Einstellung> <Wert> - Setzt den Konfigurationswert für ein Modul"
 
-  name: RatkoConfig
+  name: lafixConfig
 inline_stuff:
   bot_username_invalid: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Ungültiger Bot-Benutzername. Er muss auf</b> <code>bot</code> <b>enden und mindestens 5 Zeichen lang sein</b>"
   token_invalid: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Das angegebene Bot-Token ist ungültig. Es muss 8-10 Zahlen, </b><code>:</code> <b>und 34-36 Symbole enthalten</b>"
@@ -415,7 +415,7 @@ inline_stuff:
   profile_cmd: "ℹ️ Grundlegende Userbot-Informationen\n\n<blockquote>• Präfix: {prefix}\n• RAM-Auslastung: {ram_usage} MB\n• CPU-Auslastung: {cpu_usage} %\n• Hosting: {host}</blockquote>"
   restart: "🔄 Dein lafix wird neu gestartet..."
   prefix_reset: "🔀 Präfix zurückgesetzt!"
-  _cmd_doc_ch_ratko_bot: "<Benutzername> - Ändert den Benutzernamen des Inline-Bots"
+  _cmd_doc_ch_lafix_bot: "<Benutzername> - Ändert den Benutzernamen des Inline-Bots"
 
   name: InlineStuff
   _cls_doc: Inline-Bot-Integration konfigurieren
@@ -567,7 +567,7 @@ heroku_info:
   _cmd_doc_info: "Sendet Informationen über den Bot"
   _cmd_doc_setinfo: "<Text> - Ändere den Text in .info"
 
-  name: RatkoInfo
+  name: lafixInfo
   _cls_doc: Userbot-Informationen anzeigen
 loader:
   link: "<tg-emoji emoji-id=5256113064821926998>📁</tg-emoji> <b>Datei von</b> {class_name}\n\n<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji> <b>{prefix}lm als Antwort auf diese Nachricht installieren</b>\n\n<tg-emoji emoji-id=4916086774649848789>🔗</tg-emoji> <code>{prefix}dlm {url}</code>\n\n{not_exact}"
@@ -608,7 +608,7 @@ loader:
   save_for_all: "💽 Immer speichern"
   never_save: "🚫 Nie speichern"
   will_save_fs: "💽 Jetzt werden alle Module, die aus einer Datei geladen werden, auf der Festplatte gespeichert"
-  inline_init_failed: "<tg-emoji emoji-id=5287372146039861774>❌</tg-emoji> <b>Dieses Modul benötigt RatkoInline, und die Inline-Manager-Initialisierung war fehlgeschlagen</b>\n<i>Versuchen Sie, einen der alten Bots bei @BotFather zu löschen und den Userbot neu zu starten</i>"
+  inline_init_failed: "<tg-emoji emoji-id=5287372146039861774>❌</tg-emoji> <b>Dieses Modul benötigt lafixInline, und die Inline-Manager-Initialisierung war fehlgeschlagen</b>\n<i>Versuchen Sie, einen der alten Bots bei @BotFather zu löschen und den Userbot neu zu starten</i>"
   _cmd_doc_dlmod: "Lädt und installiert ein Modul aus dem Repository"
   _cmd_doc_loadmod: "Lädt und installiert ein Modul aus einer Datei"
   _cmd_doc_unloadmod: "Entlädt (löscht) ein Modul"
@@ -778,7 +778,7 @@ $inline:
   command: "🪐 Befehl „{}“"
   button403: "Sie können diesen Button nicht drücken!"
   keep_id: "⚠️ Löschen Sie die ID nicht! {}"
-  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Formular konnte nicht erstellt werden</b>\n\nMögliche Lösungen für den Fehler:\n\n1. Starten Sie lafix neu: <code>{prefix}restart</code>\n\n2. Aktivieren Sie den Inline-Modus für den Bot: gehen Sie zu @BotFather, senden Sie /mybots, klicken Sie auf Bot Settings -> Inline Mode -> On\n\n3. Erstellen Sie einen neuen Bot: senden Sie den Befehl <code>{prefix}ch_ratko_bot</code> <@botname>"
+  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Formular konnte nicht erstellt werden</b>\n\nMögliche Lösungen für den Fehler:\n\n1. Starten Sie lafix neu: <code>{prefix}restart</code>\n\n2. Aktivieren Sie den Inline-Modus für den Bot: gehen Sie zu @BotFather, senden Sie /mybots, klicken Sie auf Bot Settings -> Inline Mode -> On\n\n3. Erstellen Sie einen neuen Bot: senden Sie den Befehl <code>{prefix}ch_lafix_bot</code> <@botname>"
 heroku_plugin_security:
   name: HikkaPluginSecurity
   _cls_doc: Sicherheitsausnahmen externer Module verwalten

@@ -6,22 +6,22 @@ from heroku.log import RatkoFormatter
 
 
 class BrandingTest(unittest.TestCase):
-    def test_content_channel_uses_ratko_title_and_migrates_legacy_cache(self):
+    def test_content_channel_uses_lafix_title_and_migrates_legacy_cache(self):
         source = Path("heroku/database.py").read_text()
-        self.assertIn('CONTENT_CHANNEL_TITLE = "ratko-userbot"', source)
-        self.assertIn("forums_cache.pop(LEGACY_CONTENT_CHANNEL_TITLE)", source)
+        self.assertIn('CONTENT_CHANNEL_TITLE = "lafix-userbot"', source)
+        self.assertIn("forums_cache.pop(old_title)", source)
 
     def test_private_bot_messages_have_no_repository_links(self):
         for filename in ("inline_stuff.py", "quickstart.py"):
             source = Path("heroku/modules", filename).read_text()
             self.assertNotIn("github.com/unsidogandon/ratko", source)
 
-    def test_default_module_catalog_is_owned_by_ratko(self):
+    def test_default_module_catalog_uses_lafix(self):
         loader_source = Path("heroku/modules/loader.py").read_text()
 
         self.assertIn(
             'DEFAULT_MODULES_REPO = "https://raw.githubusercontent.com/'
-            'unsidogandon/ratko/main"',
+            'betakanal/lafix/main"',
             loader_source,
         )
         self.assertFalse(Path("heroku/modules/presets.py").exists())

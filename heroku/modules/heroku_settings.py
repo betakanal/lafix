@@ -37,7 +37,7 @@ ALL_INVOKES = [
 class HerokuSettingsMod(loader.Module):
     """Advanced settings for lafix Userbot"""
 
-    strings = {"name": "RatkoSettings"}
+    strings = {"name": "lafixSettings"}
 
     def get_watchers(self) -> tuple:
         return [

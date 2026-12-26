@@ -1,5 +1,5 @@
 heroku_security:
-  name: "RatkoSecurity"
+  name: "lafixSecurity"
   owner_exists: "<tg-emoji emoji-id=\"5872988737826197458\">⛔</tg-emoji> <b>Cannot add: <a href=\"tg://user?id={}\">{}</a> is already an owner.</b>"
   owner_prefix: "<tg-emoji emoji-id=5873204392429096339>⌨</tg-emoji> <b>Personal prefix:</b> <code>{}</code>"
   owneradd_usage: "<tg-emoji emoji-id=5870609858520158157>ℹ</tg-emoji> <b>Usage:</b> <code>owneradd [user or reply] [-f] [-n] [-p prefix]...</code>"
@@ -139,7 +139,7 @@ heroku_plugin_security:
   _cmd_doc_external: <module> - Deny full userbot access for module
   _cmd_doc_unexternal: <module> - Grant full userbot access for module
 heroku_settings:
-  name: "RatkoSettings"
+  name: "lafixSettings"
   watchers: "<tg-emoji emoji-id=5424885441100782420>👀</tg-emoji> <b>Watchers:</b>\n\n<blockquote expandable><b>{}</b></blockquote>"
   no_args: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>No arguments specified</b>"
   invoke404: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Internal debug method</b> <code>{}</code> <b>not found, ergo can't be invoked</b>"
@@ -270,7 +270,7 @@ heroku_web:
   switch_failed: "🚫 <b>Account transfer failed:</b> <code>{}</code>"
   _cmd_doc_switchacc: "Transfer userbot to another Telegram account"
 
-  name: RatkoAccounts
+  name: lafixAccounts
   _cls_doc: Inline account management
   _cmd_doc_addacc: '[user/id/reply] - Add another account through inline login'
 heroku_backup:
@@ -287,7 +287,7 @@ heroku_backup:
   all_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Your full backup has been restored, restarting...</b>"
   reply_to_file: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Reply with this command to a backup file</b>"
   restore_failed: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>Failed to restore the backup: the file is corrupted or has an unsuitable format.</b> <code>{prefix}restoreall</code> needs a .backup file, <code>{prefix}restoremods</code> needs a .zip or .json, <code>{prefix}restoredb</code> needs a .json."
-  backup_topic_missing: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>The «Backups» topic was not found in the ratko-userbot channel. Backup was not created.</b> Restart the userbot (<code>{prefix}restart</code>) to recreate it."
+  backup_topic_missing: "<tg-emoji emoji-id=5121063440311386962>❌</tg-emoji> <b>The «Backups» topic was not found in the lafix-userbot channel. Backup was not created.</b> Restart the userbot (<code>{prefix}restart</code>) to recreate it."
   db_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Database updated, restarting...</b>"
   modules_backup: "<tg-emoji emoji-id=5431736674147114227>🗂</tg-emoji> <b>Modules backup ({})</b>\n\n<b>You can restore it using:</b>\n<pre><code class=\"language-heroku\">{}restoremods</code></pre>"
   mods_restored: "<tg-emoji emoji-id=5774134533590880843>🔄</tg-emoji> <b>Modules restored, restarting</b>"
@@ -306,7 +306,7 @@ heroku_backup:
   _cmd_doc_backupall: "Creates a general backup copy (modules + database)"
   _cmd_doc_restoreall: "Restores a common backup (base + modules)"
 
-  name: RatkoBackup
+  name: lafixBackup
 presets:
   name: "Presets"
   _fun_title: "🪩 Entertainment modules"
@@ -388,8 +388,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>All aliases removed</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Alias</b> <code>{}</code> <b>does not exist</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>Database cleared</b>"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} lafix</h1><p>v{version} · Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "Show lafix as a Rich message."
   _cfg_keep_message_state: "Remember messages with commands to tell a reaction from an edit. If disabled, any update of a message with reactions is ignored"
   confirm_cleardb: "⚠️ <b>Are you sure, that you want to clear database?</b>"
@@ -419,7 +419,7 @@ settings:
   cmd404: <tg-emoji emoji-id=5469791106591890404>🪄</tg-emoji> <b>Command not found</b>
   mod404: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>Module</b> <code>{}</code> <b>not found</b>"
 heroku_config:
-  name: "RatkoConfig"
+  name: "lafixConfig"
   choose_core: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Choose a category</b>"
   configure: "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji> <b>Choose a module to configure</b>"
   configure_lib: "📦 <b>Choose a library to configure</b>"
@@ -472,7 +472,7 @@ inline_stuff:
   profile_cmd: "ℹ️ Userbot Main Information\n\n<blockquote>• Prefix: {prefix}\n• RAM Usage: {ram_usage} MB\n• CPU Usage: {cpu_usage}%\n• Hosting: {host}</blockquote>"
   restart: "🔄 Your lafix is being restarted.."
   prefix_reset: "🔀 Prefix reset!"
-  _cmd_doc_ch_ratko_bot: "<username> - Change your lafix inline bot username"
+  _cmd_doc_ch_lafix_bot: "<username> - Change your lafix inline bot username"
   _cls_doc: "Provides support for inline stuff"
 
   _cmd_doc_ch_bot_token: <token> - Change inline bot token
@@ -631,7 +631,7 @@ heroku_info:
   _cls_doc: "Show userbot info"
   show_preview_in_help: "Show # meta banner like preview in help [module] ?"
 
-  name: RatkoInfo
+  name: lafixInfo
 loader:
   name: "Loader"
   link: "<tg-emoji emoji-id=5256113064821926998>📁</tg-emoji> <b>File of</b> {class_name}\n\n<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji> <b>{prefix}lm in reply to this message to install</b>\n\n<tg-emoji emoji-id=4916086774649848789>🔗</tg-emoji> <code>{prefix}dlm {url}</code>\n\n{not_exact}"
@@ -841,7 +841,7 @@ $inline:
   command: "🪐 Command «{}»"
   button403: "You are not allowed to press this button!"
   keep_id: "⚠️ Do not remove ID! {}"
-  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Failed to create form</b>\n\nPossible ways to fix the error:\n\n1. Restart lafix: <code>{prefix}restart</code>\n\n2. Enable inline mode for the bot: go to @BotFather, send /mybots, click Bot Settings -> Inline Mode -> On\n\n3. Create a new bot: send the command <code>{prefix}ch_ratko_bot</code> <@botname>"
+  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>Failed to create form</b>\n\nPossible ways to fix the error:\n\n1. Restart lafix: <code>{prefix}restart</code>\n\n2. Enable inline mode for the bot: go to @BotFather, send /mybots, click Bot Settings -> Inline Mode -> On\n\n3. Create a new bot: send the command <code>{prefix}ch_lafix_bot</code> <@botname>"
 
 command_conflicts:
   choose: "<tg-emoji emoji-id=5870982283724328568>⚙</tg-emoji> Choose a module for <code>{}</code>:"

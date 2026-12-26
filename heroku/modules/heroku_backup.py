@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 class HerokuBackupMod(loader.Module):
     """Handles database and modules backups"""
 
-    strings = {"name": "RatkoBackup"}
+    strings = {"name": "lafixBackup"}
 
     async def _assert_backup_destination(self):
         if not await utils.is_private_asset_channel(
@@ -199,7 +199,7 @@ class HerokuBackupMod(loader.Module):
         except loader.StopLoop:
             raise
         except Exception:
-            logger.exception("RatkoBackup failed")
+            logger.exception("lafixBackup failed")
             await asyncio.sleep(60)
 
     @staticmethod

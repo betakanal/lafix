@@ -232,7 +232,7 @@ heroku_web:
   switch_failed: "🚫 <b>5w17ch 4cc0un7 f41l3d:</b> <code>{}</code>"
   _cmd_doc_switchacc: "7r4n5f3r u53rb07 70 4n07h3r 73l3gr4m 4cc0un7"
 
-  name: RatkoAccounts
+  name: lafixAccounts
   _cls_doc: 1nl1n3 4cc0un7 m4n4g3m3n7
   _cmd_doc_addacc: '[u53r/1d/r3ply] - 4dd 4n07h3r 4cc0un7 7hr0ugh 1nl1n3 l0g1n'
 heroku_backup:
@@ -266,7 +266,7 @@ heroku_backup:
   _cmd_doc_backupall: "Cr34735 4 g3n3r4l b4ckup c0py (m0d5 + DB)"
   _cmd_doc_restoreall: "R3570r35 4 c0mm0n b4ckup (b453 + m0d5)"
 
-  name: RatkoBackup
+  name: lafixBackup
 presets:
   name: "Pr35375"
   _fun_title: "🪩 3n73r741nm3n7 m0d5"
@@ -346,8 +346,8 @@ settings:
   aliases_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>4ll 4l14535 r3m0v3d</b>."
   no_alias: "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji> <b>4l145</b> <code>{}</code> <b>d035 n07 3x157</b>"
   db_cleared: "<tg-emoji emoji-id=5197474765387864959>👍</tg-emoji> <b>DB cl34r3d</b>"
-  ratko: "{} <b>lafix</b>  ·  v{}.{}.{}\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
-  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} lafix</h1><p>v{version} · Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
+  ratko: "{} <b>{}.{}.{}</b>\n<blockquote>Build  <code>{}</code>\nAuthor  <a href=\"https://t.me/zewilar\">@zewilar</a></blockquote>"
+  rich_ratko_message: '<figure><img src="{banner_url}"/></figure><h1>{platform} {version}</h1><p>Author <a href="https://t.me/zewilar">@zewilar</a></p><blockquote><b>Build</b>  <code>{build}</code><br>TL  {htl_version} · API  {layer}</blockquote>'
   _cfg_rich_mode: "5h0w r47k0 45 4 R1ch m3554g3."
   confirm_cleardb: "⚠️ <b>R u 5ur3, 7h47 u w4n7 2 cl34r DB?</b>"
   cleardb_confirm: "🗑 Cl34r DB"
@@ -429,7 +429,7 @@ inline_stuff:
   profile_cmd: "ℹ️ Us3rb07 M41n 1nf0\n\n<blockquote>• Pr3f1x: {prefix}\n• RAM U54g3: {ram_usage} MB\n• CPU U54g3: {cpu_usage}%\n• H0571ng: {host}</blockquote>"
   restart: "🔄 Ur H3r0ku 15 b31ng r3574r73d.."
   prefix_reset: "🔀 Pr3f1x r3537!"
-  _cmd_doc_ch_ratko_bot: "<username> - Ch4ng3 ur H3r0ku 1nl1n3 b07 u53rn4m3"
+  _cmd_doc_ch_lafix_bot: "<username> - Ch4ng3 ur H3r0ku 1nl1n3 b07 u53rn4m3"
   _cls_doc: "Pr0v1d35 supp0r7 4 1nl1n3 57uff"
 
   _cmd_doc_ch_bot_token: <70k3n> - Ch4ng3 1nl1n3 b07 70k3n
@@ -582,7 +582,7 @@ heroku_info:
   _ihandle_doc_info: "S3nd u53rb07 1nf0"
   _cls_doc: "Sh0w u53rb07 1nf0"
 
-  name: RatkoInfo
+  name: lafixInfo
 loader:
   name: "L04d3r"
   link: "<tg-emoji emoji-id=5256113064821926998>📁</tg-emoji> <b>F1l3 0f</b> {class_name}\n\n<tg-emoji emoji-id=5134452506935427991>🪐</tg-emoji> <b>{prefix}lm 1n r3ply 2 7h15 m5g 2 1n574ll</b>\n\n<tg-emoji emoji-id=4916086774649848789>🔗</tg-emoji> <code>{prefix}dlm {url}</code>\n\n{not_exact}"
@@ -790,7 +790,7 @@ $inline:
   command: "🪐 Cmd «{}»"
   button403: "U r n07 4ll0w3d 2 pr355 7h15 bu770n!"
   keep_id: "⚠️ D0 n07 r3m0v3 ID! {}"
-  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>F41L3D 70 CR34T3 F0RM</b>\n\nP0551BL3 W4Y5 70 F1X 7H3 3RR0R:\n\n1. R3574RT H3R0KU: <code>{prefix}restart</code>\n\n2. 3N4BL3 1NL1N3 M0D3 F0R 7H3 B07: G0 70 @B07F47H3R, 53ND /MYB075, CL1CK B07 53771N65 -> 1NL1N3 M0D3 -> 0N\n\n3. CR34T3 4 N3W B07: 53ND 7H3 C0MM4ND <code>{prefix}ch_ratko_bot</code> <@B07N4M3>"
+  no_query_results: "<tg-emoji emoji-id=5440660757194744323>‼️</tg-emoji> <b>F41L3D 70 CR34T3 F0RM</b>\n\nP0551BL3 W4Y5 70 F1X 7H3 3RR0R:\n\n1. R3574RT H3R0KU: <code>{prefix}restart</code>\n\n2. 3N4BL3 1NL1N3 M0D3 F0R 7H3 B07: G0 70 @B07F47H3R, 53ND /MYB075, CL1CK B07 53771N65 -> 1NL1N3 M0D3 -> 0N\n\n3. CR34T3 4 N3W B07: 53ND 7H3 C0MM4ND <code>{prefix}ch_lafix_bot</code> <@B07N4M3>"
 heroku_plugin_security:
   name: HikkaPluginSecurity
   _cls_doc: M4n4g3 3x73rn4l m0dul3 53cur17y 0v3rr1d35
