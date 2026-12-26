@@ -33,6 +33,67 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("A &amp; B", text)
         self.assertIn("42.8 ms", text)
 
+    async def test_custom_ping_media(self):
+        import getpass
+        import platform
+        import random
+        import time
+        from urllib.parse import urlsplit
+
+        tree = ast.parse(Path("heroku/modules/test.py").read_text(encoding="utf8"))
+        ping = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef)
+                    and n.name == "ping")
+        ping.decorator_list = []
+        send = AsyncMock()
+        utils = SimpleNamespace(
+            get_args_raw=lambda m: "", answer=AsyncMock(), formatted_uptime=lambda: "1:00",
+            get_platform_name=lambda: "Linux", escape_html=str,
+            get_placeholders=AsyncMock(side_effect=lambda data, template: data),
+            answer_with_media_fallback=send,
+        )
+        ns = dict(locals(), __package__="heroku.modules", logger=Mock(), Message=object, DEFAULT_PING="{ping}", LEGACY_PING="old",
+                  lib_platform=platform)
+        exec(compile(ast.Module([ping], []), "ping", "exec"), ns)
+        config = dict(rich_mode=True, quote_media=True, ping_emoji="!", hint="",
+                      custom_message="{ping}", invert_media=False)
+        bot = SimpleNamespace(config=config, _allow_ping_banner=lambda: True, _db=SimpleNamespace(get=lambda *args: "ru"))
+        for ext in ("mp4", "GIF?x=1"):
+            url = config["banner_url"] = "https://example.org/banner." + ext
+            await ns["ping"](bot, None)
+            self.assertEqual(send.await_args.kwargs["file"], url)
+            self.assertNotIn("rich_message", send.await_args.kwargs)
+        from heroku.info_card import tl
+
+        client = AsyncMock()
+        message = SimpleNamespace(client=client, peer_id=1)
+        utils.answer.return_value = message
+        client.return_value = SimpleNamespace(document=tl.InputDocument(42, 3, b"ref"),
+                                              photo=tl.InputPhoto(43, 5, b"ref"))
+        for ext, block in (("mp4", tl.PageBlockVideo), ("gif", tl.PageBlockVideo),
+                           ("png", tl.PageBlockPhoto)):
+            config["banner_url"] = "https://example.org/ping." + ext
+            await ns["ping"](bot, message)
+            article = client.edit_rich_message.await_args.kwargs["rich_message"]
+            self.assertIsInstance(article.blocks[0], block)
+            self.assertIsInstance(article.blocks[1], tl.PageBlockTable)
+            self.assertEqual(len(article.blocks[1].rows), 2)
+            self.assertIn(b"1:00", bytes(article))
+            self.assertIn("Пинг".encode(), bytes(article))
+        self.assertEqual(client.edit_rich_message.await_count, 3)
+
+        config["banner_url"] = None
+        message.edit = AsyncMock()
+        utils.run_sync = AsyncMock(return_value=b"card")
+        await ns["ping"](bot, message)
+        message.edit.assert_awaited_once_with("", file=b"card")
+        self.assertEqual(client.edit_rich_message.await_count, 3)
+        bot._allow_ping_banner = lambda: False
+        bot._ping_text = AsyncMock()
+        await ns["ping"](bot, message)
+        bot._ping_text.assert_awaited_once()
+        utils.run_sync.assert_awaited_once()
+        self.assertEqual(client.edit_rich_message.await_count, 3)
+
     async def test_ping_window_and_text(self):
         from collections import deque
         import time

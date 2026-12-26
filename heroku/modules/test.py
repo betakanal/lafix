@@ -19,6 +19,7 @@ import platform as lib_platform
 import random
 import time
 from io import BytesIO
+from urllib.parse import urlsplit
 
 from herokutl.tl.types import Message
 from herokutl.types import InputMediaWebPage
@@ -399,31 +400,41 @@ class TestMod(loader.Module):
         ms = round((time.perf_counter_ns() - start) / 10**6, 3)
         standard = self.config["custom_message"] in (DEFAULT_PING, LEGACY_PING)
         allow_banner = not text_only and self._allow_ping_banner()
-        if not allow_banner or (standard and not self.config["banner_url"]):
-            lang = str(self._db.get("heroku.translations", "lang", "ru"))
-            ru = lang.startswith(("ru", "tiktok", "pz"))
-            uptime = utils.formatted_uptime()
-            if allow_banner:
-                try:
-                    from ..device_cards import ping_card
-
-                    card = await utils.run_sync(ping_card, ms, uptime, ru)
-                    await message.edit("", file=card)
-                    return
-                except Exception:
-                    logger.debug("Ping banner unavailable", exc_info=True)
+        lang = str(self._db.get("heroku.translations", "lang", "ru"))
+        ru = lang.startswith(("ru", "tiktok", "pz"))
+        uptime = utils.formatted_uptime()
+        if not allow_banner:
             return await self._ping_text(message, ms, utils.escape_html(uptime), ru)
-        banner = str(self.config["banner_url"])
+        if standard and not self.config["banner_url"]:
+            try:
+                from ..device_cards import ping_card
 
-        if self.config["banner_url"] and self.config["quote_media"] is True:
-            banner = InputMediaWebPage(str(self.config["banner_url"]), optional=True)
+                card = await utils.run_sync(ping_card, ms, uptime, ru)
+                await message.edit("", file=card)
+                return
+            except Exception:
+                logger.debug("Ping banner unavailable", exc_info=True)
+                return await self._ping_text(message, ms, utils.escape_html(uptime), ru)
+        # RandomLinkList selects a new entry on every str() call.
+        url = str(self.config["banner_url"] or "")
+        animated = urlsplit(url).path.lower().endswith((".mp4", ".gif"))
+        rich = self.config["rich_mode"] and not animated
+        banner = url or None
+        if standard and url and self.config["rich_mode"]:
+            try:
+                from ..info_card import ping_article
 
-        elif not self.config["banner_url"]:
-            banner = None
+                await ping_article(message, url, animated, ms, uptime, ru)
+                return
+            except Exception:
+                logger.debug("Falling back to a captioned ping banner", exc_info=True)
+                rich = False
+        elif url and self.config["quote_media"] and not animated:
+            banner = InputMediaWebPage(url, optional=True)
 
         data = {
             "ping": ms,
-            "uptime": utils.formatted_uptime(),
+            "uptime": uptime,
             "ping_hint": (
                 (self.config["hint"]) if random.choice([0, 0, 1]) == 1 else ""
             ),
@@ -431,8 +442,8 @@ class TestMod(loader.Module):
             "user": getpass.getuser(),
             "platform": utils.get_platform_name(),
             "img": (
-                f'<img src="{utils.escape_html(str(self.config["banner_url"]))}"/>'
-                if self.config["rich_mode"] and self.config["banner_url"]
+                f'<img src="{utils.escape_html(url)}"/>'
+                if rich and url
                 else ""
             ),
         }
@@ -445,7 +456,9 @@ class TestMod(loader.Module):
         except KeyError:
             logger.exception("Missing placeholder in custom_message")
             placeholders_msg = "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji>"
-        if self.config["rich_mode"]:
+        if rich:
+            if url and "{img}" not in template:
+                placeholders_msg = data["img"] + placeholders_msg
             rich_message = placeholders_msg.replace("\r\n", "<br>").replace(
                 "\n", "<br>"
             )

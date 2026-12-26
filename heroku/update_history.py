@@ -14,7 +14,7 @@ def bot_revisions(repo, revisions, *options):
     return repo.git.rev_list("--first-parent", *options, revisions, "--", *_PATHS)
 
 
-_BRIDGE = "Lafix-History-Bridge: 982e510-v1"
+_BRIDGE = "Lafix-History-Bridge: 7653dd7-v2"
 
 
 def history_bridge(repo, current, remote):
