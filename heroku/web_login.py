@@ -717,6 +717,38 @@ footer svg{color:var(--mint);width:16px}
  body{padding:6px}.content{padding-inline:10px}.tab{font-size:13px;gap:4px}
  .cover{padding:18px 14px}.cover p{font-size:13px}.steps li{font-size:10px}
 }
+@media (prefers-reduced-motion:no-preference){
+ .card{animation:arrive .56s cubic-bezier(.2,.8,.2,1) both}
+ .plane{transform-box:fill-box;transform-origin:center;animation:glide 6s ease-in-out infinite}
+ .art use[href="#spark"]{animation:twinkle 3.8s ease-in-out infinite}
+ .art use[href="#spark"]:nth-of-type(2){animation-delay:-2.1s}
+ .art use[href="#spark"]:nth-of-type(3){animation-delay:-1s}
+ .art use[href="#spark"]:nth-of-type(4){animation-delay:-3s}
+ .waves{animation:tide 8s ease-in-out infinite alternate}
+ .orbit{stroke:#fff;stroke-dasharray:6 1317;stroke-linecap:round;animation:orbit 9s linear infinite}
+ .step,#pane-phone,#pane-qr,.err.show{animation:reveal .35s ease-out both}
+ .steps li:before{transition:background-color .4s}
+ .tabs{position:relative;isolation:isolate}
+ .tabs:before{content:"";position:absolute;inset:5px auto 5px 5px;width:calc(50% - 5px);background:#513b74;border-radius:24px;z-index:-1;transition:transform .32s cubic-bezier(.22,.85,.32,1)}
+ .tabs:has([data-tab=qr].active):before{transform:translateX(100%)}
+ .tabs .tab.active{background:transparent}
+ .primary{transition:transform .2s,background-color .2s}
+ .primary:after{transition:transform .22s}
+ .primary:hover:not(:disabled):after{transform:translateX(5px)}
+ .primary:active:not(:disabled){transform:scale(.98)}
+ .check{animation:pop .5s cubic-bezier(.18,1.5,.4,1) both}
+ @keyframes arrive{from{opacity:0;transform:translateY(14px)}}
+ @keyframes reveal{from{opacity:0;transform:translateY(7px)}}
+ @keyframes glide{0%,100%{transform:translate(-4px,-3px) rotate(-2deg)}50%{transform:translate(6px,-16px) rotate(2deg)}}
+ @keyframes twinkle{0%,100%{opacity:.4}45%{opacity:1}}
+ @keyframes tide{from{transform:translate(-9px,9px)}to{transform:translate(12px,-12px)}}
+ @keyframes orbit{to{stroke-dashoffset:-1323}}
+ @keyframes pop{from{opacity:0;transform:scale(.6)}}
+}
+@supports not selector(:has(*)){
+ .tabs:before{display:none}
+ .tabs .tab.active{background:#513b74}
+}
 </style>
 </head>
 <body>
@@ -732,15 +764,16 @@ footer svg{color:var(--mint);width:16px}
         <path id="spark" d="M0-30Q3-3 30 0Q3 3 0 30Q-3 3-30 0Q-3-3 0-30"/>
         <path id="wave" d="M-20 205Q90 305 213 215T425 124" fill="none"/>
       </defs>
-      <g stroke="#d9bcff" opacity=".32" stroke-width="1.1">
+      <g class="waves" stroke="#d9bcff" opacity=".32" stroke-width="1.1">
         <use href="#wave" y="-36"/><use href="#wave" y="-28"/><use href="#wave" y="-20"/><use href="#wave" y="-12"/><use href="#wave" y="-4"/><use href="#wave" y="4"/><use href="#wave" y="12"/><use href="#wave" y="20"/><use href="#wave" y="28"/><use href="#wave" y="36"/>
       </g>
       <g transform="rotate(-24 200 185)">
         <ellipse cx="200" cy="185" rx="199" ry="57" fill="none" stroke="#dac6fd" stroke-width="1.6"/>
+        <ellipse class="orbit" cx="200" cy="185" rx="199" ry="57" fill="none" stroke="none" stroke-width="4" pathLength="1323"/>
         <circle cx="200" cy="185" r="118" fill="url(#orb)"/>
         <path d="M1 185a199 57 0 0 0 398 0" fill="none" stroke="#e5d3ff" stroke-width="2"/>
       </g>
-      <g transform="translate(0 -8)">
+      <g class="plane" transform="translate(0 -8)">
         <path fill="#8c66cc" d="m153 191 20 66 38-38 61-96z"/>
         <path fill="#ba9ae9" d="m173 257 5-48 40 7z"/>
         <path fill="url(#fold)" d="M104 174 281 104Q294 99 290 116L257 250Q254 261 244 254L178 209 260 133Q264 128 256 132L153 191 104 182Q94 179 104 174"/>
