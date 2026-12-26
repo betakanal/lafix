@@ -1,70 +1,31 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
+  <img src="assets/readme/hero-light.svg" alt="lafix" width="100%">
+</picture>
+
 <p align="center">
   <a href="https://t.me/lafixub"><img src="https://img.shields.io/badge/Channel-%40lafixub-5862c4?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Channel"></a>
   <a href="https://t.me/zewilar"><img src="https://img.shields.io/badge/Owner-%40zewilar-545a92?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Owner @zewilar"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-5862c4?style=flat&labelColor=3c4279&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Powered%20by-Telethon-545a92?style=flat&labelColor=3c4279" alt="Telethon">
-  <img src="https://img.shields.io/badge/Release-v0.1.0-5862c4?style=flat&labelColor=3c4279" alt="Release">
 </p>
 
-<p align="center">
-  <a href="docs/guide.md#intro"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-    <img src="assets/readme/hero-light.svg" alt="lafix — modular Telegram userbot" width="840">
-  </picture></a>
-</p>
+<p align="center"><a href="README_RU.md">Русский</a> · <a href="docs/guide.md">Guide</a> · <a href="CHANGELOG.md">Updates</a></p>
 
-<p align="center">
-  <a href="#installation">Installation</a> · <a href="#login">Login</a> · <a href="#updating">Updating</a> · <a href="https://t.me/lafixub">Channel</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README_RU.md">Русский</a>
-</p>
+A modular Telegram userbot built with Python 3.10+ and Telethon.
 
-<a id="commands"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
+  <img src="assets/readme/install-light.svg" alt="Installation" width="100%">
+</picture>
 
-<p align="center">
-  <a href="docs/guide.md#commands"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/commands-dark.svg">
-    <img src="assets/readme/commands-light.svg" alt="Commands" width="840">
-  </picture></a>
-</p>
+Choose your system. Sign in with an [API ID and API hash](https://my.telegram.org/apps).
 
-<a id="security"></a>
-
-<p align="center">
-  <a href="docs/guide.md#security"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/security-dark.svg">
-    <img src="assets/readme/security-light.svg" alt="Security" width="840">
-  </picture></a>
-</p>
-
-<a id="requirements"></a>
-
-<p align="center">
-  <a href="docs/guide.md#requirements"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/requirements-dark.svg">
-    <img src="assets/readme/requirements-light.svg" alt="Requirements" width="840">
-  </picture></a>
-</p>
-
-<a id="installation"></a>
-
-<p align="center">
-  <a href="docs/guide.md#install"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
-    <img src="assets/readme/install-light.svg" alt="Installation" width="840">
-  </picture></a>
-</p>
-
-<a id="arch-linux"></a>
-
-<p align="center">
-  <a href="docs/guide.md#arch"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/arch-dark.svg">
-    <img src="assets/readme/arch-light.svg" alt="Arch Linux" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Arch Linux</strong></summary>
 
 ```bash
-sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+sudo pacman -S --needed git python python-pip \
+  base-devel ffmpeg file imagemagick
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
@@ -72,34 +33,26 @@ python -m pip install -r requirements.txt
 python -m heroku
 ```
 
-<a id="ubuntu--debian"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide.md#ubuntu"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ubuntu-dark.svg">
-    <img src="assets/readme/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Ubuntu / Debian</strong></summary>
 
 ```bash
 sudo apt update
 sudo apt install -y git python3 python3-venv
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 ./install.sh
 ```
 
-<a id="manual-installation"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide.md#manual"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/manual-dark.svg">
-    <img src="assets/readme/manual-light.svg" alt="Manual installation" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Manual installation</strong></summary>
 
 ```bash
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
@@ -107,74 +60,50 @@ python -m pip install -r requirements.txt
 python -m heroku
 ```
 
-<a id="login"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide.md#login"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/login-dark.svg">
-    <img src="assets/readme/login-light.svg" alt="Login" width="840">
-  </picture></a>
-</p>
-
-<a id="docker"></a>
-
-<p align="center">
-  <a href="docs/guide.md#docker"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/docker-dark.svg">
-    <img src="assets/readme/docker-light.svg" alt="Docker" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Docker</strong></summary>
 
 ```bash
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 ./docker.sh
 ```
 
-<a id="updating"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide.md#updating"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/updating-dark.svg">
-    <img src="assets/readme/updating-light.svg" alt="Updating" width="840">
-  </picture></a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/login-dark.svg">
+  <img src="assets/readme/login-light.svg" alt="Login" width="100%">
+</picture>
 
-```bash
-./docker.sh
-```
-
-<a id="verification"></a>
-
-<p align="center">
-  <a href="docs/guide.md#verification"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/verification-dark.svg">
-    <img src="assets/readme/verification-light.svg" alt="Verification" width="840">
-  </picture></a>
-</p>
+For browser login, run this from the lafix directory and open the terminal link on the same device.
 
 ```bash
-python -m compileall -q heroku
-bash -n install.sh docker.sh banner.sh
-git diff --check
+.venv/bin/python -m heroku --web-login
 ```
 
-<a id="license-and-credits"></a>
+Append `--root` when running as root. Saved sessions sign in automatically.
 
-<p align="center">
-  <a href="docs/guide.md#license"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/license-dark.svg">
-    <img src="assets/readme/license-light.svg" alt="License And Credits" width="840">
-  </picture></a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/commands-dark.svg">
+  <img src="assets/readme/commands-light.svg" alt="Commands" width="100%">
+</picture>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/wave-dark.svg">
-    <img src="assets/readme/wave-light.svg" alt="" width="840">
-  </picture>
-</p>
+Replace `8` with your prefix. The default is a period.
 
-<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a> · <a href="https://t.me/lafixub">t.me/lafixub</a></p>
+| Command | Action |
+|---|---|
+| `8lafix` | Userbot details |
+| `8info` | Device stats |
+| `8ping` | Telegram latency |
+| `8help` | Modules and commands |
+| `8update` | Check for updates |
+| `8changelog` | Update history |
+
+For Docker updates, run `./docker.sh`.
+
+[Security](docs/guide.md#security) · [Verification](docs/guide.md#verification) · [License and credits](docs/guide.md#license)
 
 <p align="center"><strong>CopyLeft 2026</strong></p>

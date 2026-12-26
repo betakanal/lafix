@@ -149,24 +149,11 @@ class UpdaterMod(loader.Module):
         else:
             logger.exception("Failed to build changelog")
 
-    def _format_changelog(self, commits: list[typing.Any]) -> str:
-        entries = []
-        for commit in commits[:10]:
-            message = commit.message
-            if isinstance(message, bytes):
-                message = message.decode(errors="replace")
-
-            title = message.splitlines()[0] if message.splitlines() else commit.hexsha
-            entries.append(
-                f"<b>{commit.hexsha[:7]}</b>:" f" <i>{utils.escape_html(title)}</i>"
-            )
-
-        res = "\n".join(entries)
-
-        if len(commits) > 10:
-            res += self.strings["more"].format(len(commits) - 10)
-
-        return res
+    def _format_changelog(self, changes, total):
+        lines = [f"<i>{title}</i>" for _, title in changes]
+        if total > len(lines):
+            lines.append(self.strings["more"].format(total - len(lines)))
+        return "\n".join(lines)
 
     def _get_update_state(
         self, branch: str | None = None, force_fetch: bool = False, preview: bool = False
@@ -201,26 +188,27 @@ class UpdaterMod(loader.Module):
 
             current = repo.head.commit.hexsha
             latest = next(repo.iter_commits(target_ref, max_count=1)).hexsha
-            commits = [*repo.iter_commits(f"{current}..{latest}")]
+            incoming = f"{current}..{latest}"
+            total = int(repo.git.rev_list("--count", incoming))
+            if not total and not preview:
+                return current, latest, False
+
+            # Last upstream commit before the first lafix change.
+            base = "97e67fca1e5a1e1707ecb1e8d327cbefdaf18336"
+            try:
+                number = int(repo.git.rev_list("--count", f"{base}..{latest}"))
+            except git.GitCommandError:
+                number = max(total, int(repo.git.rev_list("--count", latest)) - 1)
+            changes = [
+                (commit.hexsha, f"апдейт #{number - index} говна")
+                for index, commit in enumerate(repo.iter_commits(incoming, max_count=10))
+            ]
             if preview:
-                changes = []
-                for commit in commits[:10]:
-                    subject = commit.message
-                    if isinstance(subject, bytes):
-                        subject = subject.decode(errors="replace")
-                    subject = subject.partition("\n")[0].removesuffix("[skip ci]").strip()
-                    if len(subject) > 160:
-                        subject = subject[:159] + "…"
-                    changes.append((commit.hexsha, subject or commit.hexsha[:8]))
                 return current, latest, dict(
                     current=current, upcoming=latest, branch=branch,
-                    changes=changes, count=len(commits),
+                    changes=changes, count=total,
                 )
-            return (
-                current,
-                latest,
-                self._format_changelog(commits) if commits else False,
-            )
+            return current, latest, self._format_changelog(changes, total)
 
     def get_changelog(self) -> str | typing.Literal[False]:
         if NO_GIT:
@@ -373,15 +361,9 @@ class UpdaterMod(loader.Module):
 
     @loader.command()
     async def changelog(self, message: Message):
-        """Shows the changelog of the last major update"""
-        with open("CHANGELOG.md", encoding="utf-8") as f:
-            changelog = f.read().split("##")[1].strip()
-        if (await self._client.get_me()).premium:
-            changelog.replace(
-                "lafix",
-                "<tg-emoji emoji-id=5192765204898783881>🌘</tg-emoji><tg-emoji emoji-id=5195311729663286630>🌘</tg-emoji><tg-emoji emoji-id=5195045669324201904>🌘</tg-emoji>",
-            )
-
+        """Show the numbered lafix updates."""
+        path = Path(version.__file__).resolve().parent.parent / "CHANGELOG.md"
+        changelog = path.read_text(encoding="utf-8").strip()
         await utils.answer(message, self.strings["changelog"].format(changelog))
 
     @loader.command()

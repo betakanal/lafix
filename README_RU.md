@@ -1,70 +1,31 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/hero-dark.svg">
+  <img src="assets/readme/ru/hero-light.svg" alt="lafix" width="100%">
+</picture>
+
 <p align="center">
   <a href="https://t.me/lafixub"><img src="https://img.shields.io/badge/Channel-%40lafixub-5862c4?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Channel"></a>
   <a href="https://t.me/zewilar"><img src="https://img.shields.io/badge/Owner-%40zewilar-545a92?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Owner @zewilar"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-5862c4?style=flat&labelColor=3c4279&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Powered%20by-Telethon-545a92?style=flat&labelColor=3c4279" alt="Telethon">
-  <img src="https://img.shields.io/badge/Release-v0.1.0-5862c4?style=flat&labelColor=3c4279" alt="Release">
 </p>
 
-<p align="center">
-  <a href="docs/guide-ru.md#intro"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/hero-dark.svg">
-    <img src="assets/readme/ru/hero-light.svg" alt="lafix — модульный юзербот для Telegram" width="840">
-  </picture></a>
-</p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide-ru.md">Руководство</a> · <a href="CHANGELOG.md">Обновления</a></p>
 
-<p align="center">
-  <a href="#установка">Установка</a> · <a href="#вход">Вход</a> · <a href="#обновление">Обновление</a> · <a href="https://t.me/lafixub">Канал</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README.md">English</a>
-</p>
+Модульный юзербот для Telegram. Работает на Python 3.10+ и Telethon.
 
-<a id="команды"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/install-dark.svg">
+  <img src="assets/readme/ru/install-light.svg" alt="Установка" width="100%">
+</picture>
 
-<p align="center">
-  <a href="docs/guide-ru.md#commands"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/commands-dark.svg">
-    <img src="assets/readme/ru/commands-light.svg" alt="Команды" width="840">
-  </picture></a>
-</p>
+Выберите систему. Для входа понадобятся [API ID и API hash](https://my.telegram.org/apps).
 
-<a id="безопасность"></a>
-
-<p align="center">
-  <a href="docs/guide-ru.md#security"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/security-dark.svg">
-    <img src="assets/readme/ru/security-light.svg" alt="Безопасность" width="840">
-  </picture></a>
-</p>
-
-<a id="требования"></a>
-
-<p align="center">
-  <a href="docs/guide-ru.md#requirements"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/requirements-dark.svg">
-    <img src="assets/readme/ru/requirements-light.svg" alt="Требования" width="840">
-  </picture></a>
-</p>
-
-<a id="установка"></a>
-
-<p align="center">
-  <a href="docs/guide-ru.md#install"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/install-dark.svg">
-    <img src="assets/readme/ru/install-light.svg" alt="Установка" width="840">
-  </picture></a>
-</p>
-
-<a id="arch-linux"></a>
-
-<p align="center">
-  <a href="docs/guide-ru.md#arch"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/arch-dark.svg">
-    <img src="assets/readme/ru/arch-light.svg" alt="Arch Linux" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Arch Linux</strong></summary>
 
 ```bash
-sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+sudo pacman -S --needed git python python-pip \
+  base-devel ffmpeg file imagemagick
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
@@ -72,34 +33,26 @@ python -m pip install -r requirements.txt
 python -m heroku
 ```
 
-<a id="ubuntu--debian"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide-ru.md#ubuntu"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/ubuntu-dark.svg">
-    <img src="assets/readme/ru/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Ubuntu / Debian</strong></summary>
 
 ```bash
 sudo apt update
 sudo apt install -y git python3 python3-venv
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 ./install.sh
 ```
 
-<a id="ручная-установка"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide-ru.md#manual"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/manual-dark.svg">
-    <img src="assets/readme/ru/manual-light.svg" alt="Ручная установка" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Ручная установка</strong></summary>
 
 ```bash
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
@@ -107,74 +60,50 @@ python -m pip install -r requirements.txt
 python -m heroku
 ```
 
-<a id="вход"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide-ru.md#login"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/login-dark.svg">
-    <img src="assets/readme/ru/login-light.svg" alt="Вход" width="840">
-  </picture></a>
-</p>
-
-<a id="docker"></a>
-
-<p align="center">
-  <a href="docs/guide-ru.md#docker"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/docker-dark.svg">
-    <img src="assets/readme/ru/docker-light.svg" alt="Docker" width="840">
-  </picture></a>
-</p>
+<details>
+<summary><strong>Docker</strong></summary>
 
 ```bash
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone https://github.com/betakanal/lafix.git
 cd lafix
 ./docker.sh
 ```
 
-<a id="обновление"></a>
+</details>
 
-<p align="center">
-  <a href="docs/guide-ru.md#updating"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/updating-dark.svg">
-    <img src="assets/readme/ru/updating-light.svg" alt="Обновление" width="840">
-  </picture></a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/login-dark.svg">
+  <img src="assets/readme/ru/login-light.svg" alt="Вход" width="100%">
+</picture>
 
-```bash
-./docker.sh
-```
-
-<a id="проверка"></a>
-
-<p align="center">
-  <a href="docs/guide-ru.md#verification"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/verification-dark.svg">
-    <img src="assets/readme/ru/verification-light.svg" alt="Проверка" width="840">
-  </picture></a>
-</p>
+Для входа в браузере запустите из папки lafix и откройте ссылку из терминала на том же устройстве.
 
 ```bash
-python -m compileall -q heroku
-bash -n install.sh docker.sh banner.sh
-git diff --check
+.venv/bin/python -m heroku --web-login
 ```
 
-<a id="лицензия"></a>
+При запуске от root добавьте `--root`. Если сессия сохранена, lafix запустится сразу.
 
-<p align="center">
-  <a href="docs/guide-ru.md#license"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/license-dark.svg">
-    <img src="assets/readme/ru/license-light.svg" alt="Лицензия" width="840">
-  </picture></a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/commands-dark.svg">
+  <img src="assets/readme/ru/commands-light.svg" alt="Команды" width="100%">
+</picture>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/wave-dark.svg">
-    <img src="assets/readme/ru/wave-light.svg" alt="" width="840">
-  </picture>
-</p>
+Замените `8` на свой префикс. По умолчанию это точка.
 
-<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a> · <a href="https://t.me/lafixub">t.me/lafixub</a></p>
+| Команда | Действие |
+|---|---|
+| `8lafix` | О юзерботе |
+| `8info` | Статистика устройства |
+| `8ping` | Задержка Telegram |
+| `8help` | Модули и команды |
+| `8update` | Проверить обновления |
+| `8changelog` | История обновлений |
+
+В Docker для обновления используйте `./docker.sh`.
+
+[Безопасность](docs/guide-ru.md#security) · [Проверка](docs/guide-ru.md#verification) · [Лицензия и авторы](docs/guide-ru.md#license)
 
 <p align="center"><strong>CopyLeft 2026</strong></p>

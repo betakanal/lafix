@@ -32,7 +32,7 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         cls.bases = []
         cls.decorator_list = []
         cls.body = [n for n in cls.body if getattr(n, "name", "") in {
-            "_target_ref", "_get_update_state", "update", "inline_update", "download_common"
+            "_target_ref", "_format_changelog", "_get_update_state", "update", "inline_update", "download_common"
         }]
         for n in cls.body:
             if n.name != "_target_ref":
@@ -45,7 +45,6 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         exec(compile("from __future__ import annotations\n" + ast.unparse(cls), str(src), "exec"), ns)
         self.bot = ns["UpdaterMod"]()
         self.bot.config = {"GIT_BRANCH": "main", "autoupdate": False}
-        self.bot._format_changelog = Mock(return_value="changes")
         self.bot._git_fetch_backoff_until = float("inf")
         self.bot.inline = SimpleNamespace(init_complete=True, form=AsyncMock())
         self.bot.strings = {key: key for key in ("update_confirm", "btn_update", "cancel",
@@ -80,16 +79,21 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
             self.commit(f"feature {i} [skip ci]")
         current, latest, data = self.bot._get_update_state("main", True, True)
         self.assertEqual(data["count"], 11)
+        self.bot.strings["more"] = "+{}"
+        _, _, notification = self.bot._get_update_state("main", True)
+        self.assertIn("апдейт #11 говна", notification)
+        self.assertNotIn("feature", notification)
         self.assertEqual(len(data["changes"]), 10)
-        self.assertEqual(data["changes"][0], (latest, "feature 10"))
+        self.assertEqual(data["changes"][-1][1], "апдейт #2 говна")
+        self.assertEqual(data["changes"][0], (latest, "апдейт #11 говна"))
         preview = bytes(article(data, True))
         self.assertIn(current.encode(), preview)
         self.assertIn(latest.encode(), preview)
-        self.assertIn(b"feature 10", preview)
+        self.assertIn("апдейт #11 говна".encode(), preview)
         self.assertNotIn(b"[skip ci]", preview)
         self.bot._update_article = AsyncMock(side_effect=ValueError())
         await self.bot.update("")
-        self.assertIn("feature 10", self.bot.inline.form.await_args.kwargs["text"])
+        self.assertIn("апдейт #11 говна", self.bot.inline.form.await_args.kwargs["text"])
         self.bot.restart_common.assert_not_awaited()
 
     async def test_current_version_does_not_restart(self):
