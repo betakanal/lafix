@@ -159,6 +159,7 @@ config-*.corrupt
 config.json
 *cache*.json
 *.png
+!assets/logo-circle.png
 *.webp
 *.webm
 *.tgs

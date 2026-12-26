@@ -1,44 +1,71 @@
-<img src="assets/hero-ru.svg" width="100%" alt="lafix · Модульный юзербот для Telegram">
-
 <p align="center">
-  <a href="#установка">Установка</a>　·　<a href="https://t.me/zewilar">@zewilar</a>　·　<a href="README.md">English</a>
+  <a href="https://t.me/zewilar"><img src="https://img.shields.io/badge/Telegram-%40zewilar-545a92?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Telegram"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-5862c4?style=flat&labelColor=3c4279&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Powered%20by-Telethon-545a92?style=flat&labelColor=3c4279" alt="Telethon">
+  <img src="https://img.shields.io/badge/Release-v0.1.0-5862c4?style=flat&labelColor=3c4279" alt="Release">
 </p>
 
-lafix является поддерживаемым Telegram-юзерботом на базе актуальной ветки
-[`coddrago/Heroku:beta`](https://github.com/coddrago/Heroku/tree/beta).
-Пакет Python `heroku` и внутренние пространства имён базы данных сохранены для
-совместимости с существующими модулями, сессиями и резервными копиями.
+<p align="center">
+  <img src="assets/logo-circle.png" alt="lafix logo" width="96">
+</p>
 
-**Команды** · `8lafix` статистика · `8info` система · `8ping` задержка · `8help` модули
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/hero-dark.svg">
+    <img src="assets/readme/ru/hero-light.svg" alt="lafix — модульный юзербот для Telegram" width="840">
+  </picture>
+</p>
 
-Замените `8` на свой префикс. По умолчанию используется точка.
+<p align="center">
+  <a href="#установка">Установка</a> · <a href="#вход">Вход</a> · <a href="#обновление">Обновление</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README.md">English</a>
+</p>
 
-`8lafix -split` отправляет три карточки отдельно. `8lafix -text` показывает версию без статистики. Значения собираются на устройстве, где запущен бот.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/intro-dark.svg">
+    <img src="assets/readme/ru/intro-light.svg" alt="lafix" width="840">
+  </picture>
+</p>
+
+<a id="команды"></a>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/commands-dark.svg">
+    <img src="assets/readme/ru/commands-light.svg" alt="Команды" width="840">
+  </picture>
+</p>
 
 <a id="безопасность"></a>
 
-<img src="assets/sections/security-ru.svg" width="100%" alt="Безопасность">
-
-Сторонние модули выполняют Python-код с теми же системными и Telegram-правами,
-что и lafix. Устанавливайте модули только от доверенных разработчиков. Команды
-`.terminal` и `.eval` намеренно дают полный доступ владельца, поэтому их нельзя
-разрешать другим пользователям.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/security-dark.svg">
+    <img src="assets/readme/ru/security-light.svg" alt="Безопасность" width="840">
+  </picture>
+</p>
 
 <a id="требования"></a>
 
-<img src="assets/sections/requirements-ru.svg" width="100%" alt="Требования">
-
-- Python 3.10 или новее
-- Git и FFmpeg
-- Telegram `API_ID` и `API_HASH` с <https://my.telegram.org/apps>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/requirements-dark.svg">
+    <img src="assets/readme/ru/requirements-light.svg" alt="Требования" width="840">
+  </picture>
+</p>
 
 <a id="установка"></a>
 
-<img src="assets/sections/installation-ru.svg" width="100%" alt="Установка">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/install-dark.svg">
+    <img src="assets/readme/ru/install-light.svg" alt="Установка" width="840">
+  </picture>
+</p>
 
 <a id="arch-linux"></a>
 
-<img src="assets/sections/arch.svg" width="100%" alt="Arch Linux">
+**Arch Linux**
 
 ```bash
 sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
@@ -52,7 +79,7 @@ python -m heroku
 
 <a id="ubuntu--debian"></a>
 
-<img src="assets/sections/ubuntu.svg" width="100%" alt="Ubuntu / Debian">
+**Ubuntu / Debian**
 
 ```bash
 sudo apt update
@@ -62,7 +89,7 @@ cd lafix
 ./install.sh
 ```
 
-Ручная установка на других системах:
+**Ручная установка на других системах:**
 
 ```bash
 git clone --branch main https://github.com/betakanal/lafix.git lafix
@@ -73,18 +100,23 @@ python -m pip install -r requirements.txt
 python -m heroku
 ```
 
-При запуске от `root` добавьте `--root`. Имя пакета `heroku` сохранено ради
-совместимости модулей.
-
 <a id="вход"></a>
 
-**Вход** · `python -m heroku` входит из терминала (код по номеру или QR). Чтобы подключить юзербот через браузер на этом же компьютере, запустите `python -m heroku --web-login`: страница откроется по адресу `http://127.0.0.1:8080/?t=…` (ссылка печатается в терминале) и проведёт через API-данные, номер или QR, облачный пароль и юзернейм инлайн-бота. `--web-host` и `--web-port` меняют адрес; страница слушает localhost и защищена токеном из ссылки.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/login-dark.svg">
+    <img src="assets/readme/ru/login-light.svg" alt="Вход" width="840">
+  </picture>
+</p>
 
 <a id="docker"></a>
 
-<img src="assets/sections/docker.svg" width="100%" alt="Docker">
-
-Требуется Docker Compose v2:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/docker-dark.svg">
+    <img src="assets/readme/ru/docker-light.svg" alt="Docker" width="840">
+  </picture>
+</p>
 
 ```bash
 git clone --branch main https://github.com/betakanal/lafix.git lafix
@@ -92,34 +124,27 @@ cd lafix
 ./docker.sh
 ```
 
-Код приложения находится в неизменяемом образе в `/app`. Сессии, конфигурация и
-загруженные модули хранятся в томе `worker` в `/data`.
-
 <a id="обновление"></a>
 
-<img src="assets/sections/update-ru.svg" width="100%" alt="Обновление">
-
-Для обычной установки используйте команду `.update` в Telegram. Обновление
-применяется только как Git fast-forward: локальные изменения отслеживаемых файлов
-и расходящиеся коммиты не удаляются.
-
-В Docker встроенное обновление намеренно отключено. Для обновления исходников,
-пересборки образа и перезапуска контейнера выполните:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/updating-dark.svg">
+    <img src="assets/readme/ru/updating-light.svg" alt="Обновление" width="840">
+  </picture>
+</p>
 
 ```bash
 ./docker.sh
 ```
 
-Пользователям старой версии lafix рекомендуется создать бэкап через `.backupall`
-и один раз выполнить старую команду `.update -f` после публикации нового `main`.
-При первом запуске lafix перенесёт корневые `ratko-*.session` и
-`heroku-*.session` в каталог `sessions/` и продолжит читать оба формата.
-
 <a id="проверка"></a>
 
-<img src="assets/sections/verify-ru.svg" width="100%" alt="Проверка">
-
-Безопасные команды, которые не подключаются к Telegram:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/verification-dark.svg">
+    <img src="assets/readme/ru/verification-light.svg" alt="Проверка" width="840">
+  </picture>
+</p>
 
 ```bash
 python -m compileall -q heroku
@@ -129,8 +154,20 @@ git diff --check
 
 <a id="лицензия"></a>
 
-<img src="assets/sections/license-ru.svg" width="100%" alt="Лицензия">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/license-dark.svg">
+    <img src="assets/readme/ru/license-light.svg" alt="Лицензия" width="840">
+  </picture>
+</p>
 
-lafix распространяется по лицензии [GNU AGPLv3](LICENSE) и основан на Heroku и
-Hikka. Их copyright-уведомления и внутренние имена совместимости сохранены.
-Спасибо Codrago, Hikari и разработчикам Telethon/herokutl.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/wave-dark.svg">
+    <img src="assets/readme/ru/wave-light.svg" alt="" width="840">
+  </picture>
+</p>
+
+<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a></p>
+
+<p align="center"><strong>CopyLeft 2026</strong></p>
