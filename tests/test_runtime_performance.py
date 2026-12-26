@@ -449,7 +449,7 @@ class TaskFactoryTest(unittest.TestCase):
             task = creator()
             self.assertEqual(len(task._ratko_created_at), 1)
             self.assertIn("test_task_origin", task._ratko_created_at[0])
-            self.assertTrue(str(task.get_name()).startswith("ratko:"))
+            self.assertTrue(str(task.get_name()).startswith("lafix:"))
             task.cancel()
             try:
                 loop.run_until_complete(task)

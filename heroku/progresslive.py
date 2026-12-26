@@ -16,7 +16,7 @@ class StartupLiveDisplay:
         self._thread = None
         self._spinner_index = 0
         self._spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
-        self._hint = "логи сохраняються в ratko.log в корне ратко юзербот"
+        self._hint = "Логи lafix сохраняются в lafix.log"
         self._last_row = None
         self._occupied_rows = set()
 

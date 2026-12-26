@@ -2,12 +2,12 @@
 set -euo pipefail
 
 APP_NAME="lafix"
-APP_DIR="${RATKO_APP_DIR:-ratko}"
+APP_DIR="${LAFIX_APP_DIR:-${RATKO_APP_DIR:-lafix}}"
 MODULE_NAME="heroku"
-REPO_URL="${RATKO_REPO_URL:-${HEROKU_REPO_URL:-https://github.com/betakanal/lafix.git}}"
-REPO_REF="${RATKO_REPO_REF:-main}"
-VENV_DIR="${RATKO_VENV_DIR:-${HEROKU_VENV_DIR:-.venv}}"
-LOG_FILE="ratko-install.log"
+REPO_URL="${LAFIX_REPO_URL:-${RATKO_REPO_URL:-${HEROKU_REPO_URL:-https://github.com/betakanal/lafix.git}}}"
+REPO_REF="${LAFIX_REPO_REF:-${RATKO_REPO_REF:-main}}"
+VENV_DIR="${LAFIX_VENV_DIR:-${RATKO_VENV_DIR:-${HEROKU_VENV_DIR:-.venv}}}"
+LOG_FILE="lafix-install.log"
 
 if [ "${SUDO_USER:-}" != "" ] && command -v sudo >/dev/null 2>&1; then
 	RUN_AS_USER=(sudo -u "$SUDO_USER")
@@ -30,7 +30,12 @@ fail() {
 }
 
 run() {
-	"$@" >>"$LOG_FILE" 2>&1
+    # Keep package manager questions visible on Arch Linux.
+    if [[ "$1" == pacman || ( "$1" == sudo && "${2:-}" == pacman ) ]]; then
+        "$@" 2>&1 | tee -a "$LOG_FILE"
+    else
+        "$@" >>"$LOG_FILE" 2>&1
+    fi
 }
 
 sudo_run() {
@@ -165,8 +170,14 @@ start_app() {
 	"${RUN_AS_USER[@]}" "$VENV_DIR/bin/python" -m "$MODULE_NAME" "$@"
 }
 
-clear || true
-cat assets/download.txt
+if [ -t 1 ]; then clear || true; fi
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    printf '\033[1;95m'
+    cat assets/download.txt
+    printf '\033[0m'
+else
+    cat assets/download.txt
+fi
 printf "\033[3;34;40m Installing %s...\033[0m\n\n" "$APP_NAME"
 
 : >"$LOG_FILE"
@@ -186,6 +197,6 @@ touch .setup_complete
 rm -f "$LOG_FILE"
 
 ok "Installation complete."
-if [ "${RATKO_NO_START:-0}" != "1" ]; then
+if [ "${LAFIX_NO_START:-${RATKO_NO_START:-0}}" != "1" ]; then
 	start_app "$@"
 fi

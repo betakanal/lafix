@@ -299,7 +299,7 @@ class TestMod(loader.Module):
         logs = self.lookup("evaluator").censor(logs)
 
         logs = BytesIO(logs.encode("utf-8"))
-        logs.name = "ratko-logs.txt"
+        logs.name = "lafix-logs.txt"
 
         ghash = utils.get_git_hash()
 

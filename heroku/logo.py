@@ -1,15 +1,12 @@
 import os
 import shutil
 import sys
+from pathlib import Path
 
 
-LAFIX_ART = [
-    "  ██           ████  ██          ",
-    "  ██    ▄▄▄   ██                 ",
-    "  ██   ▀▀▀██ ██████  ██  ██  ██  ",
-    "  ██  ▄█▀▀██  ██     ██   ████   ",
-    "  ██  ▀█▄▄██  ██     ██  ██  ██  ✦",
-]
+LAFIX_ART = (
+    Path(__file__).resolve().parents[1] / "assets" / "banner.txt"
+).read_text(encoding="utf-8").splitlines()
 
 
 def _supports_truecolor() -> bool:

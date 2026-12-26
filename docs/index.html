@@ -72,7 +72,7 @@ function render(mode){
  rows.push(docker?['Проверьте Docker','git --version && docker compose version']:['Установите пакеты',os==='arch'?'sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick':'sudo apt update && sudo apt install git python3 python3-venv python3-dev build-essential ffmpeg libmagic1','Нужен Python 3.10 или новее. На ARM сборка зависимостей может занять несколько минут.']);
  rows.push(['Скачайте lafix',clone,'Если папка lafix уже существует, не удаляйте её. Проверьте режим обновления.']);
  }else{
- rows.push(['Откройте папку проекта','cd ~/lafix && git status --short && git branch --show-current && git remote -v','Для прежней установки замените ~/lafix на путь к своему клону, например ~/ratko-upgrade. Если есть изменения, ветка не main или другой репозиторий, сначала проверьте их.']);
+ rows.push(['Откройте папку проекта','cd ~/lafix && git status --short && git branch --show-current && git remote -v','Для прежней установки замените ~/lafix на путь к своему клону. Если есть изменения, ветка не main или другой репозиторий, сначала проверьте их.']);
  rows.push(docker?['Остановите контейнер','docker compose stop worker','Используйте тот же каталог и том /data. Не удаляйте том.']:['Сделайте локальную копию','(umask 077; cp -a -- . "../lafix-backup-$(date +%Y%m%d-%H%M%S)")','Перед копированием остановите бота. Если данные находятся за пределами каталога проекта, скопируйте их отдельно.']);
  rows.push(['Загрузите изменения',update]);
  }

@@ -1,6 +1,6 @@
 services:
   worker:
-    container_name: ratko
+    container_name: lafix
     build:
       context: .
     volumes:

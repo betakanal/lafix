@@ -703,7 +703,7 @@ def _task_factory(loop, coro, **kwargs):
         code = getattr(coro, "cr_code", None) or getattr(coro, "gi_code", None)
         task_name = task.get_name()
         if code and (not task_name or str(task_name).startswith("Task-")):
-            task._ratko_name = f"ratko:{_code_name(code)}"
+            task._ratko_name = f"lafix:{_code_name(code)}"
             task.set_name(task._ratko_name)
 
         # Single caller frame instead of traceback.extract_stack, which
@@ -1483,7 +1483,7 @@ class Heroku:
         if progress is not None:
             progress.finalize()
             modules.startup_progress = None
-            print("все ратко запустилось")
+            print("lafix запущен")
 
         await client.run_until_disconnected()
 
@@ -1520,7 +1520,7 @@ class Heroku:
                 )
             )
             sys.stdout.write(
-                "Логи lafix сохраняются в ratko.log\n\n"
+                "Логи lafix сохраняются в lafix.log\n\n"
             )
             sys.stdout.flush()
 

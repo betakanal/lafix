@@ -621,7 +621,7 @@ class RatkoFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         if record.name == "heroku" or record.name.startswith("heroku."):
             record = copy.copy(record)
-            record.name = f"ratko{record.name[len('heroku') :]}"
+            record.name = f"lafix{record.name[len('heroku') :]}"
 
         return redact(
             BOT_TOKEN_PATTERN.sub("<redacted bot token>", super().format(record))
@@ -645,7 +645,7 @@ rotating_handler = PrivateRotatingFileHandler(
         or os.environ.get("HEROKU_DATA_ROOT")
         or "."
     )
-    / "ratko.log",
+    / "lafix.log",
     mode="a",
     maxBytes=10 * 1024 * 1024,
     backupCount=1,

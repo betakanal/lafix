@@ -61,7 +61,7 @@ class BrandingTest(unittest.TestCase):
 
         self.assertEqual(
             formatter.format(record),
-            "ratko.inline.token_obtainment: Bot token not found",
+            "lafix.inline.token_obtainment: Bot token not found",
         )
 
     def test_log_formatter_keeps_herokutl_name(self):

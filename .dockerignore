@@ -181,6 +181,7 @@ Pipfile.lock
 
 heroku.log.*
 ratko.log.*
+lafix.log.*
 config-*.json*.tmp
 config-*.corrupt
 .config*.json*.tmp

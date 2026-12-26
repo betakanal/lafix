@@ -178,6 +178,7 @@ Pipfile.lock
 
 heroku.log.*
 ratko.log.*
+lafix.log.*
 config-*.json*.tmp
 .config*.json*.tmp
 unknown_errors.txt

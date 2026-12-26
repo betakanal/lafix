@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${RATKO_REPO_URL:-https://github.com/betakanal/lafix.git}"
-REPO_REF="${RATKO_REPO_REF:-main}"
-APP_DIR="${RATKO_APP_DIR:-ratko}"
+REPO_URL="${LAFIX_REPO_URL:-${RATKO_REPO_URL:-https://github.com/betakanal/lafix.git}}"
+REPO_REF="${LAFIX_REPO_REF:-${RATKO_REPO_REF:-main}}"
+APP_DIR="${LAFIX_APP_DIR:-${RATKO_APP_DIR:-lafix}}"
 
 if ! command -v docker >/dev/null 2>&1; then
     printf 'Docker is required: https://docs.docker.com/engine/install/\n' >&2
