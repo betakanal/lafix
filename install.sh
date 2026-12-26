@@ -4,7 +4,7 @@ set -euo pipefail
 APP_NAME="lafix"
 APP_DIR="${RATKO_APP_DIR:-ratko}"
 MODULE_NAME="heroku"
-REPO_URL="${RATKO_REPO_URL:-${HEROKU_REPO_URL:-https://github.com/betakanal/ratko-upgrade.git}}"
+REPO_URL="${RATKO_REPO_URL:-${HEROKU_REPO_URL:-https://github.com/betakanal/lafix.git}}"
 REPO_REF="${RATKO_REPO_REF:-main}"
 VENV_DIR="${RATKO_VENV_DIR:-${HEROKU_VENV_DIR:-.venv}}"
 LOG_FILE="ratko-install.log"

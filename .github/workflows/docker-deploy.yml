@@ -32,6 +32,6 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/unsidogandon/ratko:latest
+          tags: ghcr.io/betakanal/lafix:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max

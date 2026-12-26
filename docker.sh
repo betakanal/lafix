@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${RATKO_REPO_URL:-https://github.com/betakanal/ratko-upgrade.git}"
+REPO_URL="${RATKO_REPO_URL:-https://github.com/betakanal/lafix.git}"
 REPO_REF="${RATKO_REPO_REF:-main}"
 APP_DIR="${RATKO_APP_DIR:-ratko}"
 

@@ -289,7 +289,7 @@ class UpdaterMod(loader.Module):
             if manual_update:
                 m = await self.inline.bot.send_photo(
                     self.tg_id,
-                    "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+                    "https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
                     caption=self._exteragram_text(
                         self.strings["update_required"].format(
                             current[:6],
@@ -314,7 +314,7 @@ class UpdaterMod(loader.Module):
             else:
                 m = await self.inline.bot.send_photo(
                     self.tg_id,
-                    "https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+                    "https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
                     caption=self._exteragram_text(
                         self.strings["autoupdate_notifier"].format(
                             self._pending[:6],
@@ -787,7 +787,7 @@ class UpdaterMod(loader.Module):
         ):
             await self.inline.bot.send_photo(
                 self.tg_id,
-                photo="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+                photo="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
                 caption=self._exteragram_text(self.strings["autoupdate"]),
                 reply_markup=self.inline.generate_markup(
                     [

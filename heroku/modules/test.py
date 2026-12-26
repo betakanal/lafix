@@ -307,7 +307,7 @@ class TestMod(loader.Module):
             *main.__version__,
             (
                 " <a"
-                f' href="https://github.com/betakanal/ratko-upgrade/commit/{ghash}">@{ghash[:8]}</a>'
+                f' href="https://github.com/betakanal/lafix/commit/{ghash}">@{ghash[:8]}</a>'
                 if ghash
                 else ""
             ),

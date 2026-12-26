@@ -38,8 +38,8 @@ aside{background:var(--chip);border-radius:26px;padding:22px 26px;margin:18px 0}
 footer{font-size:14px;flex-wrap:wrap}
 @media(max-width:650px){body{padding:0 12px 28px}nav{height:68px;padding:0 6px}header{padding:26px 20px;border-radius:28px}header img{width:84px;position:absolute;right:25px;top:42px}header p{font-size:15px}h1{font-size:64px;margin-bottom:28px}.setup{padding:12px}.toolbar{margin:22px 0 12px}article{padding:14px}.step{flex-wrap:wrap;gap:8px}h3{font-size:15px;flex:1}.copy{padding:9px 12px;font-size:12px}.options{width:100%}.options button{flex:1;padding:10px 5px}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px}}
 </style>
-<nav><b class="brand"><img alt="" id="icon">lafix</b><div class="row"><a href="https://github.com/betakanal/ratko-upgrade">GitHub ↗</a><button id="theme" aria-label="Сменить тему">◐</button></div></nav>
-<header><div><small>✦ &nbsp; TELEGRAM USERBOT</small><h1>lafix</h1><p>Команды, модули и резервные копии прямо в Telegram.</p></div><img src="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png" id="mark" alt="Монограмма lf"></header>
+<nav><b class="brand"><img alt="" id="icon">lafix</b><div class="row"><a href="https://github.com/betakanal/lafix">GitHub ↗</a><button id="theme" aria-label="Сменить тему">◐</button></div></nav>
+<header><div><small>✦ &nbsp; TELEGRAM USERBOT</small><h1>lafix</h1><p>Команды, модули и резервные копии прямо в Telegram.</p></div><img src="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png" id="mark" alt="Монограмма lf"></header>
 <main>
 <div class="toolbar"><h2>Установка</h2><div class="options"><button id="fresh" aria-pressed="true">С нуля</button><button id="upgrade" aria-pressed="false">Обновление</button></div></div>
 <section class="setup"><div class="row"><label for="os"><b>Система</b></label><select id="os"><option value="arch">Arch Linux ARM · aarch64</option><option value="apt">Ubuntu / Debian</option><option value="docker">Docker Compose</option></select></div>
@@ -50,7 +50,7 @@ footer{font-size:14px;flex-wrap:wrap}
 <script>
 const $=id=>document.getElementById(id);
 $('icon').src=$('mark').src;
-const repo='https://github.com/betakanal/ratko-upgrade.git';
+const repo='https://github.com/betakanal/lafix.git';
 const clone='git clone --branch main '+repo+' lafix && cd lafix';
 const start='source .venv/bin/activate && python -m heroku';
 const deps='python3 -m venv .venv && source .venv/bin/activate &&\n  python -m pip install --upgrade pip setuptools wheel &&\n  python -m pip install -r requirements.txt';

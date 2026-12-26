@@ -128,7 +128,7 @@ class CoreMod(loader.Module):
                 build=build,
                 htl_version=herokutl.__version__,
                 layer=herokutl.tl.alltlobjects.LAYER,
-                banner_url="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+                banner_url="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
             )
             await utils.answer(
                 message,
@@ -144,7 +144,7 @@ class CoreMod(loader.Module):
                 *version.__version__,
                 build,
             ),
-            file="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+            file="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
             reply_to=getattr(message, "reply_to_msg_id", None),
         )
 
@@ -577,5 +577,5 @@ class CoreMod(loader.Module):
             "<b>Use the maintained lafix installation guide.</b>",
             message,
             reply_markup=self._markup(),
-            photo="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+            photo="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
         )

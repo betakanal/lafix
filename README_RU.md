@@ -28,13 +28,13 @@ lafix является поддерживаемым Telegram-юзерботом 
 
 ## Установка
 
-Скачайте HTML и откройте в браузере · [Arch Linux ARM / Ubuntu / Docker](https://github.com/betakanal/ratko-upgrade/raw/refs/heads/main/docs/index.html)
+Скачайте HTML и откройте в браузере · [Arch Linux ARM / Ubuntu / Docker](https://github.com/betakanal/lafix/raw/refs/heads/main/docs/index.html)
 
 ### Arch Linux ARM
 
 ```bash
 sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+git clone --branch main https://github.com/betakanal/lafix.git lafix
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
@@ -47,7 +47,7 @@ python -m heroku
 ```bash
 sudo apt update
 sudo apt install -y git python3 python3-venv
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+git clone --branch main https://github.com/betakanal/lafix.git lafix
 cd lafix
 ./install.sh
 ```
@@ -55,7 +55,7 @@ cd lafix
 Ручная установка на других системах:
 
 ```bash
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+git clone --branch main https://github.com/betakanal/lafix.git lafix
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
@@ -71,7 +71,7 @@ python -m heroku
 Требуется Docker Compose v2:
 
 ```bash
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+git clone --branch main https://github.com/betakanal/lafix.git lafix
 cd lafix
 ./docker.sh
 ```

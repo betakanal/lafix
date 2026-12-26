@@ -17,8 +17,8 @@
 __version__ = (6, 6, 6)
 
 PROJECT_NAME = "lafix"
-REPO_URL = "https://github.com/betakanal/ratko-upgrade"
-REPO_API_URL = "https://api.github.com/repos/betakanal/ratko-upgrade"
+REPO_URL = "https://github.com/betakanal/lafix"
+REPO_API_URL = "https://api.github.com/repos/betakanal/lafix"
 DEFAULT_BRANCH = "main"
 
 import os

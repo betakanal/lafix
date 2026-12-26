@@ -292,7 +292,7 @@ class Database(dict):
                         False,
                     )
                 ),
-                avatar="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
+                avatar="https://raw.githubusercontent.com/betakanal/lafix/main/assets/logo.png",
                 forum=True,
                 hide_general=True,
                 _folder="Ratko",
