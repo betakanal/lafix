@@ -211,7 +211,8 @@ class HerokuInfoMod(loader.Module):
         self,
         start: float,
         template_key: str = "info_message",
-    ) -> str:
+        message=None,
+    ):
         runtime = await utils.run_sync(self._get_runtime_info)
         try:
             if runtime["up_to_date"] is None:
@@ -319,6 +320,19 @@ class HerokuInfoMod(loader.Module):
                 rendered,
             )
 
+        if template_key == "rich_info_message" and message is not None:
+            try:
+                from ..device_cards import system_card
+                from ..info_card import system_article, upload
+
+                lang = str(self._db.get("heroku.translations", "lang", "ru"))
+                ru = lang.startswith(("ru", "tiktok", "pz"))
+                image = await utils.run_sync(system_card, data, ru)
+                photo = await upload(message.client, message.peer_id, image)
+                return system_article(data, ru, photo)
+            except Exception:
+                logger.debug("System banner unavailable", exc_info=True)
+
         return rendered
 
     def _info_data(self, ping, ru):
@@ -405,6 +419,7 @@ class HerokuInfoMod(loader.Module):
                 rich_message=await self._render_info(
                     start,
                     template_key="rich_info_message",
+                    message=message,
                 ),
                 reply_to=getattr(message, "reply_to_msg_id", None),
             )

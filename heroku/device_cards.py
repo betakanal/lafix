@@ -228,7 +228,7 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         draw.text((x, y), text, fill=color, font=face, anchor=anchor)
 
     def panel(height, color):
-        im = Image.new("RGB", (W, height), BG)
+        im = Image.new("RGBA", (W, height), (0, 0, 0, 0))
         pen = ImageDraw.Draw(im)
         pen.rounded_rectangle((0, 0, W-1, height-1), 50, fill=color)
         return im, pen
@@ -271,9 +271,7 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(237, 76, "lafix", 64, weight=800)
         label(240, 150, "Обновление" if ru else "Update", 43, "#ecdbff", 750)
         label(240, 209, stats["branch"], 29, "#9be6d3", limit=345)
-        image = Image.new("RGB", (1120, 306), BG)
-        image.paste(hero, (20, 20))
-        return [_image("lafix-update", image)]
+        return [_image("lafix-update", hero)]
     if help_mode:
         draw.rounded_rectangle((540, 0, 1079, 265), 50, fill="#39265c")
         for i in range(13):
@@ -289,9 +287,7 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(237, 76, "lafix", 64, weight=800)
         label(240, 150, "Помощь" if ru else "Help", 43, "#ecdbff", 750)
         label(240, 209, _module_count(stats["modules"], ru), 29, "#9be6d3", limit=345)
-        image = Image.new("RGB", (1120, 306), BG)
-        image.paste(hero, (20, 20))
-        return [_image("lafix-help", image)]
+        return [_image("lafix-help", hero)]
     label(236, 86, "lafix", 83, weight=800)
     if info:
         label(240, 166, stats["version"], 39, "#ecdbff", weight=800)
@@ -308,9 +304,9 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
                 draw.line((x-180, 38, x-180, 126), "#514762", width=2)
             label(x, 49, title, 29, MUTED, anchor="mm")
             label(x, 105, value, 44, color, 800, "mm", 332)
-        image = Image.new("RGB", (1120, 490), BG)
-        image.paste(hero, (20, 20))
-        image.paste(strip, (20, 306))
+        image = Image.new("RGBA", (W, hero.height + 20 + strip.height), (0, 0, 0, 0))
+        image.paste(hero, (0, 0), hero)
+        image.paste(strip, (0, hero.height + 20), strip)
         return [_image("lafix-info", image)]
     label(240, 167, stats["os"], 37, "#ecdbff", limit=370)
     label(241, 213, stats["arch"], 27, MUTED, limit=360)
@@ -346,13 +342,67 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
     if split:
         return [_image(name, im) for name, im in zip(("device", "resources", "runtime"), panels)]
     gap = 20
-    canvas = Image.new("RGB", (W+2*gap, sum(im.height for im in panels)+4*gap), BG)
+    canvas = Image.new("RGBA", (W+2*gap, sum(im.height for im in panels)+4*gap), (0, 0, 0, 0))
     y = gap
     for im in panels:
-        canvas.paste(im, (gap, y))
+        canvas.paste(im, (gap, y), im)
         y += im.height+gap
     return [_image("lafix", canvas)]
 
 
 def device_cards(data_root, uptime, modules, ru, split):
     return render(snapshot(data_root, uptime, modules), ru, split)
+
+
+def system_card(data, ru=True):
+    """Transparent rounded banner carrying all 8info system details."""
+    @lru_cache(maxsize=32)
+    def font(size, weight):
+        face = ImageFont.truetype(str(ASSETS / "manrope/Manrope.ttf"), size)
+        if hasattr(face, "set_variation_by_axes"):
+            _read(lambda: face.set_variation_by_axes([weight]))
+        return face
+
+    im = Image.new("RGBA", (W, 266), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    draw.rounded_rectangle((0, 0, W-1, 265), 50, fill="#39265c")
+    for i in range(11):
+        points = [(x, 226 + i*5 - 0.0005*(x-560)**2 + 12*math.sin(x/60+i*.1))
+                  for x in range(545, 1080, 3)]
+        draw.line(points, "#705099", width=2)
+
+    def label(x, y, text, size, color=INK, weight=650, limit=0):
+        text = str(text)
+        face = font(size, weight)
+        if limit and draw.textlength(text, font=face) > limit:
+            while text and draw.textlength(text + "…", font=face) > limit:
+                text = text[:-1]
+            text += "…"
+        draw.text((x, y), text, fill=color, font=face, anchor="lm")
+
+    with Image.open(ASSETS / "logo.png") as avatar:
+        avatar.thumbnail((152, 152), Image.Resampling.LANCZOS)
+        mask = Image.new("L", avatar.size)
+        ImageDraw.Draw(mask).ellipse((0, 0, avatar.width-1, avatar.height-1), fill=255)
+        im.paste(avatar, (47, 57), mask)
+    label(237, 76, "lafix", 64, weight=800)
+    label(240, 150, "Система" if ru else "System", 43, "#ecdbff", 750)
+    label(241, 209, "@zewilar", 27, MUTED)
+
+    cards = [
+        ("ОС · PYTHON", f"{data.get('os', '—')}", f"Python {data.get('python_ver', '—')}"),
+        ("CPU · RAM", f"CPU {data.get('cpu_usage', '—')}%", f"RAM {data.get('ram_usage', '—')}"),
+        ("ВЕТКА · СБОРКА" if ru else "BRANCH · BUILD",
+         f"{data.get('platform', '—')} · {data.get('branch', '—')}",
+         str(data.get("build", "—"))),
+        ("ОБНОВЛЕНИЕ" if ru else "UPDATE", str(data.get("upd", "—")), ""),
+    ]
+    for index, (title, first, second) in enumerate(cards):
+        col, row = index % 2, index // 2
+        x, y = 550 + col*265, 28 + row*118
+        draw.rounded_rectangle((x, y, x+250, y+106), 24, fill="#2b2145")
+        label(x+20, y+24, title, 17, MUTED, 700)
+        label(x+20, y+52, first, 21, INK, 750, limit=212)
+        if second:
+            label(x+20, y+79, second, 19, "#9be6d3", 650, limit=212)
+    return _image("lafix-system", im)

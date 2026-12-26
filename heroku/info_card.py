@@ -51,6 +51,27 @@ def article(data, ru, photo):
     return tl.InputRichMessage(blocks, photos=[photo] if photo else None)
 
 
+def system_article(data, ru, photo):
+    """Rich 8info article where the system banner replaces the System details."""
+    blocks = [
+        tl.PageBlockPhoto(photo.id, tl.PageCaption(tl.TextEmpty(), tl.TextEmpty())),
+        tl.PageBlockHeading1(tl.TextConcat([
+            tl.TextCustomEmoji(5296736570609546643, "✨"),
+            tl.TextPlain(" lafix"),
+        ])),
+        tl.PageBlockParagraph(tl.TextPlain(
+            f"{data['me']} · {data['version']} · {data['prefix']}"
+        )),
+        tl.PageBlockBlockquote(tl.TextConcat([
+            tl.TextBold(tl.TextPlain("Ping")),
+            tl.TextPlain(f"  {data['ping']} ms\n"),
+            tl.TextBold(tl.TextPlain("Время работы" if ru else "Uptime")),
+            tl.TextPlain(f"  {data['uptime']}"),
+        ]), tl.TextEmpty()),
+    ]
+    return tl.InputRichMessage(blocks, photos=[photo])
+
+
 def caption(data, ru, include_metrics=False):
     parts = []
     for emoji, alt, title, rows in sections(data, ru, include_metrics):
