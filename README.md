@@ -1,6 +1,5 @@
 <p align="center">
-  <a href="https://t.me/lafixub"><img src="https://img.shields.io/badge/Channel-%40lafixub-5862c4?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Channel"></a>
-  <a href="https://t.me/zewilar"><img src="https://img.shields.io/badge/Owner-%40zewilar-545a92?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Owner @zewilar"></a>
+  <a href="https://t.me/zewilar"><img src="https://img.shields.io/badge/Telegram-%40zewilar-545a92?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Telegram"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-5862c4?style=flat&labelColor=3c4279&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Powered%20by-Telethon-545a92?style=flat&labelColor=3c4279" alt="Telethon">
   <img src="https://img.shields.io/badge/Release-v0.1.0-5862c4?style=flat&labelColor=3c4279" alt="Release">
@@ -18,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="#installation">Installation</a> · <a href="#login">Login</a> · <a href="#updating">Updating</a> · <a href="https://t.me/lafixub">Channel</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README_RU.md">Русский</a>
+  <a href="#installation">Installation</a> · <a href="#login">Login</a> · <a href="#updating">Updating</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README_RU.md">Русский</a>
 </p>
 
 <p align="center">
@@ -66,12 +65,7 @@
 
 <a id="arch-linux"></a>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/arch-dark.svg">
-    <img src="assets/readme/arch-light.svg" alt="Arch Linux" width="840">
-  </picture>
-</p>
+**Arch Linux**
 
 ```bash
 sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
@@ -85,12 +79,7 @@ python -m heroku
 
 <a id="ubuntu--debian"></a>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ubuntu-dark.svg">
-    <img src="assets/readme/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
-  </picture>
-</p>
+**Ubuntu / Debian**
 
 ```bash
 sudo apt update
@@ -100,14 +89,7 @@ cd lafix
 ./install.sh
 ```
 
-<a id="manual-installation"></a>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/manual-dark.svg">
-    <img src="assets/readme/manual-light.svg" alt="Manual installation" width="840">
-  </picture>
-</p>
+**Manual installation on other systems:**
 
 ```bash
 git clone --branch main https://github.com/betakanal/lafix.git lafix
@@ -186,6 +168,6 @@ git diff --check
   </picture>
 </p>
 
-<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a> · <a href="https://t.me/lafixub">t.me/lafixub</a></p>
+<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a></p>
 
 <p align="center"><strong>CopyLeft 2026</strong></p>
