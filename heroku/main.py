@@ -55,6 +55,7 @@ from herokutl.tl.functions.auth import CheckPasswordRequest
 from herokutl.tl.functions.contacts import UnblockRequest
 
 from . import database, loader, utils, version
+from .update_history import update_target
 from ._internal import (
     install_task_tracking,
     print_banner,
@@ -1386,9 +1387,7 @@ class Heroku:
 
                 with git.Repo() as repo:
                     build = repo.head.commit.hexsha
-                    diff = repo.git.log(
-                        [f"HEAD..origin/{version.DEFAULT_BRANCH}", "--oneline"]
-                    )
+                    diff = update_target(repo, build, f"origin/{version.DEFAULT_BRANCH}") != build
                 upd = "Update required" if diff else "Up-to-date"
             pref = client.heroku_db.get("heroku.main", "command_prefix", None)
 

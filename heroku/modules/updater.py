@@ -42,6 +42,7 @@ from herokutl.tl.types import (
 )
 
 from .. import loader, main, utils, version
+from ..update_history import bot_revisions, update_target
 from .._internal import restart, run_exit_flushers
 from ..inline.types import BotInlineCall, InlineCall
 
@@ -187,21 +188,22 @@ class UpdaterMod(loader.Module):
                 )
 
             current = repo.head.commit.hexsha
-            latest = next(repo.iter_commits(target_ref, max_count=1)).hexsha
-            incoming = f"{current}..{latest}"
-            total = int(repo.git.rev_list("--count", incoming))
+            incoming = f"{current}..{target_ref}"
+            commits = bot_revisions(repo, incoming).splitlines()
+            total = len(commits)
+            latest = commits[0] if commits else current
             if not total and not preview:
-                return current, latest, False
+                return current, current, False
 
             # Last upstream commit before the first lafix change.
             base = "97e67fca1e5a1e1707ecb1e8d327cbefdaf18336"
             try:
-                number = int(repo.git.rev_list("--count", f"{base}..{latest}"))
+                number = int(bot_revisions(repo, f"{base}..{latest}", "--count"))
             except git.GitCommandError:
-                number = max(total, int(repo.git.rev_list("--count", latest)) - 1)
+                number = max(total, int(bot_revisions(repo, latest, "--count")) - 1)
             changes = [
-                (commit.hexsha, f"апдейт #{number - index} говна")
-                for index, commit in enumerate(repo.iter_commits(incoming, max_count=10))
+                (commit, f"апдейт #{number - index} говна")
+                for index, commit in enumerate(commits[:10])
             ]
             if preview:
                 return current, latest, dict(
@@ -224,7 +226,7 @@ class UpdaterMod(loader.Module):
             return ""
         try:
             with git.Repo(Path(version.__file__).resolve().parent.parent) as repo:
-                return next(repo.iter_commits(self._target_ref, max_count=1)).hexsha
+                return update_target(repo, repo.head.commit.hexsha, self._target_ref)
         except Exception:
             return ""
 
@@ -547,7 +549,7 @@ class UpdaterMod(loader.Module):
                 )
 
                 current = repo.head.commit.hexsha
-                target = repo.commit(self._target_ref).hexsha
+                target = update_target(repo, current, self._target_ref)
                 if current == target:
                     return False
 

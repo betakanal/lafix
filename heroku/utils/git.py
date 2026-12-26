@@ -12,6 +12,7 @@ import git
 import herokutl
 
 from .. import version
+from ..update_history import update_target
 
 parser = herokutl.utils.sanitize_parse_mode("html")
 logger = logging.getLogger(__name__)
@@ -133,7 +134,5 @@ def is_up_to_date():
     if _is_no_git():
         return True
     with git.Repo(search_parent_directories=True) as repo:
-        diff = any(
-            repo.iter_commits(f"HEAD..origin/{version.DEFAULT_BRANCH}", max_count=1)
-        )
-        return not diff
+        current = repo.head.commit.hexsha
+        return update_target(repo, current, f"origin/{version.DEFAULT_BRANCH}") == current

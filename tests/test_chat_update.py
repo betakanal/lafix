@@ -14,6 +14,8 @@ from unittest.mock import AsyncMock, Mock
 import git
 from git import GitCommandError, Repo
 
+from heroku.update_history import bot_revisions, update_target
+
 
 class UpdateTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
@@ -71,6 +73,33 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         await button["callback"]("confirmed")
         self.assertEqual(path.read_text(), "second")
         self.bot.restart_common.assert_awaited_once()
+
+    async def test_docs_do_not_trigger_updates(self):
+        for name in ("README.md", "README_RU.md", "assets/readme/ru/banner.svg",
+                     "docs/index.html", "CHANGELOG.md"):
+            path = self.remote / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("docs")
+            self.run_git("add", name)
+            self.run_git("commit", "-m", "docs")
+        current, latest, data = self.bot._get_update_state("main", True, True)
+        self.assertEqual(current, latest)
+        self.assertEqual(data["count"], 0)
+        self.assertFalse(self.bot._get_update_state("main")[2])
+        self.assertFalse(await self.bot.download_common())
+
+        (self.remote / "README.md").write_text("mixed")
+        self.run_git("add", "README.md")
+        self.commit("second")
+        _, build, data = self.bot._get_update_state("main", True, True)
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["changes"], [(build, "апдейт #1 говна")])
+        (self.remote / "README.md").write_text("more docs")
+        self.run_git("commit", "-am", "docs")
+        self.assertEqual(self.bot._get_update_state("main", True)[1], build)
+        self.assertTrue(await self.bot.download_common())
+        self.assertEqual((self.local / "version.txt").read_text(), "second")
+        self.assertFalse(await self.bot.download_common())
 
     async def test_update_preview(self):
         from heroku.update_card import article
