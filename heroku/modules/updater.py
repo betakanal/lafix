@@ -169,15 +169,15 @@ class UpdaterMod(loader.Module):
         return res
 
     def _get_update_state(
-        self, branch: str | None = None
+        self, branch: str | None = None, force_fetch: bool = False
     ) -> tuple[str, str, str | typing.Literal[False]]:
         branch = branch if branch is not None else self.config["GIT_BRANCH"]
         target_ref = f"origin/{branch}"
-        with git.Repo() as repo:
+        with git.Repo(Path(version.__file__).resolve().parent.parent) as repo:
             origin = repo.remote("origin")
             now = time.monotonic()
-            if now >= self._git_fetch_backoff_until:
-                if now - self._last_git_fetch >= self._GIT_FETCH_INTERVAL:
+            if force_fetch or now >= self._git_fetch_backoff_until:
+                if force_fetch or now - self._last_git_fetch >= self._GIT_FETCH_INTERVAL:
                     logger.debug("Fetching changelog from %s", origin.url)
                     subprocess.run(
                         [
@@ -190,7 +190,7 @@ class UpdaterMod(loader.Module):
                         cwd=repo.working_dir,
                         timeout=60,
                         capture_output=True,
-                        check=False,
+                        check=True,
                     )
                     self._last_git_fetch = now
             else:
@@ -222,7 +222,7 @@ class UpdaterMod(loader.Module):
         if NO_GIT:
             return ""
         try:
-            with git.Repo() as repo:
+            with git.Repo(Path(version.__file__).resolve().parent.parent) as repo:
                 return next(repo.iter_commits(self._target_ref, max_count=1)).hexsha
         except Exception:
             return ""
@@ -577,7 +577,7 @@ class UpdaterMod(loader.Module):
                         raise RuntimeError("Requirements installation failed")
 
                 subprocess.run(
-                    ["git", "merge", "--ff-only", self._target_ref],
+                    ["git", "merge", "--ff-only", target],
                     cwd=repo_root,
                     timeout=30,
                     capture_output=True,
@@ -592,7 +592,7 @@ class UpdaterMod(loader.Module):
                         requirements_hash,
                     )
 
-                return False
+                return True
 
         return await asyncio.wait_for(
             asyncio.to_thread(_sync),
@@ -612,7 +612,7 @@ class UpdaterMod(loader.Module):
                 )
             else:
                 descriptor, temporary = tempfile.mkstemp(
-                    prefix="ratko-requirements-",
+                    prefix="lafix-requirements-",
                     suffix=".txt",
                 )
                 with os.fdopen(descriptor, "w", encoding="utf-8") as file:
@@ -648,40 +648,42 @@ class UpdaterMod(loader.Module):
                 "<b>Git disabled via --no-git.</b>",
             )
             return
-        try:
-            args = utils.get_args_raw(message)
-            current = utils.get_git_hash() or ""
-            with git.Repo() as repo:
-                upcoming = next(repo.iter_commits(self._target_ref, max_count=1)).hexsha
-            if (
-                "-f" in args
-                or not self.inline.init_complete
-                or not await self.inline.form(
-                    message=message,
-                    text=(
-                        self.strings["update_confirm"].format(
-                            current, current[:8], upcoming, upcoming[:8]
-                        )
-                        if upcoming != current
-                        else self.strings["no_update"]
-                    ),
-                    reply_markup=[
-                        {
-                            "text": self.strings["btn_update"],
-                            "callback": self.inline_update,
-                            "style": "primary",
-                        },
-                        {
-                            "text": self.strings["cancel"],
-                            "action": "close",
-                            "style": "danger",
-                        },
-                    ],
-                )
-            ):
-                raise
-        except Exception:
+        if "-f" in utils.get_args_raw(message).split():
             await self.inline_update(message)
+            return
+
+        try:
+            current, upcoming, _ = await utils.run_sync(
+                self._get_update_state, self.config["GIT_BRANCH"], True
+            )
+        except Exception:
+            logger.exception("Failed to check for lafix updates")
+            await utils.answer(message, self.strings["check_failed"])
+            return
+        if current == upcoming:
+            await utils.answer(message, self.strings["already_current"])
+            return
+        if not self.inline.init_complete:
+            await self.inline_update(message)
+            return
+        await self.inline.form(
+            message=message,
+            text=self.strings["update_confirm"].format(
+                current, current[:8], upcoming, upcoming[:8]
+            ),
+            reply_markup=[
+                {
+                    "text": self.strings["btn_update"],
+                    "callback": self.inline_update,
+                    "style": "primary",
+                },
+                {
+                    "text": self.strings["cancel"],
+                    "action": "close",
+                    "style": "danger",
+                },
+            ],
+        )
 
     @loader.command()
     async def autoupdate(self, message: Message):
@@ -703,7 +705,9 @@ class UpdaterMod(loader.Module):
             with contextlib.suppress(Exception):
                 msg_obj = await utils.answer(msg_obj, self.strings["downloading"])
 
-            await self.download_common()
+            if not await self.download_common():
+                await utils.answer(msg_obj, self.strings["already_current"])
+                return
 
             with contextlib.suppress(Exception):
                 msg_obj = await utils.answer(msg_obj, self.strings["installing"])
@@ -717,7 +721,7 @@ class UpdaterMod(loader.Module):
             with contextlib.suppress(Exception):
                 await utils.answer(
                     msg_obj,
-                    "<b>Update failed without changing local files:</b> "
+                    "<b>lafix update failed</b> "
                     f"<code>{utils.escape_html(str(e))}</code>",
                 )
 
@@ -730,12 +734,16 @@ class UpdaterMod(loader.Module):
 
     async def client_ready(self):
         configured_url = self.config["GIT_ORIGIN_URL"].rstrip("/").removesuffix(".git")
-        if configured_url == "https://github.com/coddrago/Heroku":
+        if configured_url.lower() in {
+            "https://github.com/coddrago/heroku",
+            "https://github.com/unsidogandon/ratko",
+            "https://github.com/betakanal/ratko-upgrade",
+        }:
             self.config["GIT_ORIGIN_URL"] = version.REPO_URL
 
         if not NO_GIT:
             try:
-                with git.Repo() as repo:
+                with git.Repo(Path(version.__file__).resolve().parent.parent) as repo:
                     origin = repo.remote("origin")
                     target_url = self.config["GIT_ORIGIN_URL"]
                     if origin.url.rstrip("/").removesuffix(".git") != target_url.rstrip(

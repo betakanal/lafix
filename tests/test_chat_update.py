@@ -1,0 +1,87 @@
+"""Exercise the Telegram update flow against a temporary offline Git remote."""
+import ast
+import asyncio
+import contextlib
+import logging
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import git
+from git import GitCommandError, Repo
+
+
+class UpdateTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.remote = root / "remote"
+        self.local = root / "local"
+        self.remote.mkdir()
+        self.run_git("init", "-b", "main")
+        self.commit("first")
+        self.run_git("clone", "--quiet", str(self.remote), str(self.local))
+        src = Path(__file__).resolve().parents[1] / "heroku/modules/updater.py"
+        tree = ast.parse(src.read_text(encoding="utf8"))
+        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "UpdaterMod")
+        cls.bases = []
+        cls.decorator_list = []
+        cls.body = [n for n in cls.body if getattr(n, "name", "") in {
+            "_target_ref", "_get_update_state", "update", "inline_update", "download_common"
+        }]
+        for n in cls.body:
+            if n.name != "_target_ref":
+                n.decorator_list = []
+        self.answer = AsyncMock(side_effect=lambda message, text: message)
+        ns = dict(globals(), NO_GIT=False, logger=logging.getLogger(__name__),
+                  version=SimpleNamespace(__file__=str(self.local / "heroku/version.py")),
+                  utils=SimpleNamespace(answer=self.answer, get_args_raw=lambda m: m,
+                                        run_sync=asyncio.to_thread, escape_html=str))
+        exec(compile("from __future__ import annotations\n" + ast.unparse(cls), str(src), "exec"), ns)
+        self.bot = ns["UpdaterMod"]()
+        self.bot.config = {"GIT_BRANCH": "main", "autoupdate": False}
+        self.bot._format_changelog = Mock(return_value="changes")
+        self.bot._git_fetch_backoff_until = float("inf")
+        self.bot.inline = SimpleNamespace(init_complete=True, form=AsyncMock())
+        self.bot.strings = {key: key for key in ("update_confirm", "btn_update", "cancel",
+                            "already_current", "check_failed", "installing", "downloading")}
+        self.bot.restart_common = AsyncMock()
+
+    def run_git(self, *args):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                        *args], cwd=self.remote, check=True, capture_output=True)
+
+    def commit(self, value):
+        (self.remote / "version.txt").write_text(value)
+        self.run_git("add", "version.txt")
+        self.run_git("commit", "-m", value)
+
+    async def test_update_checks_remote_then_waits_for_confirmation(self):
+        self.commit("second")
+        await self.bot.update("")
+        button = self.bot.inline.form.await_args.kwargs["reply_markup"][0]
+        path = self.local / "version.txt"
+        self.assertEqual(path.read_text(), "first")
+        await button["callback"]("confirmed")
+        self.assertEqual(path.read_text(), "second")
+        self.bot.restart_common.assert_awaited_once()
+
+    async def test_current_version_does_not_restart(self):
+        for args in ("", "-f"):
+            await self.bot.update(args)
+            self.answer.assert_awaited_with(args, "already_current")
+        self.bot.inline.form.assert_not_awaited()
+        self.bot.restart_common.assert_not_awaited()
+
+    async def test_dirty_worktree_is_preserved(self):
+        self.commit("second")
+        path = self.local / "version.txt"
+        path.write_text("local")
+        with self.assertRaisesRegex(RuntimeError, "Tracked local changes"):
+            await self.bot.download_common()
+        self.assertEqual(path.read_text(), "local")

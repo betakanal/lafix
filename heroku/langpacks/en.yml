@@ -520,6 +520,8 @@ updater:
   restart_confirm: "<tg-emoji emoji-id=5382187118216879236>❓</tg-emoji> <b>Are you sure you want to restart?</b>"
   secure_boot_confirm: "<tg-emoji emoji-id=5382187118216879236>❓</tg-emoji> <b>Are you sure you want to restart in secure boot mode?</b>"
   update_confirm: "<tg-emoji emoji-id=5382187118216879236>❓</tg-emoji> <b>Are you sure you want to update?\n\n<a href=\"https://github.com/betakanal/lafix/commit/{}\">{}</a> ⤑ <a href=\"https://github.com/betakanal/lafix/commit/{}\">{}</a></b>"
+  already_current: "✦ <b>lafix is up to date.</b>"
+  check_failed: "<b>Could not check for updates. Try again later.</b>"
   no_update: "<tg-emoji emoji-id=5465496001856950230>🌟</tg-emoji> <b>You are on the latest version, pull updates anyway?</b>"
   cancel: "🚫 Cancel"
   stop_ub_confirm: "Your {} will be stopped, are you sure?"
