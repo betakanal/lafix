@@ -57,13 +57,18 @@ LEGACY_INFO_MESSAGE = (
     "ядрышко: {kernel}\n"
     "проц: {cpu}</blockquote>"
 )
-DEFAULT_INFO_MESSAGE = (
+PREVIOUS_DEFAULT_INFO_MESSAGE = (
     "<b>✦ lafix</b>  ·  {version}\n"
     "<blockquote>{me}  ·  {prefix}\n"
     "{os}  ·  Python {python_ver}</blockquote>\n"
     "<b>◷ {uptime}</b>  ·  <code>{ping} ms</code>\n"
     "<blockquote>CPU  {cpu_usage}%\nRAM  {ram_usage}\n"
     "{branch}  ·  {build}\n{upd}</blockquote>"
+)
+DEFAULT_INFO_MESSAGE = (
+    PREVIOUS_DEFAULT_INFO_MESSAGE.replace("✦", utils.get_platform_emoji())
+    .replace("◷", '<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji>')
+    .replace("↗", '<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji>')
 )
 MAX_CAT_IMAGE_SIZE = 10 * 1024 * 1024
 
@@ -73,6 +78,12 @@ class HerokuInfoMod(loader.Module):
     """Show userbot info"""
 
     strings = {"name": "lafixInfo"}
+
+    def config_complete(self):
+        if self.config["ping_emoji"] == "✦":
+            self.config["ping_emoji"] = utils.get_platform_emoji()
+        if self.config["custom_message"] == PREVIOUS_DEFAULT_INFO_MESSAGE:
+            self.config["custom_message"] = DEFAULT_INFO_MESSAGE
 
     def __init__(self):
         self.config = loader.ModuleConfig(
@@ -106,7 +117,7 @@ class HerokuInfoMod(loader.Module):
             ),
             loader.ConfigValue(
                 "ping_emoji",
-                "✦",
+                utils.get_platform_emoji(),
                 lambda: self.strings["ping_emoji"],
                 validator=loader.validators.String(),
             ),

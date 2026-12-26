@@ -62,7 +62,7 @@ def _render_art(lines: list[str], enabled: bool) -> str:
     if max(map(len, lines)) >= available:
         lines = COMPACT_ART
     if max(map(len, lines)) >= available:
-        lines = ["✦  lafix  ✦"] if available >= 12 else ["lafix"[:max(1, available - 1)]]
+        lines = ["◆  lafix  ◆"] if available >= 12 else ["lafix"[:max(1, available - 1)]]
     width = max(map(len, lines))
     margin = " " * max(0, (available - width) // 2)
     rendered = []
@@ -109,7 +109,7 @@ def build_startup_logo(build: str, version: str, update: str) -> str:
     enabled = _supports_truecolor()
     info = [f"{version}  ·  @zewilar"] if _terminal_width() >= 20 else [version, "@zewilar"]
     if _terminal_width() >= 36:
-        info = [f"───  {version}   ✦   @zewilar  ───"]
+        info = [f"───  {version}   ◆   @zewilar  ───"]
     return (
         "\n"
         + _render_art(LAFIX_ART, enabled)

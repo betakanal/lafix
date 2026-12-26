@@ -22,7 +22,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
                    and node.name in ("_allow_ping_banner", "_ping_text")]
         answer = AsyncMock()
-        ns = dict(time=time, utils=SimpleNamespace(answer=answer), logger=Mock())
+        ns = dict(time=time, utils=SimpleNamespace(
+            answer=answer, get_platform_emoji=lambda: '<tg-emoji emoji-id="5296736570609546643">✨</tg-emoji>'
+        ), logger=Mock())
         exec(compile(ast.Module(methods, []), "ping", "exec"), ns)
         bot = SimpleNamespace(_ping_banners=deque(), config={"rich_mode": True})
         with patch.object(time, "monotonic", side_effect=[0, 1, 2, 3, 4, 59, 60, 60]):
@@ -30,6 +32,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                              [True]*5 + [False, True, False])
         await ns["_ping_text"](bot, None, 42, "1:00", True)
         self.assertIn("<table>", answer.await_args.kwargs["rich_message"])
+        self.assertIn("5296736570609546643", answer.await_args.kwargs["rich_message"])
         answer.side_effect = [ValueError(), None]
         await ns["_ping_text"](bot, None, 42, "1:00", True)
         self.assertIn("<blockquote>", answer.await_args.args[1])

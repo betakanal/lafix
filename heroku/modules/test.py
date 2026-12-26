@@ -38,10 +38,15 @@ for mod in os.scandir(DEBUG_MODS_DIR):
 
 
 LEGACY_PING = "<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji> <b>𝙿𝚒𝚗𝚐: </b><code>{ping}</code><b> 𝚖𝚜 </b>\n<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji><b> 𝚄𝚙𝚝𝚒𝚖𝚎: </b><code>{uptime}</code>"
-DEFAULT_PING = (
+PREVIOUS_DEFAULT_PING = (
     "<b>✦ lafix</b>  ·  Ping\n"
     "<blockquote>↗  <code>{ping} ms</code>\n"
     "◷  <code>{uptime}</code></blockquote>"
+)
+DEFAULT_PING = (
+    PREVIOUS_DEFAULT_PING.replace("✦", utils.get_platform_emoji())
+    .replace("◷", '<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji>')
+    .replace("↗", '<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji>')
 )
 
 
@@ -52,6 +57,12 @@ class TestMod(loader.Module):
     strings = {
         "name": "Tester",
     }
+
+    def config_complete(self):
+        if self.config["ping_emoji"] == "✦":
+            self.config["ping_emoji"] = utils.get_platform_emoji()
+        if self.config["custom_message"] == PREVIOUS_DEFAULT_PING:
+            self.config["custom_message"] = DEFAULT_PING
 
     def __init__(self):
         self._memory = {}
@@ -121,7 +132,7 @@ class TestMod(loader.Module):
             ),
             loader.ConfigValue(
                 "ping_emoji",
-                "✦",
+                utils.get_platform_emoji(),
                 lambda: self.strings["ping_emoji"],
                 validator=loader.validators.String(),
             ),
@@ -357,11 +368,14 @@ class TestMod(loader.Module):
         return True
 
     async def _ping_text(self, message, ms, uptime, ru):
-        title = "✦ lafix  ·  Telegram"
+        title = f"{utils.get_platform_emoji()} lafix  ·  Telegram"
         latency, online, unit = (
             ("Отклик", "Время работы", "мс") if ru else ("Latency", "Uptime", "ms")
         )
-        rows = (("↗  " + latency, f"{ms:g} {unit}"), ("◷  " + online, uptime))
+        rows = (
+            ('<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji>  ' + latency, f"{ms:g} {unit}"),
+            ('<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji>  ' + online, uptime),
+        )
         if self.config["rich_mode"]:
             table = "".join(
                 f"<tr><td><b>{key}</b></td><td><code>{value}</code></td></tr>"
