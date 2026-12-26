@@ -53,7 +53,8 @@ class LafixTest(unittest.TestCase):
                             htl_version="2", layer=1, banner_url="logo.png",
                             me="Me", prefix="8", ping=15, uptime="1h", os="Linux",
                             python_ver="3.12", cpu_usage=5, ram_usage="128 MB",
-                            branch="main", upd="OK",
+                            branch="main", upd="OK", modules=23, arch="x86_64",
+                            kernel="6.6.1", htl_ver="1.15.0", swap_usage="0 MB",
                         )
                         if key == "rich_ratko_message":
                             self.assertIn("<h1>✦ 0.1.0</h1>", rendered)

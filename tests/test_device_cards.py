@@ -20,9 +20,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                     prefix="<", build="—", commit=None, status="—",
                     os="Arch Linux", kernel="5.15", python="3.14", tl="1")
         with Image.open(cards.render(data, info=True)[0]) as image:
-            self.assertEqual(image.size, (1080, 450))
-            self.assertEqual(image.mode, "RGBA")
-            self.assertEqual(image.getpixel((0, 0))[3], 0)
+            self.assertEqual(image.size, (1120, 490))
+            self.assertEqual(image.mode, "RGB")
+            self.assertEqual(image.getpixel((0, 0)), (16, 14, 25))
         rich = article(data, True, tl.InputPhoto(1, 2, b"ref"))
         self.assertEqual(rich.blocks[0].photo_id, rich.photos[0].id)
         self.assertEqual(len(rich.blocks), 3)
@@ -160,8 +160,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         )
         image, = cards.render(data, ru=True, update=True)
         with Image.open(image) as img:
-            self.assertEqual(img.size, (1080, 266))
-            self.assertEqual(img.getpixel((0, 0))[3], 0)
+            self.assertEqual(img.size, (1120, 306))
+            self.assertEqual(img.mode, "RGB")
+            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
         rich = article(data, True)
         self.assertEqual(len(rich.blocks), 4)
         self.assertIn(b"aaaaaaaa", bytes(rich))
@@ -192,8 +193,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
 
         image, = cards.render({"modules": 22}, ru=True, help_mode=True)
         with Image.open(image) as img:
-            self.assertEqual(img.size, (1080, 266))
-            self.assertEqual(img.getpixel((0, 0))[3], 0)
+            self.assertEqual(img.size, (1120, 306))
+            self.assertEqual(img.mode, "RGB")
+            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
         rich = help_article(
             '<tg-emoji emoji-id=5870772616305839506>👥</tg-emoji> <b>22 модулей доступно, 0 скрыто:</b>',
             [("Встроенные модули", [("Help", ["help", "helphide"])])],
@@ -250,7 +252,8 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("5296772128643787376", call.kwargs["caption"])
         with Image.open(call.args[1]) as img:
             self.assertEqual(img.size, (1120, 1066))
-            img.verify()
+            self.assertEqual(img.mode, "RGB")
+            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
         msg.delete.assert_awaited_once()
 
     def test_system_banner_and_article(self):
@@ -260,16 +263,43 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         data = dict(
             os="Arch Linux ARM", python_ver="3.14.10", cpu_usage="0.006",
             ram_usage="147.6 MB", platform="VDS", branch="main",
-            build="#1826430", upd="Актуальная версия",
-            me="zevi", version="0.1.0", prefix="8", ping=376.52,
-            uptime="0:01:06",
+            build="<b><a href=\"https://github.com/betakanal/lafix/commit/abc\">#1826430</a></b>",
+            upd="<b>Актуальная версия</b>", swap_usage="Swap is not configured on this system",
+            me='<b><a href="tg://user?id=1">zevi</a></b>', version="<i>0.1.0</i>",
+            prefix="«<code>8</code>»", ping=376.52, uptime="0:01:06",
+            kernel="6.6.1-aarch64-ARCH", htl_ver="1.15.0", arch="aarch64",
+            modules=23,
         )
         with Image.open(cards.system_card(data, True)) as img:
-            self.assertEqual(img.size, (1080, 266))
-            self.assertEqual(img.mode, "RGBA")
-            self.assertEqual(img.getpixel((0, 0))[3], 0)
+            self.assertEqual(img.size, (1120, 664))
+            self.assertEqual(img.mode, "RGB")
+            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
+        with Image.open(cards.system_card(data, False)) as img:
+            self.assertEqual(img.size, (1120, 664))
         rich = system_article(data, True, tl.InputPhoto(1, 2, b"ref"))
-        self.assertEqual(len(rich.blocks), 4)
-        self.assertIn(b"376.52 ms", bytes(rich))
-        self.assertIn(b"0:01:06", bytes(rich))
+        self.assertEqual(len(rich.blocks), 2)
+        self.assertIn(b"\xd0\xb4\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8b\xd0\xb5", bytes(rich))
+        self.assertNotIn(b"376.52", bytes(rich))
         self.assertEqual(len(rich.photos), 1)
+
+    async def test_send_with_banner_uses_the_uploading_client(self):
+        from heroku import info_card
+        from heroku.utils import messages
+        from herokutl.tl import types as tl
+
+        client = SimpleNamespace(edit_rich_message=AsyncMock())
+        target = SimpleNamespace(client=client, peer_id=123)
+        photo = tl.InputPhoto(7, 8, b"ref")
+        with patch.object(messages, "answer", AsyncMock(return_value=target)) as answer, \
+             patch.object(info_card, "upload", AsyncMock(return_value=photo)) as upload:
+            result = await info_card.send_with_banner(
+                "message", b"png",
+                lambda p: tl.InputRichMessage([], photos=[p]),
+            )
+        self.assertIs(result, target)
+        upload.assert_awaited_once_with(client, 123, b"png")
+        answer.assert_awaited_once_with("message", "…")
+        client.edit_rich_message.assert_awaited_once()
+        call = client.edit_rich_message.await_args
+        self.assertEqual(call.args, (123, target))
+        self.assertEqual(call.kwargs["rich_message"].photos, [photo])

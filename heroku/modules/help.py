@@ -571,7 +571,7 @@ class Help(loader.Module):
             try:
                 from ..device_cards import render as render_card
                 from ..help_card import article as help_article
-                from ..info_card import upload
+                from ..info_card import send_with_banner
 
                 lang = str(self._db.get("heroku.translations", "lang", "ru"))
                 ru = lang.startswith(("ru", "tiktok", "pz"))
@@ -579,12 +579,15 @@ class Help(loader.Module):
                     render_card, {"modules": len(self.allmodules.modules)},
                     ru, True, help_mode=True,
                 ))[0]
-                photo = await upload(message.client, message.peer_id, image)
-                native = help_article(
-                    header, sections, ru, photo, permission_notice, partial_load
+                await send_with_banner(
+                    message,
+                    image,
+                    lambda photo: help_article(
+                        header, sections, ru, photo,
+                        permission_notice, partial_load,
+                    ),
                 )
-                if await _send_table(message, native):
-                    return
+                return
             except Exception:
                 logger.debug("Native help card unavailable", exc_info=True)
 

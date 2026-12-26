@@ -65,10 +65,17 @@ PREVIOUS_DEFAULT_INFO_MESSAGE = (
     "<blockquote>CPU  {cpu_usage}%\nRAM  {ram_usage}\n"
     "{branch}  ·  {build}\n{upd}</blockquote>"
 )
-DEFAULT_INFO_MESSAGE = (
+OLD_DEFAULT_INFO_MESSAGE = (
     PREVIOUS_DEFAULT_INFO_MESSAGE.replace("✦", utils.get_platform_emoji())
     .replace("◷", '<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji>')
     .replace("↗", '<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji>')
+)
+DEFAULT_INFO_MESSAGE = (
+    "<b>🌟 lafix — данные о системе</b>\n"
+    "<blockquote>{me}  ·  {version}  ·  {prefix}\n"
+    "{os}  ·  Python {python_ver}\n"
+    "CPU  {cpu_usage}%  ·  RAM  {ram_usage}\n"
+    "{branch}  ·  {build}\n{upd}</blockquote>"
 )
 MAX_CAT_IMAGE_SIZE = 10 * 1024 * 1024
 
@@ -82,7 +89,10 @@ class HerokuInfoMod(loader.Module):
     def config_complete(self):
         if self.config["ping_emoji"] == "✦":
             self.config["ping_emoji"] = utils.get_platform_emoji()
-        if self.config["custom_message"] == PREVIOUS_DEFAULT_INFO_MESSAGE:
+        if self.config["custom_message"] in (
+            PREVIOUS_DEFAULT_INFO_MESSAGE,
+            OLD_DEFAULT_INFO_MESSAGE,
+        ):
             self.config["custom_message"] = DEFAULT_INFO_MESSAGE
 
     def __init__(self):
@@ -154,7 +164,11 @@ class HerokuInfoMod(loader.Module):
         self, template_key: str = "info_message"
     ) -> str:
         custom = self.config["custom_message"]
-        if custom and custom not in (DEFAULT_INFO_MESSAGE, LEGACY_INFO_MESSAGE):
+        if custom and custom not in (
+            DEFAULT_INFO_MESSAGE,
+            LEGACY_INFO_MESSAGE,
+            OLD_DEFAULT_INFO_MESSAGE,
+        ):
             return custom
         if template_key == "rich_info_message":
             return self.strings["rich_info_message"]
@@ -289,6 +303,10 @@ class HerokuInfoMod(loader.Module):
             "cpu": f"{psutil.cpu_count(logical=False)} ({psutil.cpu_count()}) core(-s); {psutil.cpu_percent()}% total",
             "ping": round((time.perf_counter_ns() - start) / 10**6, 3),
             "htl_ver": herokutl.__version__,
+            "arch": getattr(lib_platform, "machine", lambda: "")(),
+            "modules": len(
+                getattr(getattr(self, "allmodules", None), "modules", []) or []
+            ),
             "git_status": runtime["git_status"],
         }
         rich_banner_url = None
@@ -323,13 +341,15 @@ class HerokuInfoMod(loader.Module):
         if template_key == "rich_info_message" and message is not None:
             try:
                 from ..device_cards import system_card
-                from ..info_card import system_article, upload
+                from ..info_card import send_with_banner, system_article
 
                 lang = str(self._db.get("heroku.translations", "lang", "ru"))
                 ru = lang.startswith(("ru", "tiktok", "pz"))
                 image = await utils.run_sync(system_card, data, ru)
-                photo = await upload(message.client, message.peer_id, image)
-                return system_article(data, ru, photo)
+                await send_with_banner(
+                    message, image, lambda photo: system_article(data, ru, photo)
+                )
+                return True
             except Exception:
                 logger.debug("System banner unavailable", exc_info=True)
 
@@ -414,13 +434,16 @@ class HerokuInfoMod(loader.Module):
         start = time.perf_counter_ns()
 
         if self.config["rich_mode"]:
+            rendered = await self._render_info(
+                start,
+                template_key="rich_info_message",
+                message=message,
+            )
+            if rendered is True:
+                return
             await utils.answer_with_media_fallback(
                 message,
-                rich_message=await self._render_info(
-                    start,
-                    template_key="rich_info_message",
-                    message=message,
-                ),
+                rich_message=rendered,
                 reply_to=getattr(message, "reply_to_msg_id", None),
             )
             return

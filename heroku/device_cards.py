@@ -1,9 +1,11 @@
 """On-device Telegram cards. Only bundled assets and local OS counters are used."""
 
+import html as html_lib
 import io
 import math
 import os
 import platform
+import re
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -228,7 +230,7 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         draw.text((x, y), text, fill=color, font=face, anchor=anchor)
 
     def panel(height, color):
-        im = Image.new("RGBA", (W, height), (0, 0, 0, 0))
+        im = Image.new("RGB", (W, height), BG)
         pen = ImageDraw.Draw(im)
         pen.rounded_rectangle((0, 0, W-1, height-1), 50, fill=color)
         return im, pen
@@ -271,7 +273,9 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(237, 76, "lafix", 64, weight=800)
         label(240, 150, "Обновление" if ru else "Update", 43, "#ecdbff", 750)
         label(240, 209, stats["branch"], 29, "#9be6d3", limit=345)
-        return [_image("lafix-update", hero)]
+        image = Image.new("RGB", (1120, 306), BG)
+        image.paste(hero, (20, 20))
+        return [_image("lafix-update", image)]
     if help_mode:
         draw.rounded_rectangle((540, 0, 1079, 265), 50, fill="#39265c")
         for i in range(13):
@@ -287,7 +291,9 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(237, 76, "lafix", 64, weight=800)
         label(240, 150, "Помощь" if ru else "Help", 43, "#ecdbff", 750)
         label(240, 209, _module_count(stats["modules"], ru), 29, "#9be6d3", limit=345)
-        return [_image("lafix-help", hero)]
+        image = Image.new("RGB", (1120, 306), BG)
+        image.paste(hero, (20, 20))
+        return [_image("lafix-help", image)]
     label(236, 86, "lafix", 83, weight=800)
     if info:
         label(240, 166, stats["version"], 39, "#ecdbff", weight=800)
@@ -304,9 +310,9 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
                 draw.line((x-180, 38, x-180, 126), "#514762", width=2)
             label(x, 49, title, 29, MUTED, anchor="mm")
             label(x, 105, value, 44, color, 800, "mm", 332)
-        image = Image.new("RGBA", (W, hero.height + 20 + strip.height), (0, 0, 0, 0))
-        image.paste(hero, (0, 0), hero)
-        image.paste(strip, (0, hero.height + 20), strip)
+        image = Image.new("RGB", (1120, 490), BG)
+        image.paste(hero, (20, 20))
+        image.paste(strip, (20, 306))
         return [_image("lafix-info", image)]
     label(240, 167, stats["os"], 37, "#ecdbff", limit=370)
     label(241, 213, stats["arch"], 27, MUTED, limit=360)
@@ -342,10 +348,10 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
     if split:
         return [_image(name, im) for name, im in zip(("device", "resources", "runtime"), panels)]
     gap = 20
-    canvas = Image.new("RGBA", (W+2*gap, sum(im.height for im in panels)+4*gap), (0, 0, 0, 0))
+    canvas = Image.new("RGB", (W+2*gap, sum(im.height for im in panels)+4*gap), BG)
     y = gap
     for im in panels:
-        canvas.paste(im, (gap, y), im)
+        canvas.paste(im, (gap, y))
         y += im.height+gap
     return [_image("lafix", canvas)]
 
@@ -354,55 +360,105 @@ def device_cards(data_root, uptime, modules, ru, split):
     return render(snapshot(data_root, uptime, modules), ru, split)
 
 
+def _plain(value) -> str:
+    text = re.sub(r"<[^>]+>", "", str(value if value is not None else ""))
+    return html_lib.unescape(text).strip() or "—"
+
+
 def system_card(data, ru=True):
-    """Transparent rounded banner carrying all 8info system details."""
-    @lru_cache(maxsize=32)
+    """Dark system-info banner with the full 8info summary."""
+    @lru_cache(maxsize=48)
     def font(size, weight):
         face = ImageFont.truetype(str(ASSETS / "manrope/Manrope.ttf"), size)
         if hasattr(face, "set_variation_by_axes"):
             _read(lambda: face.set_variation_by_axes([weight]))
         return face
 
-    im = Image.new("RGBA", (W, 266), (0, 0, 0, 0))
+    inner_h = 624
+    im = Image.new("RGB", (W, inner_h), BG)
     draw = ImageDraw.Draw(im)
-    draw.rounded_rectangle((0, 0, W-1, 265), 50, fill="#39265c")
-    for i in range(11):
-        points = [(x, 226 + i*5 - 0.0005*(x-560)**2 + 12*math.sin(x/60+i*.1))
-                  for x in range(545, 1080, 3)]
-        draw.line(points, "#705099", width=2)
+    draw.rounded_rectangle((0, 0, W-1, inner_h-1), 50, fill="#39265c")
 
-    def label(x, y, text, size, color=INK, weight=650, limit=0):
+    def label(x, y, text, size, color=INK, weight=650, anchor="lm", limit=0):
         text = str(text)
         face = font(size, weight)
         if limit and draw.textlength(text, font=face) > limit:
             while text and draw.textlength(text + "…", font=face) > limit:
                 text = text[:-1]
             text += "…"
-        draw.text((x, y), text, fill=color, font=face, anchor="lm")
+        draw.text((x, y), text, fill=color, font=face, anchor=anchor)
+
+    def value(x, y, text, limit):
+        text = str(text)
+        for size in range(25, 14, -1):
+            face = font(size, 760)
+            if draw.textlength(text, font=face) <= limit:
+                draw.text((x, y), text, fill=INK, font=face, anchor="lm")
+                return
+        label(x, y, text, 15, INK, 760, "lm", limit)
+
+    def sparkle(x, y, r, color):
+        points = []
+        for i in range(96):
+            t = math.tau*i/96
+            points.append((x+r*math.cos(t)**3, y+r*math.sin(t)**3))
+        draw.polygon(points, fill=color)
+
+    for i in range(13):
+        points = [(x, 112 + (i-6)*7 - 0.0008*(x-760)**2 + 16*math.sin(x/58 + i*.1))
+                  for x in range(640, 1080, 3)]
+        draw.line(points, "#705099", width=2)
+    sparkle(938, 104, 58, "#eddaff")
+    sparkle(1036, 58, 16, "#b9bcff")
+    sparkle(838, 160, 12, "#f8c7eb")
 
     with Image.open(ASSETS / "logo.png") as avatar:
-        avatar.thumbnail((152, 152), Image.Resampling.LANCZOS)
+        avatar.thumbnail((124, 124), Image.Resampling.LANCZOS)
         mask = Image.new("L", avatar.size)
         ImageDraw.Draw(mask).ellipse((0, 0, avatar.width-1, avatar.height-1), fill=255)
-        im.paste(avatar, (47, 57), mask)
-    label(237, 76, "lafix", 64, weight=800)
-    label(240, 150, "Система" if ru else "System", 43, "#ecdbff", 750)
-    label(241, 209, "@zewilar", 27, MUTED)
+        im.paste(avatar, (40, 30), mask)
+    label(190, 68, "lafix", 58, weight=800)
+    label(192, 121, "данные о системе" if ru else "system info", 31, "#ecdbff", 750)
+    label(192, 155, "@zewilar", 20, MUTED, 650)
 
+    cpu = _plain(data.get("cpu_usage", "—"))
+    try:
+        float(cpu.rstrip("%"))
+        cpu = cpu.rstrip("%") + "%"
+    except ValueError:
+        pass
+    swap = _plain(data.get("swap_usage", "—"))
+    if swap.lower().startswith("swap is not configured"):
+        swap = "не настроен" if ru else "not configured"
+    arch = _plain(data.get("arch", ""))
+    arch = "" if arch == "—" else arch.upper()
+    os_title = ("ОС" if ru else "OS") + (f" · {arch}" if arch else "")
     cards = [
-        ("ОС · PYTHON", f"{data.get('os', '—')}", f"Python {data.get('python_ver', '—')}"),
-        ("CPU · RAM", f"CPU {data.get('cpu_usage', '—')}%", f"RAM {data.get('ram_usage', '—')}"),
-        ("ВЕТКА · СБОРКА" if ru else "BRANCH · BUILD",
-         f"{data.get('platform', '—')} · {data.get('branch', '—')}",
-         str(data.get("build", "—"))),
-        ("ОБНОВЛЕНИЕ" if ru else "UPDATE", str(data.get("upd", "—")), ""),
+        ("Владелец" if ru else "Owner", _plain(data.get("me", "—"))),
+        ("Версия" if ru else "Version", _plain(data.get("version", "—"))),
+        ("Префикс" if ru else "Prefix", _plain(data.get("prefix", "—"))),
+        ("Время работы" if ru else "Uptime", _plain(data.get("uptime", "—"))),
+        (os_title, _plain(data.get("os", "—"))),
+        ("Ядро" if ru else "Kernel", _plain(data.get("kernel", "—"))),
+        ("Python", _plain(data.get("python_ver", "—"))),
+        ("HerokuTL", _plain(data.get("htl_ver", "—"))),
+        ("CPU", cpu),
+        ("RAM", _plain(data.get("ram_usage", "—"))),
+        ("Своп" if ru else "Swap", swap),
+        ("Модули" if ru else "Modules", _plain(data.get("modules", "—"))),
+        ("Платформа" if ru else "Platform", _plain(data.get("platform", "—"))),
+        ("Ветка" if ru else "Branch", _plain(data.get("branch", "—"))),
+        ("Сборка" if ru else "Build", _plain(data.get("build", "—"))),
+        ("Обновление" if ru else "Update", _plain(data.get("upd", "—"))),
     ]
-    for index, (title, first, second) in enumerate(cards):
-        col, row = index % 2, index // 2
-        x, y = 550 + col*265, 28 + row*118
-        draw.rounded_rectangle((x, y, x+250, y+106), 24, fill="#2b2145")
-        label(x+20, y+24, title, 17, MUTED, 700)
-        label(x+20, y+52, first, 21, INK, 750, limit=212)
-        if second:
-            label(x+20, y+79, second, 19, "#9be6d3", 650, limit=212)
-    return _image("lafix-system", im)
+    margin, gap, card_w, card_h = 34, 12, 244, 94
+    for index, (title, text) in enumerate(cards):
+        col, row = index % 4, index // 4
+        x, y = margin + col*(card_w+gap), 182 + row*(card_h+gap)
+        draw.rounded_rectangle((x, y, x+card_w, y+card_h), 22, fill="#2b2145")
+        label(x+18, y+25, title, 14, MUTED, 700)
+        value(x+18, y+62, text, card_w-36)
+
+    outer = Image.new("RGB", (1120, inner_h+40), BG)
+    outer.paste(im, (20, 20))
+    return _image("lafix-system", outer)

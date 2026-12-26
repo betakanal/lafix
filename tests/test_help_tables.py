@@ -20,8 +20,9 @@ class HelpTables(unittest.IsolatedAsyncioTestCase):
         self.send = AsyncMock()
         utils = NS(answer_with_media_fallback=self.send, escape_html=html.escape,
                    get_args_raw=lambda msg: msg, module_placeholders=lambda _: [],
-                   help_placeholders=lambda *_: [])
+                   help_placeholders=lambda *_: [], run_sync=asyncio.to_thread)
         self.ns = dict(globals(), utils=utils, logger=Mock(), Message=str,
+                       __package__="heroku.modules",
                        loader=NS(Library=type("Library", (), {})))
         exec(compile(ast.Module(methods, []), "help", "exec"), self.ns)
         self.mods = [
@@ -38,6 +39,7 @@ class HelpTables(unittest.IsolatedAsyncioTestCase):
             get=lambda *_: [], get_prefix=lambda: "8", find_aliases=lambda _: ["p"],
             lookup=lambda _: NS(fully_loaded=True),
             allmodules=NS(modules=self.mods, check_security=AsyncMock(return_value=True)),
+            _db=Mock(get=Mock(return_value="ru")),
         )
 
     async def test_sections_and_fallback(self):
@@ -59,3 +61,14 @@ class HelpTables(unittest.IsolatedAsyncioTestCase):
         body = self.send.await_args.kwargs["rich_message"]
         self.assertIn("<code>8ping</code><br><code>8p</code>", body)
         self.assertIn("<td>Check &lt;latency&gt;</td>", body)
+
+    async def test_banner_uses_userbot_client(self):
+        from unittest.mock import patch
+
+        from heroku import device_cards, info_card
+
+        with patch.object(device_cards, "render", return_value=[b"banner"]), \
+             patch.object(info_card, "send_with_banner", new_callable=AsyncMock) as sender:
+            await self.ns["help"](self.bot, "")
+        sender.assert_awaited_once()
+        self.send.assert_not_awaited()

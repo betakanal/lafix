@@ -686,8 +686,8 @@ class UpdaterMod(loader.Module):
         if details and details.get("changes"):
             try:
                 from ..device_cards import render
-                from ..info_card import upload
                 from ..update_card import article
+                from ..utils.rich import rich_message_to_html
 
                 lang = str(self._db.get("heroku.translations", "lang", "ru"))
                 ru = lang.startswith(("ru", "tiktok", "pz"))
@@ -697,8 +697,12 @@ class UpdaterMod(loader.Module):
                     "branch": self.config["GIT_BRANCH"],
                 }
                 image = (await utils.run_sync(render, stats, ru, True, update=True))[0]
-                photo = await upload(message.client, message.peer_id, image)
-                rich = article(details, ru, photo)
+                await message.client.send_file(
+                    message.peer_id,
+                    image,
+                    reply_to=getattr(message, "reply_to_msg_id", None),
+                )
+                rich = rich_message_to_html(article(details, ru, None))
             except Exception:
                 logger.debug("Rich update preview unavailable", exc_info=True)
 

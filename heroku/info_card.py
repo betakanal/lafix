@@ -1,5 +1,6 @@
 """Telegram article and caption for the built-in info command."""
 
+import contextlib
 from html import escape
 
 from herokutl.tl import types as tl
@@ -52,24 +53,17 @@ def article(data, ru, photo):
 
 
 def system_article(data, ru, photo):
-    """Rich 8info article where the system banner replaces the System details."""
-    blocks = [
-        tl.PageBlockPhoto(photo.id, tl.PageCaption(tl.TextEmpty(), tl.TextEmpty())),
-        tl.PageBlockHeading1(tl.TextConcat([
-            tl.TextCustomEmoji(5296736570609546643, "✨"),
-            tl.TextPlain(" lafix"),
-        ])),
-        tl.PageBlockParagraph(tl.TextPlain(
-            f"{data['me']} · {data['version']} · {data['prefix']}"
-        )),
-        tl.PageBlockBlockquote(tl.TextConcat([
-            tl.TextBold(tl.TextPlain("Ping")),
-            tl.TextPlain(f"  {data['ping']} ms\n"),
-            tl.TextBold(tl.TextPlain("Время работы" if ru else "Uptime")),
-            tl.TextPlain(f"  {data['uptime']}"),
-        ]), tl.TextEmpty()),
-    ]
-    return tl.InputRichMessage(blocks, photos=[photo])
+    """Rich 8info article: the local system banner carries every detail."""
+    blocks = []
+    if photo is not None:
+        blocks.append(tl.PageBlockPhoto(
+            photo.id, tl.PageCaption(tl.TextEmpty(), tl.TextEmpty())
+        ))
+    blocks.append(tl.PageBlockHeading1(tl.TextConcat([
+        tl.TextCustomEmoji(5296736570609546643, "🌟"),
+        tl.TextPlain(" lafix — " + ("данные о системе" if ru else "system info")),
+    ])))
+    return tl.InputRichMessage(blocks, photos=[photo] if photo is not None else None)
 
 
 def caption(data, ru, include_metrics=False):
@@ -90,3 +84,30 @@ async def upload(client, peer, image):
     file = await client.upload_file(image)
     media = await client(UploadMediaRequest(peer, tl.InputMediaUploadedPhoto(file)))
     return get_input_photo(media.photo)
+
+
+async def send_with_banner(message, image, build, buttons=None):
+    """Edit a fresh message into a native rich article with a locally uploaded banner.
+
+    Telegram rejects an InputPhoto in an inline-bot rich message when the photo
+    was uploaded by a different account, so both upload and edit must use the
+    userbot client.
+    """
+    from .utils.messages import answer
+
+    target = await answer(message, "…")
+    try:
+        client = target.client
+        photo = await upload(client, target.peer_id, image)
+        await client.edit_rich_message(
+            target.peer_id,
+            target,
+            rich_message=build(photo),
+            buttons=buttons,
+        )
+    except Exception:
+        if getattr(target, "id", None) != getattr(message, "id", None):
+            with contextlib.suppress(Exception):
+                await target.delete()
+        raise
+    return target
