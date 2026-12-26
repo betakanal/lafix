@@ -42,7 +42,7 @@ from herokutl.tl.types import (
 )
 
 from .. import loader, main, utils, version
-from ..update_history import bot_revisions, update_target
+from ..update_history import bot_revisions, change_summary, update_target
 from .._internal import restart, run_exit_flushers
 from ..inline.types import BotInlineCall, InlineCall
 
@@ -151,7 +151,7 @@ class UpdaterMod(loader.Module):
             logger.exception("Failed to build changelog")
 
     def _format_changelog(self, changes, total):
-        lines = [f"<i>{title}</i>" for _, title in changes]
+        lines = [f"<i>{utils.escape_html(title)}</i>" for _, title in changes]
         if total > len(lines):
             lines.append(self.strings["more"].format(total - len(lines)))
         return "\n".join(lines)
@@ -195,16 +195,7 @@ class UpdaterMod(loader.Module):
             if not total and not preview:
                 return current, current, False
 
-            # Last upstream commit before the first lafix change.
-            base = "97e67fca1e5a1e1707ecb1e8d327cbefdaf18336"
-            try:
-                number = int(bot_revisions(repo, f"{base}..{latest}", "--count"))
-            except git.GitCommandError:
-                number = max(total, int(bot_revisions(repo, latest, "--count")) - 1)
-            changes = [
-                (commit, f"апдейт #{number - index} говна")
-                for index, commit in enumerate(commits[:10])
-            ]
+            changes = [(sha, change_summary(repo, sha)) for sha in commits[:10]]
             if preview:
                 return current, latest, dict(
                     current=current, upcoming=latest, branch=branch,
@@ -363,7 +354,7 @@ class UpdaterMod(loader.Module):
 
     @loader.command()
     async def changelog(self, message: Message):
-        """Show the numbered lafix updates."""
+        """Show recent lafix changes."""
         path = Path(version.__file__).resolve().parent.parent / "CHANGELOG.md"
         changelog = path.read_text(encoding="utf-8").strip()
         await utils.answer(message, self.strings["changelog"].format(changelog))

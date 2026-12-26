@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, Mock
 import git
 from git import GitCommandError, Repo
 
-from heroku.update_history import bot_revisions, update_target
+from heroku.update_history import bot_revisions, change_summary, update_target
 
 
 class UpdateTest(unittest.IsolatedAsyncioTestCase):
@@ -93,7 +93,7 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         self.commit("second")
         _, build, data = self.bot._get_update_state("main", True, True)
         self.assertEqual(data["count"], 1)
-        self.assertEqual(data["changes"], [(build, "апдейт #1 говна")])
+        self.assertEqual(data["changes"], [(build, "second")])
         (self.remote / "README.md").write_text("more docs")
         self.run_git("commit", "-am", "docs")
         self.assertEqual(self.bot._get_update_state("main", True)[1], build)
@@ -110,19 +110,19 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(data["count"], 11)
         self.bot.strings["more"] = "+{}"
         _, _, notification = self.bot._get_update_state("main", True)
-        self.assertIn("апдейт #11 говна", notification)
-        self.assertNotIn("feature", notification)
+        self.assertIn("feature 10", notification)
+        self.assertNotIn("[skip ci]", notification)
         self.assertEqual(len(data["changes"]), 10)
-        self.assertEqual(data["changes"][-1][1], "апдейт #2 говна")
-        self.assertEqual(data["changes"][0], (latest, "апдейт #11 говна"))
+        self.assertEqual(data["changes"][-1][1], "feature 1")
+        self.assertEqual(data["changes"][0], (latest, "feature 10"))
         preview = bytes(article(data, True))
         self.assertIn(current.encode(), preview)
         self.assertIn(latest.encode(), preview)
-        self.assertIn("апдейт #11 говна".encode(), preview)
+        self.assertIn("feature 10".encode(), preview)
         self.assertNotIn(b"[skip ci]", preview)
         self.bot._update_article = AsyncMock(side_effect=ValueError())
         await self.bot.update("")
-        self.assertIn("апдейт #11 говна", self.bot.inline.form.await_args.kwargs["text"])
+        self.assertIn("feature 10", self.bot.inline.form.await_args.kwargs["text"])
         self.bot.restart_common.assert_not_awaited()
 
     async def test_current_version_does_not_restart(self):
