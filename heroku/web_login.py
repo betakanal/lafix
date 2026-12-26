@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 PORT_SCAN = 25
-QR_POLL_TIMEOUT = 8
+QR_REQUEST_TIMEOUT = 30
 DONE_DELAY = 0.5
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 BROWSER_DISABLE_ENV = "LAFIX_NO_BROWSER"
@@ -46,7 +46,7 @@ class LoginError(Exception):
 
 def qr_svg(url: str) -> str:
     """Return the QR code for ``url`` as an SVG data URI."""
-    code = QRCode(border=2)
+    code = QRCode(border=4)
     code.add_data(url)
     code.make()
     matrix = code.get_matrix()
@@ -336,16 +336,23 @@ class WebLoginWizard:
     async def start_qr(self) -> None:
         self.error = None
         self._stop_qr()
-        client = await self._ensure_client()
         try:
-            qr_login = await client.qr_login()
+            client = await asyncio.wait_for(self._ensure_client(), QR_REQUEST_TIMEOUT)
+            qr_login = await asyncio.wait_for(client.qr_login(), QR_REQUEST_TIMEOUT)
+        except LoginError:
+            raise
+        except ApiIdInvalidError:
+            raise LoginError("Telegram отклонил API ID / API hash. Проверьте данные на my.telegram.org.")
+        except (asyncio.TimeoutError, OSError):
+            raise LoginError("Нет связи с Telegram. Проверьте подключение и повторите запрос QR-кода.")
         except FloodWaitError as exc:
             raise LoginError(
                 f"Слишком много попыток. Попробуйте через {exc.seconds} сек."
             )
         except Exception as exc:
-            logger.warning("Unable to start QR login: %s", exc)
-            raise LoginError("Не удалось получить QR-код. Попробуйте ещё раз.")
+            reason = type(exc).__name__
+            logger.warning("Unable to start QR login: %s", reason)
+            raise LoginError(f"Не удалось получить QR-код ({reason}). Попробуйте ещё раз.")
 
         self.qr_login_obj = qr_login
         self.qr_image = qr_svg(qr_login.url)
@@ -362,11 +369,12 @@ class WebLoginWizard:
         try:
             while self.qr_login_obj is qr_login and self.step == "qr":
                 try:
-                    await qr_login.wait(QR_POLL_TIMEOUT)
+                    # HerokuTL uses the expiry supplied by Telegram by default.
+                    await qr_login.wait()
                 except asyncio.TimeoutError:
                     if self.qr_login_obj is not qr_login or self.step != "qr":
                         return
-                    await qr_login.recreate()
+                    await asyncio.wait_for(qr_login.recreate(), QR_REQUEST_TIMEOUT)
                     if self.qr_login_obj is qr_login:
                         self.qr_image = qr_svg(qr_login.url)
                     continue

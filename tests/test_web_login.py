@@ -36,6 +36,7 @@ class FakeQRLogin:
         self.recreates = 0
 
     async def wait(self, timeout=None):
+        self.timeout = timeout
         self.waits += 1
         if self.waits == 1:
             raise asyncio.TimeoutError()
@@ -252,6 +253,15 @@ class WizardFlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wizard.step, "done")
         heroku._check_bot.assert_not_awaited()
 
+    async def test_qr_reports_request_failure(self):
+        _, wizard = self.make_wizard()
+        client = await wizard._ensure_client()
+        client.qr_login = AsyncMock(side_effect=ConnectionError())
+        with self.assertRaisesRegex(web_login.LoginError, "Нет связи"):
+            await wizard.start_qr()
+        self.assertIsNone(wizard.state()["qr"])
+        self.assertIsNone(wizard._qr_task)
+
     async def test_qr_recreates_and_asks_password(self):
         heroku, wizard = self.make_wizard()
         await wizard.start_qr()
@@ -265,6 +275,7 @@ class WizardFlowTest(unittest.IsolatedAsyncioTestCase):
                 break
         self.assertEqual(wizard.step, "password")
         self.assertEqual(wizard.client.qr.recreates, 1)
+        self.assertIsNone(wizard.client.qr.timeout)
         self.assertIsNone(wizard.state()["qr"])
 
         with patch("heroku.database.Database", FakeDB):
