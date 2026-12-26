@@ -11,6 +11,8 @@
 
 <p align="center">
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/hero-mobile-dark.svg">
+    <source media="(max-width: 600px)" srcset="assets/readme/hero-mobile-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
     <img src="assets/readme/hero-light.svg" alt="lafix — modular Telegram userbot" width="840">
   </picture>
@@ -65,26 +67,42 @@
 
 <a id="arch-linux"></a>
 
-**Arch Linux**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/arch-dark.svg">
+    <img src="assets/readme/arch-light.svg" alt="Arch Linux" width="840">
+  </picture>
+</p>
 
 ```bash
-sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+sudo pacman -S --needed \
+  git python python-pip \
+  base-devel ffmpeg file imagemagick
+git clone --branch main \
+  https://github.com/betakanal/lafix
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install \
+  -r requirements.txt
 python -m heroku
 ```
 
 <a id="ubuntu--debian"></a>
 
-**Ubuntu / Debian**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ubuntu-dark.svg">
+    <img src="assets/readme/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
+  </picture>
+</p>
 
 ```bash
 sudo apt update
-sudo apt install -y git python3 python3-venv
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+sudo apt install -y \
+  git python3 python3-venv
+git clone --branch main \
+  https://github.com/betakanal/lafix
 cd lafix
 ./install.sh
 ```
@@ -92,11 +110,13 @@ cd lafix
 **Manual installation on other systems:**
 
 ```bash
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone --branch main \
+  https://github.com/betakanal/lafix
 cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install \
+  -r requirements.txt
 python -m heroku
 ```
 
@@ -119,7 +139,8 @@ python -m heroku
 </p>
 
 ```bash
-git clone --branch main https://github.com/betakanal/lafix.git lafix
+git clone --branch main \
+  https://github.com/betakanal/lafix
 cd lafix
 ./docker.sh
 ```
