@@ -42,7 +42,7 @@ from herokutl.tl.types import (
 )
 
 from .. import loader, main, utils, version
-from ..update_history import bot_revisions, change_summary, update_target
+from ..update_history import change_summary, history_bridge, pending_updates, update_target
 from .._internal import restart, run_exit_flushers
 from ..inline.types import BotInlineCall, InlineCall
 
@@ -188,8 +188,7 @@ class UpdaterMod(loader.Module):
                 )
 
             current = repo.head.commit.hexsha
-            incoming = f"{current}..{target_ref}"
-            commits = bot_revisions(repo, incoming).splitlines()
+            commits = pending_updates(repo, current, target_ref)
             total = len(commits)
             latest = commits[0] if commits else current
             if not total and not preview:
@@ -544,12 +543,19 @@ class UpdaterMod(loader.Module):
                 if current == target:
                     return False
 
+                bridge = None
                 try:
                     repo.git.merge_base("--is-ancestor", current, target)
                 except GitCommandError as e:
-                    raise RuntimeError(
-                        "Local commits diverged from the lafix update branch"
-                    ) from e
+                    if (
+                        e.status == 1 and branch == "main"
+                        and not repo.head.is_detached and repo.active_branch.name == "main"
+                    ):
+                        bridge = history_bridge(repo, current, target)
+                    if not bridge:
+                        raise RuntimeError(
+                            "Local commits diverged from the lafix update branch"
+                        ) from e
 
                 requirements_changed = bool(
                     repo.git.diff(
@@ -563,6 +569,17 @@ class UpdaterMod(loader.Module):
                     requirements = repo.git.show(f"{target}:requirements.txt")
                     if not self.req_common(requirements):
                         raise RuntimeError("Requirements installation failed")
+
+                if bridge:
+                    # Identical trees: move only the branch ref, never reset files.
+                    if repo.is_dirty(untracked_files=False):
+                        raise RuntimeError("Tracked local changes prevent a safe update")
+                    repo.git.update_ref(f"refs/lafix/backups/{current}", current)
+                    repo.git.update_ref(
+                        "-m", "lafix history migration", "refs/heads/main", bridge, current
+                    )
+                    if bridge == target:
+                        return True
 
                 subprocess.run(
                     ["git", "merge", "--ff-only", target],

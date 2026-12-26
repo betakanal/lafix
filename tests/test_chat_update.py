@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, Mock
 import git
 from git import GitCommandError, Repo
 
-from heroku.update_history import bot_revisions, change_summary, update_target
+from heroku.update_history import change_summary, history_bridge, pending_updates, update_target
 
 
 class UpdateTest(unittest.IsolatedAsyncioTestCase):
@@ -100,6 +100,52 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.bot.download_common())
         self.assertEqual((self.local / "version.txt").read_text(), "second")
         self.assertFalse(await self.bot.download_common())
+
+    async def test_reworded_history(self):
+        from heroku.update_history import _BRIDGE
+
+        def release():
+            (self.remote / "version.txt").write_text("bridge")
+            self.run_git("commit", "-am", "transition", "-m", _BRIDGE)
+
+        release()
+        self.assertTrue(await self.bot.download_common())
+        with Repo(self.local) as repo:
+            old = repo.head.commit.hexsha
+        data = self.local / "settings.json"
+        data.write_text("preserve")
+        self.run_git("checkout", "-b", "rewritten", "HEAD^")
+        self.run_git("commit", "--amend", "-m", "renamed")
+        release()
+        self.run_git("branch", "-f", "main", "HEAD")
+        _, latest, preview = self.bot._get_update_state("main", True, True)
+        self.assertEqual(preview["count"], 1)
+        self.assertTrue(await self.bot.download_common())
+        with Repo(self.local) as repo:
+            self.assertEqual(repo.head.commit.hexsha, latest)
+            self.assertEqual(repo.commit(f"refs/lafix/backups/{old}").hexsha, old)
+        self.assertFalse(await self.bot.download_common())
+        self.run_git("checkout", "main")
+        self.commit("next")
+        self.assertTrue(await self.bot.download_common())
+        self.assertEqual(data.read_text(), "preserve")
+        self.assertEqual((self.local / "version.txt").read_text(), "next")
+
+    async def test_changed_bridge_tree_rejected(self):
+        from heroku.update_history import _BRIDGE
+
+        (self.remote / "version.txt").write_text("first bridge")
+        self.run_git("commit", "-am", "transition", "-m", _BRIDGE)
+        self.run_git("checkout", "-b", "alternate", "HEAD^")
+        (self.remote / "version.txt").write_text("different")
+        self.run_git("commit", "-am", "transition", "-m", _BRIDGE)
+        self.run_git("checkout", "main")
+        self.assertTrue(await self.bot.download_common())
+        self.run_git("checkout", "alternate")
+        self.run_git("branch", "-f", "main", "HEAD")
+        with self.assertRaisesRegex(RuntimeError, "diverged"):
+            await self.bot.download_common()
+        self.assertEqual((self.local / "version.txt").read_text(), "first bridge")
 
     async def test_update_preview(self):
         from heroku.update_card import article

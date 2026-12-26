@@ -14,6 +14,40 @@ def bot_revisions(repo, revisions, *options):
     return repo.git.rev_list("--first-parent", *options, revisions, "--", *_PATHS)
 
 
+_BRIDGE = "Lafix-History-Bridge: 982e510-v1"
+
+
+def history_bridge(repo, current, remote):
+    """Recognize only the two copies of the marked transition release."""
+    local = repo.commit(current)
+    if _BRIDGE not in local.message.splitlines() or len(local.parents) != 1:
+        return None
+    candidate = repo.git.log(
+        "--first-parent", "-1", "--format=%H", "--fixed-strings",
+        f"--grep={_BRIDGE}", f"{current}..{remote}",
+    )
+    if not candidate:
+        return None
+    other = repo.commit(candidate)
+    if (
+        local.message == other.message
+        and local.tree == other.tree
+        and len(other.parents) == 1
+        and local.parents[0].tree == other.parents[0].tree
+    ):
+        return candidate
+    return None
+
+
+def pending_updates(repo, current, remote):
+    commits = bot_revisions(repo, f"{current}..{remote}").splitlines()
+    if commits and remote == "origin/main":
+        bridge = history_bridge(repo, current, remote)
+        if bridge and bridge in commits:
+            return commits[:commits.index(bridge) + 1]
+    return commits
+
+
 def update_target(repo, current, remote):
     return bot_revisions(repo, f"{current}..{remote}", "-1") or current
 
