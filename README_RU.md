@@ -1,4 +1,5 @@
 <p align="center">
+  <a href="https://t.me/lafixub"><img src="https://img.shields.io/badge/Channel-%40lafixub-5862c4?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Channel"></a>
   <a href="https://t.me/zewilar"><img src="https://img.shields.io/badge/Telegram-%40zewilar-545a92?style=flat&labelColor=3c4279&logo=telegram&logoColor=white" alt="Telegram"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-5862c4?style=flat&labelColor=3c4279&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Powered%20by-Telethon-545a92?style=flat&labelColor=3c4279" alt="Telethon">
@@ -17,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="#установка">Установка</a> · <a href="#вход">Вход</a> · <a href="#обновление">Обновление</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README.md">English</a>
+  <a href="#установка">Установка</a> · <a href="#вход">Вход</a> · <a href="#обновление">Обновление</a> · <a href="https://t.me/lafixub">Канал</a> · <a href="https://t.me/zewilar">@zewilar</a> · <a href="README.md">English</a>
 </p>
 
 <p align="center">
@@ -65,7 +66,12 @@
 
 <a id="arch-linux"></a>
 
-**Arch Linux**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/arch-dark.svg">
+    <img src="assets/readme/ru/arch-light.svg" alt="Arch Linux" width="840">
+  </picture>
+</p>
 
 ```bash
 sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
@@ -79,7 +85,12 @@ python -m heroku
 
 <a id="ubuntu--debian"></a>
 
-**Ubuntu / Debian**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/ubuntu-dark.svg">
+    <img src="assets/readme/ru/ubuntu-light.svg" alt="Ubuntu / Debian" width="840">
+  </picture>
+</p>
 
 ```bash
 sudo apt update
@@ -89,7 +100,14 @@ cd lafix
 ./install.sh
 ```
 
-**Ручная установка на других системах:**
+<a id="ручная-установка"></a>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/manual-dark.svg">
+    <img src="assets/readme/ru/manual-light.svg" alt="Ручная установка" width="840">
+  </picture>
+</p>
 
 ```bash
 git clone --branch main https://github.com/betakanal/lafix.git lafix
@@ -168,6 +186,6 @@ git diff --check
   </picture>
 </p>
 
-<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a></p>
+<p align="center"><a href="https://github.com/betakanal/lafix">github.com/betakanal/lafix</a> · <a href="https://t.me/lafixub">t.me/lafixub</a></p>
 
 <p align="center"><strong>CopyLeft 2026</strong></p>
