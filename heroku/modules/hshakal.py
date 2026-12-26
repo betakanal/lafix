@@ -107,7 +107,7 @@ class HShakalMod(loader.Module):
         async with self._jobs:
             status = await utils.answer(message, self.strings["downloading"])
             try:
-                with tempfile.TemporaryDirectory(prefix="ratko-shakal-") as temp_dir:
+                with tempfile.TemporaryDirectory(prefix="lafix-shakal-") as temp_dir:
                     temp_path = Path(temp_dir)
                     suffix = Path(getattr(media_file, "name", "") or "").suffix
                     input_path = temp_path / f"input{suffix or self._suffix(mime_type)}"

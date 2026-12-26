@@ -20,9 +20,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                     prefix="<", build="—", commit=None, status="—",
                     os="Arch Linux", kernel="5.15", python="3.14", tl="1")
         with Image.open(cards.render(data, info=True)[0]) as image:
-            self.assertEqual(image.size, (1120, 490))
+            self.assertEqual(image.size, (1080, 430))
             self.assertEqual(image.mode, "RGB")
-            self.assertEqual(image.getpixel((0, 0)), (16, 14, 25))
+            self.assertEqual(image.getpixel((0, 0)), (57, 38, 92))
         rich = article(data, True, tl.InputPhoto(1, 2, b"ref"))
         self.assertEqual(rich.blocks[0].photo_id, rich.photos[0].id)
         self.assertEqual(len(rich.blocks), 3)
@@ -117,7 +117,7 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         sample["os"] = "Long distribution name " * 10
         result, = cards.render(sample, ru=False)
         with Image.open(result) as img:
-            self.assertEqual(img.size, (1120, 1066))
+            self.assertEqual(img.size, (1080, 986))
             img.verify()
 
     async def test_local_render_and_delivery(self):
@@ -160,9 +160,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         )
         image, = cards.render(data, ru=True, update=True)
         with Image.open(image) as img:
-            self.assertEqual(img.size, (1120, 306))
+            self.assertEqual(img.size, (1080, 266))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
+            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
         rich = article(data, True)
         self.assertEqual(len(rich.blocks), 4)
         self.assertIn(b"aaaaaaaa", bytes(rich))
@@ -193,9 +193,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
 
         image, = cards.render({"modules": 22}, ru=True, help_mode=True)
         with Image.open(image) as img:
-            self.assertEqual(img.size, (1120, 306))
+            self.assertEqual(img.size, (1080, 266))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
+            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
         rich = help_article(
             '<tg-emoji emoji-id=5870772616305839506>👥</tg-emoji> <b>22 модулей доступно, 0 скрыто:</b>',
             [("Встроенные модули", [("Help", ["help", "helphide"])])],
@@ -251,9 +251,9 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(call.kwargs["reply_to"], 17)
         self.assertIn("5296772128643787376", call.kwargs["caption"])
         with Image.open(call.args[1]) as img:
-            self.assertEqual(img.size, (1120, 1066))
+            self.assertEqual(img.size, (1080, 986))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
+            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
         msg.delete.assert_awaited_once()
 
     def test_system_banner_and_article(self):
@@ -271,11 +271,11 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             modules=23,
         )
         with Image.open(cards.system_card(data, True)) as img:
-            self.assertEqual(img.size, (1120, 664))
+            self.assertEqual(img.size, (1080, 624))
             self.assertEqual(img.mode, "RGB")
-            self.assertEqual(img.getpixel((0, 0)), (16, 14, 25))
+            self.assertEqual(img.getpixel((0, 0)), (57, 38, 92))
         with Image.open(cards.system_card(data, False)) as img:
-            self.assertEqual(img.size, (1120, 664))
+            self.assertEqual(img.size, (1080, 624))
         rich = system_article(data, True, tl.InputPhoto(1, 2, b"ref"))
         self.assertEqual(len(rich.blocks), 2)
         self.assertIn(b"\xd0\xb4\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8b\xd0\xb5", bytes(rich))

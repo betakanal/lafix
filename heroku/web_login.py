@@ -501,6 +501,9 @@ def build_app(wizard: WebLoginWizard, token: str) -> web.Application:
             charset="utf-8",
         )
 
+    async def font(_request):
+        return web.FileResponse(ASSETS_DIR / "manrope" / "Manrope.ttf")
+
     async def logo(_request):
         try:
             data = (ASSETS_DIR / "logo.png").read_bytes()
@@ -543,6 +546,7 @@ def build_app(wizard: WebLoginWizard, token: str) -> web.Application:
 
     app = web.Application(middlewares=[guard])
     app.router.add_get("/", index)
+    app.router.add_get("/assets/manrope.ttf", font)
     app.router.add_get("/assets/logo.png", logo)
     app.router.add_get("/api/state", state)
     app.router.add_post(
@@ -643,76 +647,126 @@ PAGE = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>lafix — подключение юзербота</title>
+<meta name="theme-color" content="#100e19">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/logo.png?t=__TOKEN__">
 <style>
-:root{--card:#100e19;--ink:#f5efff;--muted:#a79fc0;--line:#2a2540;--line2:#3a3357;--lilac:#d2b6ff;--accent:#b89af9}
+@font-face{font-family:Manrope;src:url("/assets/manrope.ttf?t=__TOKEN__") format("truetype");font-weight:200 800;font-display:swap}
+:root{color-scheme:dark;--ink:#f6f1ff;--muted:#c2b9d3;--accent:#d2b6ff;--mint:#9be6d3;--line:#504661;background:#100e19;color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 14px;background:#0a0812 radial-gradient(900px 520px at 12% -8%,#2b1d4d 0%,transparent 60%),radial-gradient(760px 520px at 105% 110%,#3a255f 0%,transparent 62%);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
-.card{width:min(460px,100%);background:linear-gradient(180deg,#15122a 0%,var(--card) 46%);border:1px solid rgba(184,154,249,.16);border-radius:26px;padding:26px 26px 20px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
-.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.logo{width:58px;height:58px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(184,154,249,.35),0 10px 26px rgba(0,0,0,.45)}
-.brand{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1}
-.sub{color:var(--muted);font-size:14px;margin-top:3px}
-.steps{display:flex;gap:8px;list-style:none;margin:0 0 20px;padding:0}
-.steps li{flex:1;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);border-radius:999px;padding:7px 10px;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.steps li.active{color:#161226;background:linear-gradient(135deg,#d2b6ff,#9a7bff);border-color:transparent;font-weight:700}
-.steps li.done{color:var(--lilac);border-color:rgba(184,154,249,.4)}
-h2{margin:0 0 8px;font-size:21px;font-weight:700;letter-spacing:-.2px}
-.lead{margin:0 0 16px;color:#cbc2e3;font-size:14.5px;line-height:1.45}
-.lead a{color:var(--lilac)}
-.muted{color:var(--muted)}
-.small{font-size:12.5px;line-height:1.4}
-label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 12px;letter-spacing:.2px}
-input{display:block;width:100%;margin-top:6px;background:#0c0a17;border:1px solid var(--line2);color:var(--ink);border-radius:13px;padding:13px 14px;font-size:15.5px;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}
-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(184,154,249,.18)}
-input::placeholder{color:#6c6686}
-.btn{display:block;width:100%;border:0;border-radius:13px;padding:13px 16px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:filter .15s,transform .05s}
-.btn:active{transform:translateY(1px)}
-.btn[disabled]{opacity:.55;cursor:default}
-.primary{background:linear-gradient(135deg,#d2b6ff 0%,#a785ff 100%);color:#17122a;box-shadow:0 10px 26px rgba(150,110,255,.28)}
-.primary:hover{filter:brightness(1.06)}
-.ghost{margin-top:10px;background:transparent;border:1px solid var(--line2);color:#d7cdea;font-weight:600;font-size:14px}
-.ghost:hover{border-color:var(--accent)}
-.err{display:none;margin:0 0 12px;padding:10px 13px;border-radius:12px;background:rgba(255,96,128,.12);border:1px solid rgba(255,96,128,.35);color:#ffb7c5;font-size:13.5px;line-height:1.35;word-break:break-word}
-.err.show{display:block}
-.err.ok{background:rgba(120,230,180,.1);border-color:rgba(120,230,180,.3);color:#a9f0cf}
-.tabs{display:flex;gap:6px;background:#0c0a17;border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px}
-.tab{flex:1;border:0;border-radius:10px;padding:9px 8px;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.tab.active{background:linear-gradient(135deg,#d2b6ff,#a785ff);color:#17122a}
-.qr-wrap{display:flex;justify-content:center;margin:4px auto 12px;background:#fff;border-radius:18px;padding:10px;width:max-content;box-shadow:0 14px 40px rgba(0,0,0,.45)}
-#qr-img{display:block;width:210px;height:210px;image-rendering:pixelated}
-#pane-qr .small{text-align:center}
-.done{text-align:center;padding:8px 0 6px}
-.check{width:74px;height:74px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:#17122a;background:linear-gradient(135deg,#c8ffdd,#7de2ae);box-shadow:0 12px 34px rgba(90,220,160,.3)}
-.done .lead{margin-bottom:4px}
-footer{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);color:#6f6889;font-size:11.5px;text-align:center;letter-spacing:.2px}
-[hidden]{display:none !important}
-code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-size:12.5px}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:clamp(16px,4vw,60px);background:radial-gradient(ellipse at 18% 14%,#39265c80,transparent 55%),radial-gradient(ellipse at 90% 90%,#28204288,transparent 52%),#100e19}
+.card{width:min(940px,100%);display:grid;grid-template-columns:42% minmax(0,1fr);padding:10px;background:#201c2d;border-radius:40px;box-shadow:0 22px 80px #09071355,inset 0 0 0 1px #ffffff0e;min-width:0}
+.cover{position:relative;isolation:isolate;overflow:hidden;border-radius:31px;background:radial-gradient(ellipse at 70% 38%,#664294,#39265c 70%);display:flex;flex-direction:column;justify-content:space-between;padding:32px;min-height:524px}
+.top{display:flex;align-items:center;gap:13px}
+.logo{width:54px;height:54px;border-radius:50%;box-shadow:0 0 0 2px #d2b6ff40}
+.brand{font-size:36px;line-height:1;font-weight:800;letter-spacing:-1.6px}
+.art{position:absolute;width:100%;left:0;top:50%;transform:translateY(-50%);z-index:-1}
+.cover p{margin:0;font-size:20px;font-weight:700;letter-spacing:-.5px}
+.cover small{display:block;color:#ded1f5;margin-top:4px;font-size:14px}
+.content{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:32px clamp(26px,4.3vw,56px)}
+.steps{display:flex;list-style:none;margin:0 0 32px;padding:0;gap:7px}
+.steps li{flex:1;min-width:0;font-size:12px;color:#b8afcb;font-weight:700}
+.steps li:before{content:"";display:block;margin-bottom:8px;height:5px;background:#433b54;border-radius:12px}
+.steps .active{color:var(--accent)}
+.steps .done{color:var(--mint)}
+.steps .active:before,.steps .done:before{background:currentColor}
+h2{font-size:clamp(24px,3vw,31px);line-height:1.2;letter-spacing:-.9px;margin:0 0 20px;font-weight:800}
+.lead{margin:0 0 19px;font-size:14px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.lead a{color:var(--accent);font-weight:700}
+.tabs{display:flex;background:#151220;padding:5px;border-radius:28px;margin-bottom:22px}
+button,input{font:inherit}
+button{border:0;cursor:pointer;font-weight:750;transition:background-color .16s}
+button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.tab{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;font-size:14px;min-height:44px;border-radius:24px;background:transparent;color:var(--muted)}
+.tab.active{color:#f1e8ff;background:#513b74}
+.tab svg,footer svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+label{display:block;margin-bottom:18px;color:#e1d9f0;font-size:14px;font-weight:650}
+input{display:block;width:100%;margin-top:7px;padding:14px 17px;min-height:54px;font-size:16px;font-weight:550;background:#181423;border:1px solid #655977;border-radius:16px;outline:none;color:var(--ink)}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #d2b6ff33}
+input::placeholder{color:#a198b4}
+.btn{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;min-height:54px;border-radius:32px;padding:12px;font-size:15px}
+.primary{background:var(--accent);color:#2b154a}
+.primary:after{content:"";width:19px;height:16px;background:currentColor;clip-path:polygon(0 44%,80% 44%,50% 9%,58% 0,100% 50%,58% 100%,50% 91%,80% 56%,0 56%)}
+.primary:hover{background:#e0cbff}
+.ghost{margin-top:8px;color:var(--accent);background:transparent}
+.ghost:hover,.tab:not(.active):hover{background:#332c45}
+button:disabled{opacity:.6;cursor:wait}
+.err,#offline{display:none;color:#ffbdd0;background:#472c40;border-radius:14px;padding:12px 14px;margin:0 0 15px;font-size:14px;overflow-wrap:anywhere}
+.err.show,#offline.show{display:block}
+.err.ok{background:#233f3e;color:var(--mint)}
+.small,#loading{color:var(--muted);font-size:13px}
+.qr-wrap{max-width:100%;width:236px;margin:auto;padding:12px;background:white;border-radius:20px}
+#qr-img{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+#pane-qr .small,.step.done{text-align:center}
+.check{display:grid;place-items:center;margin:0 auto 20px;background:var(--mint);color:#163937;font-size:42px;width:80px;height:80px;border-radius:50%}
+footer{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:28px;color:#bfb5d2;font-size:12px}
+footer svg{color:var(--mint);width:16px}
+@media(max-width:760px){
+ body{padding:14px}
+ .card{max-width:500px;grid-template-columns:100%;border-radius:32px;padding:8px}
+ .cover{padding:20px 22px;min-height:132px;border-radius:25px}
+ .logo{width:40px;height:40px}.brand{font-size:30px}
+ .cover p{font-size:15px}.cover small{display:none}
+ .art{left:auto;right:-10px;width:44%;max-width:182px}
+ .content{padding:24px 16px 14px}
+ .steps{margin-bottom:24px}.steps li{font-size:11px}
+ footer{margin-top:22px}
+}
+@media(max-width:370px){
+ body{padding:6px}.content{padding-inline:10px}.tab{font-size:13px;gap:4px}
+ .cover{padding:18px 14px}.cover p{font-size:13px}.steps li{font-size:10px}
+}
 </style>
 </head>
 <body>
 <main class="card">
-  <header class="top">
-    <img class="logo" src="/assets/logo.png?t=__TOKEN__" alt="lafix">
-    <div>
-      <div class="brand">lafix</div>
-      <div class="sub">Подключение юзербота</div>
-    </div>
-  </header>
-
-  <ol class="steps">
-    <li>API</li>
-    <li>Telegram</li>
-    <li>Готово</li>
+  <aside class="cover">
+    <header class="top"><img class="logo" src="/assets/logo.png?t=__TOKEN__" alt=""><div class="brand">lafix</div></header>
+    <svg class="art" viewBox="0 0 400 370" aria-hidden="true">
+      <defs>
+        <radialGradient id="orb" cx=".33" cy=".24" r=".78">
+          <stop stop-color="#e0caff"/><stop offset=".48" stop-color="#ad85eb"/><stop offset=".84" stop-color="#7446bb"/><stop offset="1" stop-color="#58379b"/>
+        </radialGradient>
+        <linearGradient id="fold" x2=".8" y2="1"><stop stop-color="#fefaff"/><stop offset="1" stop-color="#e5d7ff"/></linearGradient>
+        <path id="spark" d="M0-30Q3-3 30 0Q3 3 0 30Q-3 3-30 0Q-3-3 0-30"/>
+        <path id="wave" d="M-20 205Q90 305 213 215T425 124" fill="none"/>
+      </defs>
+      <g stroke="#d9bcff" opacity=".32" stroke-width="1.1">
+        <use href="#wave" y="-36"/><use href="#wave" y="-28"/><use href="#wave" y="-20"/><use href="#wave" y="-12"/><use href="#wave" y="-4"/><use href="#wave" y="4"/><use href="#wave" y="12"/><use href="#wave" y="20"/><use href="#wave" y="28"/><use href="#wave" y="36"/>
+      </g>
+      <g transform="rotate(-24 200 185)">
+        <ellipse cx="200" cy="185" rx="199" ry="57" fill="none" stroke="#dac6fd" stroke-width="1.6"/>
+        <circle cx="200" cy="185" r="118" fill="url(#orb)"/>
+        <path d="M1 185a199 57 0 0 0 398 0" fill="none" stroke="#e5d3ff" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 -8)">
+        <path fill="#8c66cc" d="m153 191 20 66 38-38 61-96z"/>
+        <path fill="#ba9ae9" d="m173 257 5-48 40 7z"/>
+        <path fill="url(#fold)" d="M104 174 281 104Q294 99 290 116L257 250Q254 261 244 254L178 209 260 133Q264 128 256 132L153 191 104 182Q94 179 104 174"/>
+      </g>
+      <use href="#spark" transform="translate(75 83)" fill="#ffbcda"/>
+      <use href="#spark" transform="translate(333 259) scale(1.12)" fill="#9be6d3"/>
+      <use href="#spark" transform="translate(298 53) scale(.55)" fill="#eadbff"/>
+      <use href="#spark" transform="translate(95 302) scale(.52)" fill="#cbbdfc"/>
+      <circle cx="48" cy="215" r="5" fill="#9be6d3"/><circle cx="348" cy="145" r="5" fill="#ffbcda"/>
+    </svg>
+    <div><p>Подключение юзербота</p><small>Настройка на этом устройстве</small></div>
+  </aside>
+  <div class="content">
+  <ol class="steps" aria-label="Этапы подключения">
+    <li>API</li><li>Telegram</li><li>Бот</li><li>Готово</li>
   </ol>
-
+  <div id="loading" role="status">Загружаем настройки…</div>
+  <div id="offline" role="alert">Нет связи с lafix. Проверьте терминал. Повторяем подключение…</div>
   <section class="step" id="step-api" hidden>
     <h2>Данные приложения</h2>
     <p class="lead">Укажите <b>API ID</b> и <b>API hash</b> — их выдаёт Telegram на
       <a href="https://my.telegram.org/apps" target="_blank" rel="noreferrer">my.telegram.org/apps</a>.</p>
     <form id="form-api" autocomplete="off">
       <label>API ID<input id="api-id" inputmode="numeric" placeholder="1234567" required></label>
-      <label>API hash<input id="api-hash" placeholder="0123456789abcdef0123456789abcdef" maxlength="32" spellcheck="false" required></label>
-      <div class="err" data-err></div>
+      <label>API hash<input id="api-hash" type="password" placeholder="32 символа" maxlength="32" spellcheck="false" required></label>
+      <div class="err" data-err role="status"></div>
       <button class="btn primary" type="submit">Продолжить</button>
     </form>
   </section>
@@ -720,14 +774,15 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
   <section class="step" id="step-login" hidden>
     <h2>Вход в Telegram</h2>
     <div class="tabs">
-      <button class="tab active" data-tab="phone" type="button">По номеру</button>
-      <button class="tab" data-tab="qr" type="button">QR-код</button>
+      <button class="tab active" data-tab="phone" type="button" aria-controls="pane-phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>По номеру</button>
+      <button class="tab" data-tab="qr" type="button" aria-controls="pane-qr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 13v4h4v4m3-8v4m-8 4h2m5 0h2"/></svg>QR-код</button>
     </div>
+    <div class="err" id="login-error" data-err role="alert"></div>
     <div id="pane-phone">
-      <p class="lead">Введите номер телефона аккаунта, который подключаем.</p>
+      <p class="lead">Укажите номер телефона в международном формате.</p>
       <form id="form-phone">
-        <label>Номер телефона<input id="phone" type="tel" inputmode="tel" placeholder="+7 999 123-45-67" required></label>
-        <div class="err" data-err></div>
+        <label>Номер телефона<input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 999 123-45-67" required></label>
+        <div class="err" data-err role="status"></div>
         <button class="btn primary" type="submit">Получить код</button>
       </form>
     </div>
@@ -744,7 +799,7 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     <p class="lead">Telegram отправил код на номер <b id="code-phone"></b>. Введите его ниже.</p>
     <form id="form-code">
       <label>Код из Telegram<input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="12345" maxlength="6" required></label>
-      <div class="err" data-err></div>
+      <div class="err" data-err role="status"></div>
       <button class="btn primary" type="submit">Подтвердить</button>
     </form>
     <button class="btn ghost" id="btn-resend" type="button">Отправить код ещё раз</button>
@@ -756,7 +811,7 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     <p class="muted small" id="pwd-hint" hidden></p>
     <form id="form-password">
       <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
-      <div class="err" data-err></div>
+      <div class="err" data-err role="status"></div>
       <button class="btn primary" type="submit">Войти</button>
     </form>
   </section>
@@ -767,7 +822,7 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
       <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">@BotFather</a> командой <code>/newbot</code>.</p>
     <form id="form-bot" autocomplete="off">
       <label>Юзернейм бота<input id="bot" placeholder="@my_lafix_bot" spellcheck="false" required></label>
-      <div class="err" data-err></div>
+      <div class="err" data-err role="status"></div>
       <button class="btn primary" type="submit">Сохранить и продолжить</button>
     </form>
   </section>
@@ -778,7 +833,8 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     <p class="lead" id="done-text">Сессия сохранена. lafix запускается — эту страницу можно закрыть.</p>
   </section>
 
-  <footer>Соединение локальное · страница доступна только на этом устройстве</footer>
+  <footer><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Локальное подключение</footer>
+  </div>
 </main>
 
 <script>
@@ -797,6 +853,8 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
   var lastStep = null;
   var lastError = "";
   var pollTimer = null;
+  var pending = false;
+  var revision = 0;
 
   function $(sel) { return document.querySelector(sel); }
   function $all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
@@ -823,7 +881,7 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
   }
 
   function note(form, text, ok) {
-    var box = form.querySelector("[data-err]");
+    var box = form.id === "form-phone" ? $("#login-error") : form.querySelector("[data-err]");
     if (!box) return;
     box.textContent = text || "";
     box.classList.toggle("show", !!text);
@@ -839,6 +897,8 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
 
   function applyState(s) {
     if (!s) return;
+    $("#loading").hidden = true;
+    $("#offline").classList.remove("show");
     if (s.step !== lastStep) {
       clearNotes();
       lastStep = s.step;
@@ -847,15 +907,19 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     var current = SECTIONS[s.step] || "step-api";
     $all(".step").forEach(function (el) { el.hidden = el.id !== current; });
 
-    var index = s.step === "api" ? 0 : (s.step === "done" ? 2 : 1);
+    var index = s.step === "api" ? 0 : s.step === "bot" ? 2 : s.step === "done" ? 3 : 1;
     $all(".steps li").forEach(function (li, i) {
       li.classList.toggle("done", i < index);
       li.classList.toggle("active", i === index);
+      if (i === index) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
     });
 
     var onQr = s.step === "qr";
     $all(".tab").forEach(function (t) {
-      t.classList.toggle("active", (t.dataset.tab === "qr") === onQr);
+      var selected = (t.dataset.tab === "qr") === onQr;
+      t.classList.toggle("active", selected);
+      t.setAttribute("aria-pressed", String(selected));
     });
     $("#pane-phone").hidden = onQr;
     $("#pane-qr").hidden = !onQr;
@@ -907,12 +971,25 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
+  function setBusy(busy) {
+    pending = busy;
+    revision++;
+    $all("button").forEach(function (b) { b.disabled = busy; });
+  }
+
   function startPolling() {
-    if (pollTimer) return;
+    if (pollTimer || lastStep === "done") return;
+    var checking = false;
+    var failures = 0;
     pollTimer = setInterval(async function () {
+      if (pending || checking) return;
+      checking = true;
+      var epoch = revision;
       try {
         var s = await call("/api/state", null, "GET");
-        if (!s) return;
+        if (!s || epoch !== revision) return;
+        failures = 0;
+        $("#offline").classList.remove("show");
         if (s.step !== lastStep) applyState(s);
         else {
           if (s.step === "qr" && s.qr) {
@@ -921,7 +998,9 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
           }
           if (s.error && s.error !== lastError) { lastError = s.error; pollError(s.error, s); }
         }
-      } catch (e) { /* server closed after login */ }
+      } catch (e) {
+        if (epoch === revision && ++failures >= 2) $("#offline").classList.add("show");
+      } finally { checking = false; }
     }, 1200);
   }
 
@@ -930,8 +1009,8 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
       note(form, "", false);
-      var btn = form.querySelector("button[type=submit]");
-      if (btn) btn.disabled = true;
+      if (pending) return;
+      setBusy(true);
       try {
         var s = await call(path, collect());
         applyState(s);
@@ -939,7 +1018,7 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
         note(form, err.message || "Что-то пошло не так", false);
         if (err.state) applyState(err.state);
       } finally {
-        if (btn) btn.disabled = false;
+        setBusy(false);
       }
     });
   }
@@ -961,6 +1040,8 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
   });
 
   $("#btn-resend").addEventListener("click", async function () {
+    if (pending) return;
+    setBusy(true);
     var form = document.getElementById("form-code");
     note(form, "", false);
     try {
@@ -970,14 +1051,15 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     } catch (err) {
       note(form, err.message || "Не удалось отправить код", false);
       if (err.state) applyState(err.state);
-    }
+    } finally { setBusy(false); }
   });
 
   $all(".tab").forEach(function (tab) {
     tab.addEventListener("click", async function () {
       var target = tab.dataset.tab;
       var current = lastStep === "qr" ? "qr" : "phone";
-      if (target === current) return;
+      if (pending || target === current) return;
+      setBusy(true);
       var form = document.getElementById("form-phone");
       note(form, "", false);
       try {
@@ -986,7 +1068,7 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
       } catch (err) {
         note(form, err.message || "Не удалось переключить способ входа", false);
         if (err.state) applyState(err.state);
-      }
+      } finally { setBusy(false); }
     });
   });
 
@@ -994,7 +1076,10 @@ code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;font-siz
     try {
       var s = await call("/api/state", null, "GET");
       if (s) applyState(s);
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      $("#loading").hidden = true;
+      $("#offline").classList.add("show");
+    }
     startPolling();
   })();
 })();

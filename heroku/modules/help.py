@@ -175,7 +175,9 @@ class Help(loader.Module):
         if not aliases and (alias := getattr(_command, "alias", None)):
             aliases = [alias]
 
-        return aliases or []
+        # Keep old command names callable without advertising retired branding.
+        legacy = {"lafix": {"ratko", "heroku"}, "ch_lafix_bot": {"ch_ratko_bot", "ch_heroku_bot"}}
+        return [a for a in aliases or [] if a not in legacy.get(command, ())]
 
     async def modhelp(self, message: Message, args: str):
         exact = True

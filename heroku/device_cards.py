@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 W = 1080
-BG = "#100e19"
+BG = "#39265c"
 INK = "#f5efff"
 MUTED = "#c3bad8"
 LILAC = "#d2b6ff"
@@ -191,8 +191,7 @@ def ping_card(ms, uptime, ru=True):
             _read(lambda: face.set_variation_by_axes([weight]))
         pen.text((x, y), value, font=face, fill=color, anchor=anchor)
 
-    pen.rounded_rectangle((20, 20, 1100, 324), 52, fill="#39265c")
-    pen.rounded_rectangle((20, 344, 1100, 444), 46, fill="#252035")
+    pen.rectangle((0, 334, 1119, 463), fill="#252035")
     text(70, 88, "lafix   /   Telegram", 36, "#e5d5ff")
     value = f"{ms:.1f}".removesuffix(".0")
     size = min(146, 640 // len(value))
@@ -230,9 +229,8 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         draw.text((x, y), text, fill=color, font=face, anchor=anchor)
 
     def panel(height, color):
-        im = Image.new("RGB", (W, height), BG)
+        im = Image.new("RGB", (W, height), color)
         pen = ImageDraw.Draw(im)
-        pen.rounded_rectangle((0, 0, W-1, height-1), 50, fill=color)
         return im, pen
 
     def sparkle(x, y, r, color):
@@ -243,25 +241,26 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         draw.polygon(points, fill=color)
 
     hero, draw = panel(266, "#39265c")
-    for i in range(16):
-        points = [(x, 132 + (i-7)*8 + 48*math.sin((x-600)/88 + i*.09))
-                  for x in range(601, 1079, 2)]
-        draw.line(points, "#73539f", width=2)
-    sparkle(844, 128, 90, "#eddaff")
-    sparkle(967, 77, 24, "#b9bcff")
-    sparkle(720, 182, 18, "#f8c7eb")
+    if update or help_mode:
+        for i in range(13):
+            points = [(x, 170 + i*7 - 0.00085*(x-650)**2 + 24*math.sin(x/56+i*.1))
+                      for x in range(600, 1080)]
+            draw.line(points, "#705099", width=2)
+        draw.ellipse((749, 39, 937, 227), fill="#d9c2ff")
+    else:
+        for i in range(16):
+            points = [(x, 132 + (i-7)*8 + 48*math.sin((x-600)/88 + i*.09))
+                      for x in range(601, 1079, 2)]
+            draw.line(points, "#73539f", width=2)
+        sparkle(844, 128, 90, "#eddaff")
+        sparkle(967, 77, 24, "#b9bcff")
+        sparkle(720, 182, 18, "#f8c7eb")
     with Image.open(ASSETS / "logo.png") as avatar:
         avatar.thumbnail((152, 152), Image.Resampling.LANCZOS)
         mask = Image.new("L", avatar.size)
         ImageDraw.Draw(mask).ellipse((0, 0, avatar.width-1, avatar.height-1), fill=255)
         hero.paste(avatar, (47, 57), mask)
     if update:
-        draw.rounded_rectangle((540, 0, 1079, 265), 50, fill="#39265c")
-        for i in range(13):
-            points = [(x, 170 + i*7 - 0.00085*(x-650)**2 + 24*math.sin(x/56+i*.1))
-                      for x in range(600, 1080)]
-            draw.line(points, "#705099", width=2)
-        draw.ellipse((749, 39, 937, 227), fill="#d9c2ff")
         if stats["current"] == stats["upcoming"]:
             draw.line([(795, 131), (830, 166), (893, 99)], "#39265c", 16, joint="curve")
         else:
@@ -273,16 +272,8 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(237, 76, "lafix", 64, weight=800)
         label(240, 150, "Обновление" if ru else "Update", 43, "#ecdbff", 750)
         label(240, 209, stats["branch"], 29, "#9be6d3", limit=345)
-        image = Image.new("RGB", (1120, 306), BG)
-        image.paste(hero, (20, 20))
-        return [_image("lafix-update", image)]
+        return [_image("lafix-update", hero)]
     if help_mode:
-        draw.rounded_rectangle((540, 0, 1079, 265), 50, fill="#39265c")
-        for i in range(13):
-            points = [(x, 170 + i*7 - 0.00085*(x-650)**2 + 24*math.sin(x/56+i*.1))
-                      for x in range(600, 1080)]
-            draw.line(points, "#705099", width=2)
-        draw.ellipse((749, 39, 937, 227), fill="#d9c2ff")
         for idx, y in enumerate((84, 118, 152)):
             draw.rounded_rectangle((785 + idx*6, y, 899 + idx*6, y+23), 7, fill="#39265c")
             draw.ellipse((795 + idx*6, y+8, 803 + idx*6, y+16), fill="#9be6d3")
@@ -291,9 +282,7 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
         label(237, 76, "lafix", 64, weight=800)
         label(240, 150, "Помощь" if ru else "Help", 43, "#ecdbff", 750)
         label(240, 209, _module_count(stats["modules"], ru), 29, "#9be6d3", limit=345)
-        image = Image.new("RGB", (1120, 306), BG)
-        image.paste(hero, (20, 20))
-        return [_image("lafix-help", image)]
+        return [_image("lafix-help", hero)]
     label(236, 86, "lafix", 83, weight=800)
     if info:
         label(240, 166, stats["version"], 39, "#ecdbff", weight=800)
@@ -310,9 +299,9 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
                 draw.line((x-180, 38, x-180, 126), "#514762", width=2)
             label(x, 49, title, 29, MUTED, anchor="mm")
             label(x, 105, value, 44, color, 800, "mm", 332)
-        image = Image.new("RGB", (1120, 490), BG)
-        image.paste(hero, (20, 20))
-        image.paste(strip, (20, 306))
+        image = Image.new("RGB", (W, hero.height + strip.height), BG)
+        image.paste(hero, (0, 0))
+        image.paste(strip, (0, hero.height))
         return [_image("lafix-info", image)]
     label(240, 167, stats["os"], 37, "#ecdbff", limit=370)
     label(241, 213, stats["arch"], 27, MUTED, limit=360)
@@ -347,12 +336,11 @@ def render(stats, ru=True, split=False, *, info=False, update=False, help_mode=F
     panels = [hero, resources, runtime]
     if split:
         return [_image(name, im) for name, im in zip(("device", "resources", "runtime"), panels)]
-    gap = 20
-    canvas = Image.new("RGB", (W+2*gap, sum(im.height for im in panels)+4*gap), BG)
-    y = gap
+    canvas = Image.new("RGB", (W, sum(im.height for im in panels)), BG)
+    y = 0
     for im in panels:
-        canvas.paste(im, (gap, y))
-        y += im.height+gap
+        canvas.paste(im, (0, y))
+        y += im.height
     return [_image("lafix", canvas)]
 
 
@@ -459,6 +447,4 @@ def system_card(data, ru=True):
         label(x+18, y+25, title, 14, MUTED, 700)
         value(x+18, y+62, text, card_w-36)
 
-    outer = Image.new("RGB", (1120, inner_h+40), BG)
-    outer.paste(im, (20, 20))
-    return _image("lafix-system", outer)
+    return _image("lafix-system", im)
