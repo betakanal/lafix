@@ -11,6 +11,7 @@
 # 🔑 https://www.gnu.org/licenses/agpl-3.0.html
 
 import getpass
+from collections import deque
 import inspect
 import logging
 import os
@@ -54,6 +55,7 @@ class TestMod(loader.Module):
 
     def __init__(self):
         self._memory = {}
+        self._ping_banners = deque()
         self.config = loader.ModuleConfig(
             loader.ConfigValue(
                 "force_send_all",
@@ -345,11 +347,58 @@ class TestMod(loader.Module):
         except ValueError:
             await utils.answer(message, self.strings["suspend_invalid_time"])
 
+    def _allow_ping_banner(self):
+        now = time.monotonic()
+        while self._ping_banners and now - self._ping_banners[0] >= 60:
+            self._ping_banners.popleft()
+        if len(self._ping_banners) >= 5:
+            return False
+        self._ping_banners.append(now)
+        return True
+
+    async def _ping_text(self, message, ms, uptime, ru):
+        title = "✦ lafix  ·  Telegram"
+        latency, online, unit = (
+            ("Отклик", "Время работы", "мс") if ru else ("Latency", "Uptime", "ms")
+        )
+        rows = (("↗  " + latency, f"{ms:g} {unit}"), ("◷  " + online, uptime))
+        if self.config["rich_mode"]:
+            table = "".join(
+                f"<tr><td><b>{key}</b></td><td><code>{value}</code></td></tr>"
+                for key, value in rows
+            )
+            try:
+                return await utils.answer(
+                    message, rich_message=f"<h2>{title}</h2><table>{table}</table>"
+                )
+            except Exception:
+                logger.debug("Rich ping unavailable", exc_info=True)
+        body = "\n".join(f"<b>{k}</b>   <code>{v}</code>" for k, v in rows)
+        return await utils.answer(message, f"<b>{title}</b>\n<blockquote>{body}</blockquote>")
+
     @loader.command()
     async def ping(self, message: Message):
-        """- Find out your userbot ping"""
+        """Measure Telegram latency. Use -text for a compact report."""
+        text_only = "-text" in utils.get_args_raw(message).split()
         start = time.perf_counter_ns()
         message = await utils.answer(message, self.config["ping_emoji"])
+        ms = round((time.perf_counter_ns() - start) / 10**6, 3)
+        standard = self.config["custom_message"] in (DEFAULT_PING, LEGACY_PING)
+        allow_banner = not text_only and self._allow_ping_banner()
+        if not allow_banner or (standard and not self.config["banner_url"]):
+            lang = str(self._db.get("heroku.translations", "lang", "ru"))
+            ru = lang.startswith(("ru", "tiktok", "pz"))
+            uptime = utils.formatted_uptime()
+            if allow_banner:
+                try:
+                    from ..device_cards import ping_card
+
+                    card = await utils.run_sync(ping_card, ms, uptime, ru)
+                    await message.edit("", file=card)
+                    return
+                except Exception:
+                    logger.debug("Ping banner unavailable", exc_info=True)
+            return await self._ping_text(message, ms, utils.escape_html(uptime), ru)
         banner = str(self.config["banner_url"])
 
         if self.config["banner_url"] and self.config["quote_media"] is True:
@@ -359,7 +408,7 @@ class TestMod(loader.Module):
             banner = None
 
         data = {
-            "ping": round((time.perf_counter_ns() - start) / 10**6, 3),
+            "ping": ms,
             "uptime": utils.formatted_uptime(),
             "ping_hint": (
                 (self.config["hint"]) if random.choice([0, 0, 1]) == 1 else ""

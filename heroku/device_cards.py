@@ -134,6 +134,37 @@ def _image(name, image):
     return out
 
 
+def ping_card(ms, uptime, ru=True):
+    """Render one Telegram round trip with a decorative pulse."""
+    im = Image.new("RGB", (1120, 464), BG)
+    pen = ImageDraw.Draw(im)
+
+    def text(x, y, value, size, color, weight=700, anchor="lm"):
+        face = ImageFont.truetype(str(ASSETS / "manrope/Manrope.ttf"), size)
+        if hasattr(face, "set_variation_by_axes"):
+            _read(lambda: face.set_variation_by_axes([weight]))
+        pen.text((x, y), value, font=face, fill=color, anchor=anchor)
+
+    pen.rounded_rectangle((20, 20, 1100, 324), 52, fill="#39265c")
+    pen.rounded_rectangle((20, 344, 1100, 444), 46, fill="#252035")
+    text(70, 88, "lafix   /   Telegram", 36, "#e5d5ff")
+    value = f"{ms:.1f}".removesuffix(".0")
+    size = min(146, 640 // len(value))
+    text(62, 212, value, size, INK, 800)
+    text(595, 239, "мс" if ru else "ms", 46, LILAC, anchor="rm")
+    mint = "#97e7d6"
+    for radius in (72, 110, 144):
+        pen.ellipse((859-radius, 172-radius, 859+radius, 172+radius),
+                    outline="#604583", width=2)
+    path = [(645, 176), (752, 176), (785, 138), (824, 222), (868, 80),
+            (910, 257), (945, 176), (1034, 176)]
+    pen.line(path, mint, width=10, joint="curve")
+    pen.ellipse((1021, 163, 1047, 189), fill=mint)
+    text(70, 394, "Время работы" if ru else "Uptime", 34, MUTED)
+    text(1050, 394, uptime, min(40, 900 // max(1, len(uptime))), INK, anchor="rm")
+    return _image("lafix-ping", im)
+
+
 def render(stats, ru=True, split=False):
     """Compose the same three panels as a dashboard or standalone images."""
     @lru_cache(maxsize=32)

@@ -12,6 +12,31 @@ from heroku import device_cards as cards
 
 
 class DashboardTest(unittest.IsolatedAsyncioTestCase):
+    async def test_ping_window_and_text(self):
+        from collections import deque
+        import time
+
+        source = Path("heroku/modules/test.py").read_text(encoding="utf8")
+        module = ast.parse(source)
+        methods = [node for node in ast.walk(module)
+                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   and node.name in ("_allow_ping_banner", "_ping_text")]
+        answer = AsyncMock()
+        ns = dict(time=time, utils=SimpleNamespace(answer=answer), logger=Mock())
+        exec(compile(ast.Module(methods, []), "ping", "exec"), ns)
+        bot = SimpleNamespace(_ping_banners=deque(), config={"rich_mode": True})
+        with patch.object(time, "monotonic", side_effect=[0, 1, 2, 3, 4, 59, 60, 60]):
+            self.assertEqual([ns["_allow_ping_banner"](bot) for _ in range(8)],
+                             [True]*5 + [False, True, False])
+        await ns["_ping_text"](bot, None, 42, "1:00", True)
+        self.assertIn("<table>", answer.await_args.kwargs["rich_message"])
+        answer.side_effect = [ValueError(), None]
+        await ns["_ping_text"](bot, None, 42, "1:00", True)
+        self.assertIn("<blockquote>", answer.await_args.args[1])
+        self.assertIn("42 мс", answer.await_args.args[1])
+        with Image.open(cards.ping_card(42, "1:00")) as image:
+            self.assertEqual(image.size, (1120, 464))
+
     def test_cpu_ticks(self):
         start = Mock()
         start._asdict.return_value = dict(user=1, idle=5)
