@@ -343,7 +343,7 @@ class List(InlineUnit):
                     await inline_query.answer(
                         [
                             await inline_query.builder.article(
-                                title="Ratko",
+                                title="lafix",
                                 text=(
                                     "☃️"
                                     if unit.get("premium_emoji_pre_edit")

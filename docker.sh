@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${RATKO_REPO_URL:-https://github.com/unsidogandon/ratko.git}"
+REPO_URL="${RATKO_REPO_URL:-https://github.com/betakanal/ratko-upgrade.git}"
 REPO_REF="${RATKO_REPO_REF:-main}"
 APP_DIR="${RATKO_APP_DIR:-ratko}"
 
@@ -43,4 +43,4 @@ if ! docker compose run --rm --entrypoint sh worker -c \
         python -m heroku --root --data-root /data --no-git --sandbox
 fi
 docker compose up -d
-printf 'Ratko is running. Use `docker compose logs -f worker` for logs.\n'
+printf 'lafix is running. Use `docker compose logs -f worker` for logs.\n'

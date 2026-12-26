@@ -35,7 +35,7 @@ ALL_INVOKES = [
 
 @loader.tds
 class HerokuSettingsMod(loader.Module):
-    """Advanced settings for Ratko Userbot"""
+    """Advanced settings for lafix Userbot"""
 
     strings = {"name": "RatkoSettings"}
 

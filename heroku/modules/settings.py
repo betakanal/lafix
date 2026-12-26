@@ -10,7 +10,6 @@
 # You can redistribute it and/or modify it under the terms of the GNU AGPLv3
 # 🔑 https://www.gnu.org/licenses/agpl-3.0.html
 
-import getpass
 
 import herokutl
 from herokutl.tl.types import Message, User
@@ -112,24 +111,23 @@ class CoreMod(loader.Module):
         )
 
     @loader.command(
-        alias="heroku",
-        ru_doc="Информация о Ratko-Upgrade",
-        en_doc="Information about Ratko-Upgrade",
-        ua_doc="Інформація про Ratko-Upgrade",
-        de_doc="Informationen über Ratko-Upgrade",
+        aliases=["ratko", "heroku"],
+        ru_doc="Информация о lafix",
+        en_doc="Information about lafix",
+        ua_doc="Інформація про lafix",
+        de_doc="Informationen über lafix",
     )
-    async def ratkocmd(self, message: Message):
+    async def lafixcmd(self, message: Message):
         git_hash = utils.get_git_hash()
         build = f"#{git_hash[:7]}" if git_hash else "Unknown"
 
         if self.config["rich_mode"]:
             rich_message = self.strings["rich_ratko_message"].format(
-                platform="☃️",
+                platform="✦",
                 version=".".join(map(str, version.__version__)),
                 build=build,
                 htl_version=herokutl.__version__,
                 layer=herokutl.tl.alltlobjects.LAYER,
-                current_user=getpass.getuser(),
                 banner_url="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",
             )
             await utils.answer(
@@ -142,7 +140,7 @@ class CoreMod(loader.Module):
         await utils.answer(
             message,
             self.strings["ratko"].format(
-                "☃️",
+                "✦",
                 *version.__version__,
                 build,
             ),
@@ -576,7 +574,7 @@ class CoreMod(loader.Module):
     async def installationcmd(self, message: Message):
         """| Guide of installation"""
         await self.inline.form(
-            "<b>Use the maintained Ratko installation guide.</b>",
+            "<b>Use the maintained lafix installation guide.</b>",
             message,
             reply_markup=self._markup(),
             photo="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png",

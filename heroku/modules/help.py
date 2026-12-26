@@ -27,9 +27,9 @@ logger = logging.getLogger(__name__)
 OLD_CORE_EMOJI = "<tg-emoji emoji-id=4974681956907221809>▪️</tg-emoji>"
 OLD_PLAIN_EMOJI = "<tg-emoji emoji-id=4974508259839836856>▪️</tg-emoji>"
 OLD_EMPTY_EMOJI = "<tg-emoji emoji-id=5100652175172830068>🟠</tg-emoji>"
-MODULE_EMOJI = "☃️"
+MODULE_EMOJI = "◆"
 OLD_DESC_ICON = "<tg-emoji emoji-id=5188377234380954537>🪐</tg-emoji>"
-DESC_ICON = "<tg-emoji emoji-id=5471950641918121951>🌘</tg-emoji>"
+DESC_ICON = "✦"
 
 
 @loader.tds
@@ -104,9 +104,11 @@ class Help(loader.Module):
             "empty_emoji": OLD_EMPTY_EMOJI,
         }
         for option, old_value in migrations.items():
-            if self.config[option] == old_value:
+            if self.config[option] in (old_value, "☃️"):
                 self.config[option] = MODULE_EMOJI
-        if self.config["desc_icon"] == OLD_DESC_ICON:
+        if self.config["desc_icon"] in (
+            OLD_DESC_ICON, "<tg-emoji emoji-id=5471950641918121951>🌘</tg-emoji>"
+        ):
             self.config["desc_icon"] = DESC_ICON
 
     def _get_banner_url(self, doc: str):
@@ -426,6 +428,7 @@ class Help(loader.Module):
             except KeyError:
                 name = getattr(mod, "name", "ERROR")
 
+            name = utils.escape_html(str(name))
             placeholders = utils.module_placeholders(mod.__class__.__name__)
 
             if (
@@ -454,10 +457,10 @@ class Help(loader.Module):
 
             for cmd in commands:
                 if first:
-                    tmp += f": ( {cmd}"
+                    tmp += f"  ·  {cmd}"
                     first = False
                 else:
-                    tmp += f" | {cmd}"
+                    tmp += f"  /  {cmd}"
 
             icommands = []
 
@@ -486,20 +489,19 @@ class Help(loader.Module):
 
             for cmd in icommands:
                 if first:
-                    tmp += f": ( 🤖 {cmd}"
+                    tmp += f"  ·  🤖 {cmd}"
                     first = False
                 else:
-                    tmp += f" | 🤖 {cmd}"
+                    tmp += f"  /  🤖 {cmd}"
 
             for placeholder in placeholders:
                 if first:
-                    tmp += f": ( {{{placeholder}}}"
+                    tmp += f"  ·  {{{placeholder}}}"
                     first = False
                 else:
-                    tmp += f" | {{{placeholder}}}"
+                    tmp += f"  /  {{{placeholder}}}"
 
             if commands or icommands or placeholders:
-                tmp += " )"
                 if core:
                     core_ += [tmp]
                 else:
@@ -550,62 +552,24 @@ class Help(loader.Module):
             await utils.answer_with_media_fallback(message, rich_message=rich_message)
             return
 
-        match True:
-            case _ if only_core:
-                await utils.answer_with_media_fallback(
-                    message,
-                    (
-                        self.config["desc_icon"]
-                        + " {}\n <blockquote expandable>{}</blockquote><blockquote expandable>{}</blockquote>"
-                    ).format(
-                        reply,
-                        "".join(core_),
-                        (
-                            ""
-                            if self.lookup("LoaderMod").fully_loaded
-                            else f"\n\n{self.strings['partial_load']}"
-                        ),
-                    ),
-                    file=banner,
-                    invert_media=self.config["invert_media"],
+        blocks = [f"{self.config['desc_icon']} {reply}"]
+        groups = [
+            (self.strings["rich_core"], core_ if only_core or not only_loaded else []),
+            (self.strings["rich_modules"], [] if only_core else
+             plain_ + (no_commands_ if force else [])),
+        ]
+        for title, items in groups:
+            if items:
+                blocks.append(
+                    f"<b>{title}</b>  ·  {len(items)}\n"
+                    f"<blockquote expandable>{''.join(items).strip()}</blockquote>"
                 )
-            case _ if only_loaded:
-                await utils.answer_with_media_fallback(
-                    message,
-                    (
-                        self.config["desc_icon"]
-                        + " {}\n <blockquote expandable>{}</blockquote><blockquote expandable>{}</blockquote>"
-                    ).format(
-                        reply,
-                        "".join(plain_ + (no_commands_ if force else [])),
-                        (
-                            ""
-                            if self.lookup("LoaderMod").fully_loaded
-                            else f"\n\n{self.strings['partial_load']}"
-                        ),
-                    ),
-                    file=banner,
-                    invert_media=self.config["invert_media"],
-                )
-            case _:
-                await utils.answer_with_media_fallback(
-                    message,
-                    (
-                        self.config["desc_icon"]
-                        + " {}\n <blockquote expandable>{}</blockquote><blockquote expandable>{}</blockquote><blockquote expandable>{}</blockquote>"
-                    ).format(
-                        reply,
-                        "".join(core_),
-                        "".join(plain_ + (no_commands_ if force else [])),
-                        (
-                            ""
-                            if self.lookup("LoaderMod").fully_loaded
-                            else f"\n\n{self.strings['partial_load']}"
-                        ),
-                    ),
-                    file=banner,
-                    invert_media=self.config["invert_media"],
-                )
+        if not self.lookup("LoaderMod").fully_loaded:
+            blocks.append(self.strings["partial_load"])
+        await utils.answer_with_media_fallback(
+            message, "\n\n".join(blocks), file=banner,
+            invert_media=self.config["invert_media"],
+        )
 
     @loader.command(
         ru_doc="| Ссылка на чат помощи",

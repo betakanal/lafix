@@ -54,7 +54,7 @@ os.environ["GIT_ASKPASS"] = "echo"
 
 @loader.tds
 class UpdaterMod(loader.Module):
-    """Updates Ratko and notifies you when an update is available"""
+    """Updates lafix and notifies you when an update is available"""
 
     strings = {"name": "Updater"}
     _GIT_FETCH_INTERVAL = 300
@@ -75,7 +75,7 @@ class UpdaterMod(loader.Module):
             loader.ConfigValue(
                 "GIT_BRANCH",
                 os.environ.get("RATKO_BRANCH", version.DEFAULT_BRANCH),
-                lambda: "Git branch used for Ratko updates",
+                lambda: "Git branch used for lafix updates",
                 validator=loader.validators.RegExp(r"^[A-Za-z0-9._/-]+$"),
             ),
             loader.ConfigValue(
@@ -365,7 +365,7 @@ class UpdaterMod(loader.Module):
             changelog = f.read().split("##")[1].strip()
         if (await self._client.get_me()).premium:
             changelog.replace(
-                "Ratko",
+                "lafix",
                 "<tg-emoji emoji-id=5192765204898783881>🌘</tg-emoji><tg-emoji emoji-id=5195311729663286630>🌘</tg-emoji><tg-emoji emoji-id=5195045669324201904>🌘</tg-emoji>",
             )
 
@@ -498,7 +498,7 @@ class UpdaterMod(loader.Module):
             self.strings["restarting_caption"].format(
                 utils.get_platform_emoji()
                 if self._client.heroku_me.premium
-                else "Ratko"
+                else "lafix"
             ),
         )
 
@@ -560,7 +560,7 @@ class UpdaterMod(loader.Module):
                     repo.git.merge_base("--is-ancestor", current, target)
                 except GitCommandError as e:
                     raise RuntimeError(
-                        "Local commits diverged from the Ratko update branch"
+                        "Local commits diverged from the lafix update branch"
                     ) from e
 
                 requirements_changed = bool(
@@ -710,7 +710,7 @@ class UpdaterMod(loader.Module):
 
             await self.restart_common(msg_obj)
         except Exception as e:
-            logger.exception("Ratko update failed")
+            logger.exception("lafix update failed")
             self._notified = getattr(self, "_pending", None)
             if self.config["autoupdate"]:
                 self.config["autoupdate"] = False
@@ -837,7 +837,7 @@ class UpdaterMod(loader.Module):
                 if title:
                     raw_title = getattr(title, "text", title)
 
-                    if str(raw_title).strip() in {"Heroku", "Ratko"}:
+                    if str(raw_title).strip() in {"Heroku", "Ratko", "lafix"}:
                         ratko_folder_exists = True
 
         if ratko_folder_exists:
@@ -894,7 +894,7 @@ class UpdaterMod(loader.Module):
                 )
             except Exception:
                 logger.critical(
-                    "Can't create Ratko folder. Possible reasons are:\n"
+                    "Can't create lafix folder. Possible reasons are:\n"
                     "- User reached the limit of folders in Telegram\n"
                     "- User got floodwait\n"
                     "Ignoring error and adding folder addition to ignore list\n",
@@ -1057,7 +1057,7 @@ class UpdaterMod(loader.Module):
             text=self.strings["stop_ub_confirm"].format(
                 utils.get_platform_emoji()
                 if self.client.heroku_me.premium
-                else "Ratko"
+                else "lafix"
             ),
             reply_markup=[
                 [

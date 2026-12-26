@@ -123,7 +123,7 @@ class InlineStuff(loader.Module):
                         ),
                         utils.get_platform_emoji()
                         if self._client.heroku_me.premium is True
-                        else "Ratko",
+                        else "lafix",
                     ),
                 )
             case "/profile":

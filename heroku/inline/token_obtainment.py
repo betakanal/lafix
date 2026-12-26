@@ -64,7 +64,7 @@ class TokenObtainment(InlineUnit):
                 return False
 
             for msg in [
-                "Ratko-Upgrade by @zewilar",
+                "lafix by @zewilar",
                 username,
                 "/setuserpic",
                 username,
@@ -228,7 +228,7 @@ class TokenObtainment(InlineUnit):
                     for msg in [
                         "/setinline",
                         button.text,
-                        "user@ratko:~$",
+                        "user@lafix:~$",
                         "/setinlinefeedback",
                         button.text,
                         "Enabled",
@@ -280,7 +280,7 @@ class TokenObtainment(InlineUnit):
             for msg in [
                 "/setinline",
                 username,
-                "user@ratko:~$",
+                "user@lafix:~$",
                 "/setinlinefeedback",
                 username,
                 "Enabled",

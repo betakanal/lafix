@@ -574,7 +574,7 @@ class Module:
             if version.__version__ < ver:
                 _raise(
                     RuntimeError(
-                        f"Library requires Ratko version {'{}.{}.{}'.format(*ver)}+"
+                        f"Library requires lafix version {'{}.{}.{}'.format(*ver)}+"
                     )
                 )
 

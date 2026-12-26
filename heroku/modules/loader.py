@@ -807,7 +807,7 @@ class LoaderMod(loader.Module):
             ver_ = tuple(map(int, ver.split(".")))
             if main.__version__ < ver_:
                 logger.error(
-                    "Module %s requires Ratko %s, current version is %s",
+                    "Module %s requires lafix %s, current version is %s",
                     module_label,
                     ver,
                     ".".join(map(str, main.__version__)),

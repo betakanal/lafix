@@ -40,7 +40,7 @@ CAT_BANNERS = [
     "https://cataas.com/cat/funny?width=900&height=700&fit=cover",
     "https://cataas.com/cat/says/ratko?width=900&height=700&fit=cover&fontSize=28",
 ]
-DEFAULT_INFO_MESSAGE = (
+LEGACY_INFO_MESSAGE = (
     "<blockquote>влд: {me}</blockquote>\n"
     "про ратко\n"
     "<blockquote>ос {os}\n"
@@ -56,6 +56,14 @@ DEFAULT_INFO_MESSAGE = (
     "ос: {os}\n"
     "ядрышко: {kernel}\n"
     "проц: {cpu}</blockquote>"
+)
+DEFAULT_INFO_MESSAGE = (
+    "<b>✦ lafix</b>  ·  {version}\n"
+    "<blockquote>{me}  ·  {prefix}\n"
+    "{os}  ·  Python {python_ver}</blockquote>\n"
+    "<b>◷ {uptime}</b>  ·  <code>{ping} ms</code>\n"
+    "<blockquote>CPU  {cpu_usage}%\nRAM  {ram_usage}\n"
+    "{branch}  ·  {build}\n{upd}</blockquote>"
 )
 MAX_CAT_IMAGE_SIZE = 10 * 1024 * 1024
 
@@ -98,7 +106,7 @@ class HerokuInfoMod(loader.Module):
             ),
             loader.ConfigValue(
                 "ping_emoji",
-                "☃️",
+                "✦",
                 lambda: self.strings["ping_emoji"],
                 validator=loader.validators.String(),
             ),
@@ -134,14 +142,12 @@ class HerokuInfoMod(loader.Module):
     def _get_effective_info_template(
         self, template_key: str = "info_message"
     ) -> str:
+        custom = self.config["custom_message"]
+        if custom and custom not in (DEFAULT_INFO_MESSAGE, LEGACY_INFO_MESSAGE):
+            return custom
         if template_key == "rich_info_message":
-            custom_message = self.config["custom_message"]
-            if not custom_message or custom_message == DEFAULT_INFO_MESSAGE:
-                return self.strings["rich_info_message"]
-
-            return custom_message
-
-        return self.config["custom_message"] or DEFAULT_INFO_MESSAGE
+            return self.strings["rich_info_message"]
+        return DEFAULT_INFO_MESSAGE
 
     def _get_effective_banner(self) -> tuple[str | None, bool]:
         if self.config.get("random_cats"):

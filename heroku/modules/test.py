@@ -36,6 +36,14 @@ for mod in os.scandir(DEBUG_MODS_DIR):
     os.remove(mod.path)
 
 
+LEGACY_PING = "<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji> <b>𝙿𝚒𝚗𝚐: </b><code>{ping}</code><b> 𝚖𝚜 </b>\n<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji><b> 𝚄𝚙𝚝𝚒𝚖𝚎: </b><code>{uptime}</code>"
+DEFAULT_PING = (
+    "<b>✦ lafix</b>  ·  Ping\n"
+    "<blockquote>↗  <code>{ping} ms</code>\n"
+    "◷  <code>{uptime}</code></blockquote>"
+)
+
+
 @loader.tds
 class TestMod(loader.Module):
     """Perform operations based on userbot self-testing"""
@@ -89,7 +97,7 @@ class TestMod(loader.Module):
             ),
             loader.ConfigValue(
                 "custom_message",
-                "<tg-emoji emoji-id=5920515922505765329>⚡️</tg-emoji> <b>𝙿𝚒𝚗𝚐: </b><code>{ping}</code><b> 𝚖𝚜 </b>\n<tg-emoji emoji-id=5900104897885376843>🕓</tg-emoji><b> 𝚄𝚙𝚝𝚒𝚖𝚎: </b><code>{uptime}</code>",
+                DEFAULT_PING,
                 lambda: (
                     self.strings["configping"]
                     + (
@@ -111,7 +119,7 @@ class TestMod(loader.Module):
             ),
             loader.ConfigValue(
                 "ping_emoji",
-                "☃️",
+                "✦",
                 lambda: self.strings["ping_emoji"],
                 validator=loader.validators.String(),
             ),
@@ -299,7 +307,7 @@ class TestMod(loader.Module):
             *main.__version__,
             (
                 " <a"
-                f' href="https://github.com/unsidogandon/ratko/commit/{ghash}">@{ghash[:8]}</a>'
+                f' href="https://github.com/betakanal/ratko-upgrade/commit/{ghash}">@{ghash[:8]}</a>'
                 if ghash
                 else ""
             ),
@@ -365,9 +373,12 @@ class TestMod(loader.Module):
                 else ""
             ),
         }
-        data = await utils.get_placeholders(data, self.config["custom_message"])
+        template = self.config["custom_message"]
+        if template == LEGACY_PING:
+            template = DEFAULT_PING
+        data = await utils.get_placeholders(data, template)
         try:
-            placeholders_msg = self.config["custom_message"].format(**data)
+            placeholders_msg = template.format(**data)
         except KeyError:
             logger.exception("Missing placeholder in custom_message")
             placeholders_msg = "<tg-emoji emoji-id=5210952531676504517>🚫</tg-emoji>"

@@ -62,7 +62,7 @@ class _InlineFormDraft:
 
 @loader.tds
 class HerokuConfigMod(loader.Module):
-    """Interactive configurator for Ratko Userbot"""
+    """Interactive configurator for lafix Userbot"""
 
     strings = {"name": "RatkoConfig"}
 

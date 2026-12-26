@@ -1,20 +1,22 @@
-<img src="assets/logo.png" alt="Ratko-Upgrade" width="220">
+<img src="assets/hero-ru.svg" width="100%" alt="lafix · Модульный юзербот для Telegram">
 
-# Ratko-Upgrade
+<p align="center">
+  <a href="#установка">Установка</a>　·　<a href="https://t.me/zewilar">@zewilar</a>　·　<a href="README.md">English</a>
+</p>
 
-**Автор Ratko-Upgrade** · [@zewilar](https://t.me/zewilar)
-
-Ratko является поддерживаемым Telegram-юзерботом на базе актуальной ветки
+lafix является поддерживаемым Telegram-юзерботом на базе актуальной ветки
 [`coddrago/Heroku:beta`](https://github.com/coddrago/Heroku/tree/beta).
 Пакет Python `heroku` и внутренние пространства имён базы данных сохранены для
 совместимости с существующими модулями, сессиями и резервными копиями.
 
-[English documentation](README.md)
+**Команды** · `8lafix` версия · `8info` система · `8ping` задержка · `8help` модули
+
+Замените `8` на свой префикс. По умолчанию используется точка.
 
 ## Безопасность
 
 Сторонние модули выполняют Python-код с теми же системными и Telegram-правами,
-что и Ratko. Устанавливайте модули только от доверенных разработчиков. Команды
+что и lafix. Устанавливайте модули только от доверенных разработчиков. Команды
 `.terminal` и `.eval` намеренно дают полный доступ владельца, поэтому их нельзя
 разрешать другим пользователям.
 
@@ -26,21 +28,35 @@ Ratko является поддерживаемым Telegram-юзерботом 
 
 ## Установка
 
-Ubuntu и Debian:
+Скачайте HTML и откройте в браузере · [Arch Linux ARM / Ubuntu / Docker](https://github.com/betakanal/ratko-upgrade/raw/refs/heads/main/docs/index.html)
+
+### Arch Linux ARM
+
+```bash
+sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+cd lafix
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m heroku
+```
+
+### Ubuntu / Debian
 
 ```bash
 sudo apt update
 sudo apt install -y git python3 python3-venv
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git ratko
-cd ratko
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+cd lafix
 ./install.sh
 ```
 
 Ручная установка на других системах:
 
 ```bash
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git ratko
-cd ratko
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+cd lafix
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -55,8 +71,8 @@ python -m heroku
 Требуется Docker Compose v2:
 
 ```bash
-git clone --branch main https://github.com/betakanal/ratko-upgrade.git ratko
-cd ratko
+git clone --branch main https://github.com/betakanal/ratko-upgrade.git lafix
+cd lafix
 ./docker.sh
 ```
 
@@ -76,9 +92,9 @@ cd ratko
 ./docker.sh
 ```
 
-Пользователям старой версии Ratko рекомендуется создать бэкап через `.backupall`
+Пользователям старой версии lafix рекомендуется создать бэкап через `.backupall`
 и один раз выполнить старую команду `.update -f` после публикации нового `main`.
-При первом запуске Ratko перенесёт корневые `ratko-*.session` и
+При первом запуске lafix перенесёт корневые `ratko-*.session` и
 `heroku-*.session` в каталог `sessions/` и продолжит читать оба формата.
 
 ## Проверка
@@ -93,6 +109,6 @@ git diff --check
 
 ## Лицензия
 
-Ratko распространяется по лицензии [GNU AGPLv3](LICENSE) и основан на Heroku и
+lafix распространяется по лицензии [GNU AGPLv3](LICENSE) и основан на Heroku и
 Hikka. Их copyright-уведомления и внутренние имена совместимости сохранены.
 Спасибо Codrago, Hikari и разработчикам Telethon/herokutl.

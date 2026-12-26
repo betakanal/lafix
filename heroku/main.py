@@ -1342,7 +1342,7 @@ class Heroku:
 
             if not self.omit_log:
                 logging.debug(
-                    "\nRatko %s #%s (%s) started",
+                    "\nlafix %s #%s (%s) started",
                     ".".join(list(map(str, list(__version__)))),
                     build[:7],
                     upd,
@@ -1370,7 +1370,7 @@ class Heroku:
                         (
                             utils.get_platform_emoji()
                             if client.heroku_me.premium is True
-                            else "Ratko"
+                            else "lafix"
                         ),
                         ".".join(list(map(str, list(__version__)))),
                         build,
@@ -1520,7 +1520,7 @@ class Heroku:
                 )
             )
             sys.stdout.write(
-                "логи сохраняються в ratko.log в корне ратко юзербот\n\n"
+                "Логи lafix сохраняются в ratko.log\n\n"
             )
             sys.stdout.flush()
 

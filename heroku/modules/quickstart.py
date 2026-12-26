@@ -34,7 +34,7 @@ class Quickstart(loader.Module):
             self.strings["base"].format(
                 utils.get_platform_emoji()
                 if self.client.heroku_me.premium is True
-                else "Ratko"
+                else "lafix"
             ),
         )
 
@@ -80,12 +80,12 @@ class Quickstart(loader.Module):
             required_topics = [
                 (
                     "Assets",
-                    "Your Ratko assets will be stored here",
+                    "Your lafix assets will be stored here",
                     5877307202888273539,
                 ),
                 (
                     "Backups",
-                    "Your Ratko backups will be stored here",
+                    "Your lafix backups will be stored here",
                     5877307202888273539,
                 ),
             ]

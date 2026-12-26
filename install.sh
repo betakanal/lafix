@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="Ratko"
+APP_NAME="lafix"
 APP_DIR="${RATKO_APP_DIR:-ratko}"
 MODULE_NAME="heroku"
-REPO_URL="${RATKO_REPO_URL:-${HEROKU_REPO_URL:-https://github.com/unsidogandon/ratko.git}}"
+REPO_URL="${RATKO_REPO_URL:-${HEROKU_REPO_URL:-https://github.com/betakanal/ratko-upgrade.git}}"
 REPO_REF="${RATKO_REPO_REF:-main}"
 VENV_DIR="${RATKO_VENV_DIR:-${HEROKU_VENV_DIR:-.venv}}"
 LOG_FILE="ratko-install.log"
@@ -89,7 +89,7 @@ install_system_packages() {
 			python3-pip \
 			python3-venv
 	elif command -v pacman >/dev/null 2>&1; then
-		sudo_run pacman -Sy --needed --noconfirm \
+		sudo_run pacman -S --needed \
 			base-devel \
 			ffmpeg \
 			file \

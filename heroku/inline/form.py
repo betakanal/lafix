@@ -494,7 +494,7 @@ class Form(InlineUnit):
                     await inline_query.answer(
                         [
                             await inline_query.rich_article(
-                                title="Ratko",
+                                title="lafix",
                                 html=rich_value,
                                 buttons=self.generate_markup(form["uid"]),
                                 id=utils.rand(20),
@@ -522,7 +522,7 @@ class Form(InlineUnit):
                         [
                             await inline_query.builder.document(
                                 form["gif"],
-                                title="Ratko",
+                                title="lafix",
                                 type="gif",
                                 id=utils.rand(20),
                                 text=form_text,
@@ -539,8 +539,8 @@ class Form(InlineUnit):
                         [
                             await inline_query.builder.document(
                                 form["video"],
-                                title="Ratko",
-                                description="Ratko",
+                                title="lafix",
+                                description="lafix",
                                 type="video",
                                 id=utils.rand(20),
                                 text=form_text,
@@ -558,8 +558,8 @@ class Form(InlineUnit):
                         [
                             await inline_query.builder.document(
                                 form["file"],
-                                title="Ratko",
-                                description="Ratko",
+                                title="lafix",
+                                description="lafix",
                                 id=utils.rand(20),
                                 text=form_text,
                                 parse_mode="HTML",
@@ -575,7 +575,7 @@ class Form(InlineUnit):
                     await inline_query.answer(
                         [
                             await inline_query.builder.article(
-                                title="Ratko",
+                                title="lafix",
                                 geo=InputGeoPoint(
                                     lat=form["location"][0],
                                     long=form["location"][1],
@@ -594,7 +594,7 @@ class Form(InlineUnit):
                         [
                             await inline_query.builder.document(
                                 form["audio"]["url"],
-                                title=form["audio"].get("title", "Ratko"),
+                                title=form["audio"].get("title", "lafix"),
                                 type="audio",
                                 id=utils.rand(20),
                                 text=form_text,
@@ -610,7 +610,7 @@ class Form(InlineUnit):
                     await inline_query.answer(
                         [
                             await inline_query.builder.article(
-                                title="Ratko",
+                                title="lafix",
                                 text=form_text,
                                 parse_mode="HTML",
                                 link_preview=False,

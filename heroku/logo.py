@@ -3,15 +3,12 @@ import shutil
 import sys
 
 
-RATKO_ART = [
-    r":::::::::      ::: ::::::::::: :::    ::: :::::::: ",
-    r":+:    :+:   :+: :+:   :+:     :+:   :+: :+:    :+: ",
-    r"+:+    +:+  +:+   +:+  +:+     +:+  +:+  +:+    +:+ ",
-    r"+#++:++#:  +#++:++#++: +#+     +#++:++   +#+    +:+ ",
-    r"+#+    +#+ +#+     +#+ +#+     +#+  +#+  +#+    +#+ ",
-    r"#+#    #+# #+#     #+# #+#     #+#   #+# #+#    #+# ",
-    r"###    ### ###     ### ###     ###    ### ########  ",
-
+LAFIX_ART = [
+    "  ██           ████  ██          ",
+    "  ██    ▄▄▄   ██                 ",
+    "  ██   ▀▀▀██ ██████  ██  ██  ██  ",
+    "  ██  ▄█▀▀██  ██     ██   ████   ",
+    "  ██  ▀█▄▄██  ██     ██  ██  ██  ✦",
 ]
 
 
@@ -58,8 +55,8 @@ def _paint(text: str, rgb: tuple[int, int, int], enabled: bool) -> str:
 
 def _render_art(lines: list[str], enabled: bool) -> str:
     width = max(len(_center_fit_plain(line)) for line in lines)
-    start = (100, 100, 100)
-    end = (255, 255, 255)
+    start = (174, 139, 255)
+    end = (239, 217, 255)
     rendered = []
 
     for line in lines:
@@ -79,8 +76,8 @@ def _render_art(lines: list[str], enabled: bool) -> str:
 
 
 def _render_info(lines: list[str], enabled: bool) -> str:
-    start = (255, 255, 255)
-    end = (100, 100, 100)
+    start = (239, 217, 255)
+    end = (174, 139, 255)
     rendered = []
 
     for line in lines:
@@ -102,12 +99,12 @@ def _render_info(lines: list[str], enabled: bool) -> str:
 def build_startup_logo(build: str, version: str, update: str) -> str:
     enabled = _supports_truecolor()
     info = [
-        f"Version : {version} | coden: ELDA",
-        "Ratko-Upgrade by @zewilar",
+        f"lafix  ·  v{version}  ·  {build}",
+        "@zewilar",
     ]
     return (
         "\n"
-        + _render_art(RATKO_ART, enabled)
+        + _render_art(LAFIX_ART, enabled)
         + "\n\n"
         + _render_info(info, enabled)
         + "\n\n"

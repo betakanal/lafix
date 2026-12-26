@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>lafix · Установка</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f9f7ff;--ink:#201a2c;--muted:#5e586c;--panel:#efebf7;--chip:#e7dfff;--accent:#6240a5;--on:#fff;--card:#fff;--line:#d1c9dd}
+html.dark{color-scheme:dark;--bg:#121018;--ink:#eee8fc;--muted:#c8bfd8;--panel:#211e2b;--chip:#413160;--accent:#cdb5ff;--on:#32135e;--card:#2c2739;--line:#51485f}
+body{margin:auto;max-width:1140px;padding:0 5% 40px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+nav,header,footer,.row,.options,.step,.toolbar,.brand{display:flex;align-items:center;gap:12px}
+nav,footer,.toolbar,header{justify-content:space-between}
+nav{height:84px}a{color:var(--accent);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+.brand{font-size:25px;letter-spacing:-1px}.brand img{width:38px;border-radius:50%}
+button,select{font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink);background:var(--panel);border:0;border-radius:40px;padding:12px 19px}
+button:hover{filter:brightness(.94)}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#theme{font-size:24px;padding:0;width:44px;height:44px}
+header{border-radius:38px;padding:42px 6%;background:#241341;color:#fff;position:relative;isolation:isolate;overflow:hidden}
+header:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 88% 0,#a37bfa88,transparent 56%),radial-gradient(ellipse at 70% 120%,#804ac4,transparent 69%);z-index:-1}
+header img{width:31%;max-width:240px;border-radius:36% 64% 48% 52% / 56% 40% 60% 44%;box-shadow:0 0 0 12px #ffffff12,0 0 0 28px #ffffff0b;transform:rotate(-5deg)}
+h1{font-size:clamp(74px,10vw,120px);font-weight:650;line-height:1;margin:10px 0 16px;letter-spacing:-.075em}
+header p{color:#e8defc;margin:0;max-width:380px;font-size:18px}
+small{font-size:13px;font-weight:600;letter-spacing:.035em}header small{color:#d9c4ff}
+h2{font-size:30px;letter-spacing:-1px;margin:0;font-weight:600}
+.toolbar{margin:34px 0 18px;flex-wrap:wrap}
+.options{gap:4px;flex-wrap:wrap;background:var(--panel);padding:5px;border-radius:27px}
+[aria-pressed=true],.copy{background:var(--accent);color:var(--on)}
+.setup{background:var(--panel);border-radius:30px;padding:24px}
+select{border:1px solid var(--line);max-width:100%;background:var(--card)}
+.row{flex-wrap:wrap;justify-content:space-between}
+#hint,footer,p{color:var(--muted)}#hint{font-size:15px;margin:16px 2px 22px}
+article{background:var(--card);border-radius:10px;padding:20px;margin-top:5px}article:first-child{border-radius:22px 22px 10px 10px}article:last-child{border-radius:10px 10px 22px 22px}
+.step span{background:var(--chip);border-radius:50%;min-width:34px;height:34px;display:grid;place-items:center;font-weight:600}
+h3{margin:0;font-size:17px;font-weight:600}.copy{margin-left:auto;font-size:13px;padding:10px 16px}
+pre{background:#191524;color:#eee4ff;padding:18px;border-radius:16px;overflow:auto;font:14px/1.7 ui-monospace,Consolas,monospace;margin:14px 0 0;tab-size:2}
+article p{margin:12px 0 0;font-size:15px}
+aside{background:var(--chip);border-radius:26px;padding:22px 26px;margin:18px 0}aside p{color:inherit;margin:6px 0 0}
+footer{font-size:14px;flex-wrap:wrap}
+@media(max-width:650px){body{padding:0 12px 28px}nav{height:68px;padding:0 6px}header{padding:26px 20px;border-radius:28px}header img{width:84px;position:absolute;right:25px;top:42px}header p{font-size:15px}h1{font-size:64px;margin-bottom:28px}.setup{padding:12px}.toolbar{margin:22px 0 12px}article{padding:14px}.step{flex-wrap:wrap;gap:8px}h3{font-size:15px;flex:1}.copy{padding:9px 12px;font-size:12px}.options{width:100%}.options button{flex:1;padding:10px 5px}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px}}
+</style>
+<nav><b class="brand"><img alt="" id="icon">lafix</b><div class="row"><a href="https://github.com/betakanal/ratko-upgrade">GitHub ↗</a><button id="theme" aria-label="Сменить тему">◐</button></div></nav>
+<header><div><small>✦ &nbsp; TELEGRAM USERBOT</small><h1>lafix</h1><p>Команды, модули и резервные копии прямо в Telegram.</p></div><img src="https://raw.githubusercontent.com/betakanal/ratko-upgrade/main/assets/logo.png" id="mark" alt="Монограмма lf"></header>
+<main>
+<div class="toolbar"><h2>Установка</h2><div class="options"><button id="fresh" aria-pressed="true">С нуля</button><button id="upgrade" aria-pressed="false">Обновление</button></div></div>
+<section class="setup"><div class="row"><label for="os"><b>Система</b></label><select id="os"><option value="arch">Arch Linux ARM · aarch64</option><option value="apt">Ubuntu / Debian</option><option value="docker">Docker Compose</option></select></div>
+<p id="hint"></p><div id="steps" aria-live="polite"></div></section>
+<aside><h3>✦ &nbsp; Первый запуск</h3><p>Вводите данные Telegram только в локальном терминале. После входа отправьте <code>8lafix</code> в Избранное. Если префикс не менялся, используйте <code>.lafix</code>. Список команд откроется по <code>.help</code>.</p></aside>
+</main>
+<footer><span>lafix &nbsp;·&nbsp; <a href="https://t.me/zewilar">@zewilar</a></span><a href="https://my.telegram.org/apps">Получить API ID и API Hash ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+$('icon').src=$('mark').src;
+const repo='https://github.com/betakanal/ratko-upgrade.git';
+const clone='git clone --branch main '+repo+' lafix && cd lafix';
+const start='source .venv/bin/activate && python -m heroku';
+const deps='python3 -m venv .venv && source .venv/bin/activate &&\n  python -m pip install --upgrade pip setuptools wheel &&\n  python -m pip install -r requirements.txt';
+const update='git pull --ff-only '+repo+' main';
+let updating=false;
+document.documentElement.classList.toggle('dark',matchMedia('(prefers-color-scheme:dark)').matches);
+$('theme').onclick=()=>document.documentElement.classList.toggle('dark');
+$('os').onchange=()=>render(updating);
+$('fresh').onclick=()=>render(false);
+$('upgrade').onclick=()=>render(true);
+function render(mode){
+ updating=mode;
+ $('upgrade').setAttribute('aria-pressed',String(mode));
+ $('fresh').setAttribute('aria-pressed',String(!mode));
+ const os=$('os').value, docker=os==='docker';
+ $('hint').textContent=mode?'Сначала выполните .backupall с вашим префиксом и сохраните архив. Обновляйте только Git-копию этого форка без локальных правок.':'Выполняйте блоки по очереди в одном терминале. Если команда завершилась с ошибкой, остановитесь. Используйте обычную учётную запись Linux.';
+ const rows=[];
+ if(!mode){
+ rows.push(docker?['Проверьте Docker','git --version && docker compose version']:['Установите пакеты',os==='arch'?'sudo pacman -S --needed git python python-pip base-devel ffmpeg file imagemagick':'sudo apt update && sudo apt install git python3 python3-venv python3-dev build-essential ffmpeg libmagic1','Нужен Python 3.10 или новее. На ARM сборка зависимостей может занять несколько минут.']);
+ rows.push(['Скачайте lafix',clone,'Если папка lafix уже существует, не удаляйте её. Проверьте режим обновления.']);
+ }else{
+ rows.push(['Откройте папку проекта','cd ~/lafix && git status --short && git branch --show-current && git remote -v','Для прежней установки замените ~/lafix на путь к своему клону, например ~/ratko-upgrade. Если есть изменения, ветка не main или другой репозиторий, сначала проверьте их.']);
+ rows.push(docker?['Остановите контейнер','docker compose stop worker','Используйте тот же каталог и том /data. Не удаляйте том.']:['Сделайте локальную копию','(umask 077; cp -a -- . "../lafix-backup-$(date +%Y%m%d-%H%M%S)")','Перед копированием остановите бота. Если данные находятся за пределами каталога проекта, скопируйте их отдельно.']);
+ rows.push(['Загрузите изменения',update]);
+ }
+ if(!docker)rows.push(['Подготовьте окружение',deps]);
+ rows.push(['Запустите lafix',docker?(mode?'docker compose up -d --build':'bash docker.sh'):start,docker?'Для просмотра журнала используйте docker compose logs -f worker.':'Если вы ранее задавали --data-root, укажите тот же путь при запуске.']);
+ $('steps').replaceChildren();
+ rows.forEach(([title,body,note],i)=>{
+ const card=document.createElement('article');
+ card.innerHTML='<div class="step"><span></span><h3></h3><button class="copy">Копировать</button></div><pre tabindex="0"></pre>';
+ card.querySelector('span').textContent=i+1;
+ card.querySelector('h3').textContent=title;
+ const pre=card.querySelector('pre'),btn=card.querySelector('button');
+ pre.textContent=body;
+ if(note){const p=document.createElement('p');p.textContent=note;card.append(p)}
+ btn.onclick=async()=>{try{await navigator.clipboard.writeText(body);btn.textContent='Готово ✓'}catch{const range=document.createRange();range.selectNodeContents(pre);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);btn.textContent='Ctrl + C'}setTimeout(()=>btn.textContent='Копировать',2200)};
+ $('steps').append(card);
+ });
+}
+render(false);
+</script>
+</html>

@@ -95,7 +95,7 @@ async def invite_inline_bot(
                 channel=peer,
                 user_id=bot_id,
                 admin_rights=ChatAdminRights(ban_users=True),
-                rank="Ratko",
+                rank="lafix",
             )
         )
 
