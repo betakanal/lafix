@@ -489,13 +489,17 @@ class Form(InlineUnit):
             match True:
                 case _ if "rich_message" in form:
                     rich_value = form["rich_message"]
-                    if not isinstance(rich_value, str):
-                        raise TypeError("Inline bot Rich forms require HTML text")
+                    if isinstance(rich_value, str):
+                        content = {"html": rich_value}
+                    elif hasattr(rich_value, "blocks"):
+                        content = {"rich_message": rich_value}
+                    else:
+                        raise TypeError("Expected HTML or an InputRichMessage")
                     await inline_query.answer(
                         [
                             await inline_query.rich_article(
                                 title="lafix",
-                                html=rich_value,
+                                **content,
                                 buttons=self.generate_markup(form["uid"]),
                                 id=utils.rand(20),
                             )

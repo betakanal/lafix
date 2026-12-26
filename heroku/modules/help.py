@@ -394,7 +394,7 @@ class Help(loader.Module):
 
         hidden = self.get("hide", [])
 
-        reply = self.strings["all_header"].format(
+        header = self.strings["all_header"].format(
             len(self.allmodules.modules),
             (
                 0
@@ -405,13 +405,16 @@ class Help(loader.Module):
                 )
             ),
         )
+        reply = header
         shown_warn = False
+        permission_notice = None
 
         plain_ = []
         core_ = []
         no_commands_ = []
-        tables = {True: [], False: []}
+        rich_rows = {True: [], False: []}
         prefix = utils.escape_html(self.get_prefix())
+        list_emoji = "<tg-emoji emoji-id=5870772616305839506>👥</tg-emoji>"
 
         for mod in self.allmodules.modules:
             if not hasattr(mod, "commands"):
@@ -431,7 +434,6 @@ class Help(loader.Module):
             name = utils.escape_html(str(name))
             placeholders = utils.module_placeholders(mod.__class__.__name__)
             core = mod.__origin__.startswith("<core")
-            module_link = f"<code>{prefix}help {name}</code>"
 
             if (
                 not getattr(mod, "commands", None)
@@ -440,7 +442,7 @@ class Help(loader.Module):
                 and not placeholders
             ):
                 if force:
-                    tables[core].append((module_link, "—"))
+                    rich_rows[core].append((name, []))
                 no_commands_ += [
                     "\n{} <code>{}</code>".format(self.config["empty_emoji"], name)
                 ]
@@ -507,16 +509,19 @@ class Help(loader.Module):
                 items = [f"<code>{prefix}{utils.escape_html(c)}</code>" for c in commands]
                 items.extend(f"🤖 <code>{utils.escape_html(c)}</code>" for c in icommands)
                 items.extend(f"<code>{{{utils.escape_html(p)}}}</code>" for p in placeholders)
-                tables[core].append((module_link, " · ".join(items)))
+                rich_items = (
+                    [utils.escape_html(c) for c in commands]
+                    + [f"🤖 {utils.escape_html(c)}" for c in icommands]
+                    + [f"{{{utils.escape_html(p)}}}" for p in placeholders]
+                )
+                rich_rows[core].append((name, rich_items))
                 if core:
                     core_ += [tmp]
                 else:
                     plain_ += [tmp]
             elif not shown_warn and (mod.commands or mod.inline_handlers):
-                reply = (
-                    "<i>You have permissions to execute only these"
-                    f" commands</i>\n{reply}"
-                )
+                permission_notice = "You have permissions to execute only these commands"
+                reply = f"<i>{permission_notice}</i>\n{reply}"
                 shown_warn = True
 
         plain_.sort(key=str.lower)
@@ -530,23 +535,32 @@ class Help(loader.Module):
                     if self.config["banner_url"]
                     else ""
                 )
-                + f"<h2>{self.config['desc_icon']} lafix  /  {prefix}help</h2>"
-                + f"<p>{reply}</p>".replace(
-                    "\r\n", "<br>"
-                ).replace("\n", "<br>")
+                + f"<p>{header}</p>"
+                + (
+                    f"<p><i>{permission_notice}</i></p>"
+                    if permission_notice
+                    else ""
+                )
             )
+            sections = []
             if only_core or not only_loaded:
-                rich_message += _table(
-                    self.strings["rich_core"],
-                    sorted(tables[True], key=lambda row: row[0].casefold()),
-                    "<tg-emoji emoji-id=5341715473882955310>⚙️</tg-emoji>",
-                )
+                sections.append((self.strings["rich_core"], rich_rows[True]))
             if not only_core:
-                rich_message += _table(
-                    self.strings["rich_modules"],
-                    sorted(tables[False], key=lambda row: row[0].casefold()),
-                    "<tg-emoji emoji-id=5341492148468465410>📦</tg-emoji>",
+                sections.append((self.strings["rich_modules"], rich_rows[False]))
+            for title, rows in sections:
+                content = "".join(
+                    (
+                        f"<p>{list_emoji} <b>{name}</b>: "
+                        f"({' | '.join(items)})</p>"
+                        if items
+                        else f"<p>{list_emoji} <b>{name}</b></p>"
+                    )
+                    for name, items in sorted(rows, key=lambda row: row[0].casefold())
                 )
+                if content:
+                    rich_message += (
+                        f"<details><summary>{title}</summary>{content}</details>"
+                    )
             if not self.lookup("LoaderMod").fully_loaded:
                 rich_message += f"<p>{self.strings['partial_load']}</p>"
             if await _send_table(message, rich_message):

@@ -64,6 +64,8 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         start._asdict.return_value = dict(user=1, idle=5)
         end = Mock()
         with patch.object(cards.time, "sleep"), patch.object(
+            cards.os, "getloadavg", side_effect=OSError, create=True
+        ), patch.object(
             cards.psutil, "cpu_times", side_effect=[start, start, start, end, start, end]
         ):
             self.assertIsNone(cards._cpu_load())
@@ -71,6 +73,11 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(cards._cpu_load(), 0)
             end._asdict.return_value = dict(user=1.02, idle=9.98)
             self.assertEqual(cards._percent(cards._cpu_load()), "0.4%")
+        with patch.object(cards.time, "sleep"), \
+             patch.object(cards.os, "getloadavg", return_value=(1.6, 1.2, 1.0), create=True), \
+             patch.object(cards.psutil, "cpu_times", return_value=start), \
+             patch.object(cards.psutil, "cpu_count", return_value=8):
+            self.assertEqual(cards._cpu_load(), 20.0)
         self.assertEqual(cards._percent(0.03), "<0.1%")
 
     def test_gpu_driver_counters(self):
@@ -94,6 +101,8 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             mali.parent.mkdir(parents=True)
             mali.write_text("33% @ 800MHz")
             self.assertEqual(cards._gpu_load(root), (33, "Mali"))
+            mali.write_text("42")
+            self.assertEqual(cards._gpu_load(root), (42, "Mali"))
 
     def test_missing_counters_and_long_platform_name(self):
         with patch.object(cards.psutil, "virtual_memory", side_effect=PermissionError), \
@@ -138,3 +147,23 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(img.format, "PNG")
                     img.verify()
         utils.answer.assert_awaited_once()
+
+    def test_update_banner_and_article(self):
+        from heroku.update_card import article
+
+        data = dict(
+            current="a" * 40, upcoming="b" * 40, count=2,
+            changes=[("b" * 40, "New feature"), ("c" * 40, "Fix & clean")],
+            branch="main",
+        )
+        image, = cards.render(data, ru=True, update=True)
+        with Image.open(image) as img:
+            self.assertEqual(img.size, (1120, 306))
+            img.verify()
+        rich = article(data, True)
+        self.assertEqual(len(rich.blocks), 4)
+        self.assertIn(b"aaaaaaaa", bytes(rich))
+        self.assertIn(b"bbbbbbbb", bytes(rich))
+        self.assertIn(b"Fix & clean", bytes(rich))
+        same = dict(data, upcoming="a" * 40, count=0, changes=[])
+        self.assertEqual(len(article(same, False).blocks), 1)

@@ -2,6 +2,7 @@
 
 import io
 import math
+import os
 import platform
 import time
 from functools import lru_cache
@@ -34,10 +35,16 @@ def _cpu_load():
     fields = ("user", "nice", "system", "idle", "iowait", "irq", "softirq", "steal")
     ticks = {k: max(0, after.get(k, 0) - before.get(k, 0)) for k in fields}
     total = sum(ticks.values())
-    if total <= 0:
-        return None
-    busy = sum(t for k, t in ticks.items() if k not in ("idle", "iowait"))
-    return 100 * busy / total
+    if total > 0:
+        busy = sum(t for k, t in ticks.items() if k not in ("idle", "iowait"))
+        return 100 * busy / total
+    # Proot and some ARM kernels expose frozen /proc/stat ticks.
+    # Fall back to the 1-minute load average normalized by core count.
+    load = _read(os.getloadavg)
+    cores = _read(psutil.cpu_count) or 1
+    if load is not None:
+        return min(100.0, 100 * load[0] / cores)
+    return None
 
 
 def _gpu_load(root=Path("/sys")):
@@ -52,6 +59,8 @@ def _gpu_load(root=Path("/sys")):
         ("devices/platform/*.gpu/utilization", "GPU"),
         ("class/devfreq/*gpu*/load", "GPU"),
         ("class/devfreq/*mali*/load", "Mali"),
+        ("class/devfreq/*kgsl*/load", "Adreno"),
+        ("devices/platform/*gpu*/gpu_utilization", "GPU"),
         ("class/drm/card[0-9]*/device/gpu_busy_percent", "DRM"),
     )
     for pattern, driver in sources:
@@ -67,9 +76,8 @@ def _gpu_load(root=Path("/sys")):
                 elif driver == "MediaTek":
                     value = float(raw.split()[0].rstrip("%"))
                 elif path.name == "load":
-                    if "%" not in raw:
-                        continue
-                    value = float(raw.split("%", 1)[0])
+                    # devfreq reports either "33% @ 800MHz" or a bare "33"
+                    value = float(raw.split("%", 1)[0].split()[0])
                 else:
                     value = float(raw.rstrip("%"))
                 if 0 <= value <= 100:
@@ -165,7 +173,7 @@ def ping_card(ms, uptime, ru=True):
     return _image("lafix-ping", im)
 
 
-def render(stats, ru=True, split=False, *, info=False):
+def render(stats, ru=True, split=False, *, info=False, update=False):
     """Compose the same three panels as a dashboard or standalone images."""
     @lru_cache(maxsize=32)
     def font(size, weight):
@@ -209,6 +217,27 @@ def render(stats, ru=True, split=False, *, info=False):
         mask = Image.new("L", avatar.size)
         ImageDraw.Draw(mask).ellipse((0, 0, avatar.width-1, avatar.height-1), fill=255)
         hero.paste(avatar, (47, 57), mask)
+    if update:
+        draw.rounded_rectangle((540, 0, 1079, 265), 50, fill="#39265c")
+        for i in range(13):
+            points = [(x, 170 + i*7 - 0.00085*(x-650)**2 + 24*math.sin(x/56+i*.1))
+                      for x in range(600, 1080)]
+            draw.line(points, "#705099", width=2)
+        draw.ellipse((749, 39, 937, 227), fill="#d9c2ff")
+        if stats["current"] == stats["upcoming"]:
+            draw.line([(795, 131), (830, 166), (893, 99)], "#39265c", 16, joint="curve")
+        else:
+            draw.line([(843, 79), (843, 155)], "#39265c", 14)
+            draw.line([(801, 117), (843, 159), (885, 117)], "#39265c", 14, joint="curve")
+            draw.rounded_rectangle((792, 181, 894, 193), 6, fill="#39265c")
+        sparkle(711, 85, 24, "#ffbcda")
+        sparkle(976, 185, 32, "#9be6d3")
+        label(237, 76, "lafix", 64, weight=800)
+        label(240, 150, "Обновление" if ru else "Update", 43, "#ecdbff", 750)
+        label(240, 209, stats["branch"], 29, "#9be6d3", limit=345)
+        image = Image.new("RGB", (1120, 306), BG)
+        image.paste(hero, (20, 20))
+        return [_image("lafix-update", image)]
     label(236, 86, "lafix", 83, weight=800)
     if info:
         label(240, 166, stats["version"], 39, "#ecdbff", weight=800)

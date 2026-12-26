@@ -44,9 +44,10 @@ class HelpTables(unittest.IsolatedAsyncioTestCase):
         for args, count in [("", 2), ("-c", 1), ("-l", 1)]:
             await self.ns["help"](self.bot, args)
             body = self.send.await_args.kwargs["rich_message"]
-            self.assertEqual(body.count("<table>"), count)
-            self.assertIn("8ping", body)
-            self.assertEqual("8help A&amp;B" in body, args != "-c")
+            self.assertEqual(body.count("<details>"), count)
+            self.assertIn("<tg-emoji emoji-id=5870772616305839506>👥</tg-emoji>", body)
+            self.assertEqual("<b>Tester</b>: (ping)" in body, args != "-l")
+            self.assertEqual("<b>A&amp;B</b>: (ping)" in body, args != "-c")
         self.send.side_effect = [ValueError(), None]
         await self.ns["help"](self.bot, "")
         self.assertIn("<blockquote expandable>", self.send.await_args.args[1])

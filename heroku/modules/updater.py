@@ -202,6 +202,20 @@ class UpdaterMod(loader.Module):
             current = repo.head.commit.hexsha
             latest = next(repo.iter_commits(target_ref, max_count=1)).hexsha
             commits = [*repo.iter_commits(f"HEAD..{target_ref}")]
+            changes = []
+            for commit in commits[:10]:
+                message = commit.message
+                if isinstance(message, bytes):
+                    message = message.decode(errors="replace")
+                subject = message.splitlines()[0] if message.splitlines() else commit.hexsha
+                changes.append((commit.hexsha, subject))
+            self._update_details = {
+                "current": current,
+                "upcoming": latest,
+                "count": len(commits),
+                "changes": changes,
+                "branch": branch,
+            }
 
             return (
                 current,
@@ -666,6 +680,28 @@ class UpdaterMod(loader.Module):
         if not self.inline.init_complete:
             await self.inline_update(message)
             return
+
+        rich = None
+        details = getattr(self, "_update_details", None)
+        if details and details.get("changes"):
+            try:
+                from ..device_cards import render
+                from ..info_card import upload
+                from ..update_card import article
+
+                lang = str(self._db.get("heroku.translations", "lang", "ru"))
+                ru = lang.startswith(("ru", "tiktok", "pz"))
+                stats = {
+                    "current": current,
+                    "upcoming": upcoming,
+                    "branch": self.config["GIT_BRANCH"],
+                }
+                image = (await utils.run_sync(render, stats, ru, True, update=True))[0]
+                photo = await upload(message.client, message.peer_id, image)
+                rich = article(details, ru, photo)
+            except Exception:
+                logger.debug("Rich update preview unavailable", exc_info=True)
+
         await self.inline.form(
             message=message,
             text=self.strings["update_confirm"].format(
@@ -683,6 +719,7 @@ class UpdaterMod(loader.Module):
                     "style": "danger",
                 },
             ],
+            **({"rich_message": rich} if rich is not None else {}),
         )
 
     @loader.command()
