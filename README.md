@@ -107,7 +107,12 @@ cd lafix
 ./install.sh
 ```
 
-**Manual installation on other systems:**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/manual-dark.svg">
+    <img src="assets/readme/manual-light.svg" alt="Manual installation on other systems" width="840">
+  </picture>
+</p>
 
 ```bash
 git clone --branch main \

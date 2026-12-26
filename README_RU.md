@@ -107,7 +107,12 @@ cd lafix
 ./install.sh
 ```
 
-**Ручная установка на других системах:**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/manual-dark.svg">
+    <img src="assets/readme/ru/manual-light.svg" alt="Ручная установка на других системах" width="840">
+  </picture>
+</p>
 
 ```bash
 git clone --branch main \
