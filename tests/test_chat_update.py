@@ -42,7 +42,7 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         self.answer = AsyncMock(side_effect=lambda message, text: message)
         ns = dict(globals(), NO_GIT=False, logger=logging.getLogger(__name__),
                   version=SimpleNamespace(__file__=str(self.local / "heroku/version.py")),
-                  utils=SimpleNamespace(answer=self.answer, get_args_raw=lambda m: m,
+                  utils=SimpleNamespace(answer=self.answer, get_args_raw=lambda m: m if isinstance(m, str) else "",
                                         run_sync=asyncio.to_thread, escape_html=str))
         exec(compile("from __future__ import annotations\n" + ast.unparse(cls), str(src), "exec"), ns)
         self.bot = ns["UpdaterMod"]()
@@ -65,14 +65,36 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
     async def test_update_checks_remote_then_waits_for_confirmation(self):
         self.commit("second")
         self.bot._update_article = AsyncMock(return_value="preview")
-        await self.bot.update("")
-        self.assertEqual(self.bot.inline.form.await_args.kwargs["rich_message"], "preview")
+        client = SimpleNamespace(send_rich_message=AsyncMock())
+        msg = SimpleNamespace(client=client, peer_id=123, reply_to_msg_id=17)
+        await self.bot.update(msg)
+        client.send_rich_message.assert_awaited_once_with(
+            123, rich_message="preview", reply_to=17
+        )
+        self.bot.inline.form.assert_awaited_once()
+        self.assertNotIn("rich_message", self.bot.inline.form.await_args.kwargs)
         button = self.bot.inline.form.await_args.kwargs["reply_markup"][0]
         path = self.local / "version.txt"
         self.assertEqual(path.read_text(), "first")
         await button["callback"]("confirmed")
         self.assertEqual(path.read_text(), "second")
         self.bot.restart_common.assert_awaited_once()
+
+    async def test_rejected_preview_keeps_one_plain_confirmation(self):
+        self.commit("Fix ping")
+        self.bot._update_article = AsyncMock(return_value="preview")
+        client = SimpleNamespace(send_rich_message=AsyncMock(
+            side_effect=RuntimeError("RICH_MESSAGE_BLOCK_UNSUPPORTED")
+        ))
+        await self.bot.update(SimpleNamespace(client=client, peer_id=123, reply_to_msg_id=17))
+        client.send_rich_message.assert_awaited_once()
+        self.bot.inline.form.assert_awaited_once()
+        form = self.bot.inline.form.await_args.kwargs
+        self.assertNotIn("rich_message", form)
+        self.assertIn("Fix ping", form["text"])
+        self.assertEqual(form["reply_markup"][1]["action"], "close")
+        self.answer.assert_not_awaited()
+        self.bot.restart_common.assert_not_awaited()
 
     async def test_docs_do_not_trigger_updates(self):
         for name in ("README.md", "README_RU.md", "assets/readme/ru/banner.svg",

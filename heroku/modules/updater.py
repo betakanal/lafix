@@ -657,13 +657,7 @@ class UpdaterMod(loader.Module):
             from ..info_card import upload
 
             image = (await utils.run_sync(render, data, ru, update=True))[0]
-            if data["current"] == data["upcoming"]:
-                photo = await upload(message.client, message.peer_id, image)
-            else:
-                await message.client.send_file(
-                    message.peer_id, image,
-                    reply_to=getattr(message, "reply_to_msg_id", None) or utils.get_topic(message),
-                )
+            photo = await upload(message.client, message.peer_id, image)
         except Exception:
             logger.debug("Update banner unavailable", exc_info=True)
         return article(data, ru, photo)
@@ -725,16 +719,21 @@ class UpdaterMod(loader.Module):
                 },
             ],
         )
+        # SetInlineBotResults rejects some article blocks. Send the preview
+        # through the account that uploaded its photo and keep callbacks inline.
         try:
             rich = await self._update_article(message, data)
-            if await self.inline.form(**form, rich_message=rich):
-                return
+            await message.client.send_rich_message(
+                message.peer_id,
+                rich_message=rich,
+                reply_to=getattr(message, "reply_to_msg_id", None) or utils.get_topic(message),
+            )
         except Exception:
-            logger.debug("Rich update confirmation unavailable", exc_info=True)
-        if data["changes"]:
-            form["text"] += "\n\n<blockquote expandable>" + "\n".join(
-                f"• {utils.escape_html(title)}" for _, title in data["changes"]
-            ) + "</blockquote>"
+            logger.debug("Update preview unavailable", exc_info=True)
+            if data["changes"]:
+                form["text"] += "\n\n<blockquote expandable>" + "\n".join(
+                    f"• {utils.escape_html(title)}" for _, title in data["changes"]
+                ) + "</blockquote>"
         await self.inline.form(**form)
 
     @loader.command()
