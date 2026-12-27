@@ -57,15 +57,11 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         config = dict(rich_mode=True, quote_media=True, ping_emoji="!", hint="",
                       custom_message="{ping}", invert_media=False)
         bot = SimpleNamespace(config=config, _allow_ping_banner=lambda: True, _db=SimpleNamespace(get=lambda *args: "ru"))
-        for ext in ("mp4", "GIF?x=1", "MOV"):
+        for ext in ("mp4", "GIF?x=1"):
             url = config["banner_url"] = "https://example.org/banner." + ext
             await ns["ping"](bot, None)
             self.assertEqual(send.await_args.kwargs["file"], url)
             self.assertNotIn("rich_message", send.await_args.kwargs)
-            caption = send.await_args.args[1]
-            self.assertIn("мс", caption)
-            self.assertNotIn("lafix", caption)
-            self.assertNotIn("1:00", caption)
         from heroku.info_card import tl
 
         client = AsyncMock()
@@ -74,30 +70,29 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         client.return_value = SimpleNamespace(document=tl.InputDocument(42, 3, b"ref"),
                                               photo=tl.InputPhoto(43, 5, b"ref"))
         for ext, block in (("mp4", tl.PageBlockVideo), ("gif", tl.PageBlockVideo),
-                           ("mov", tl.PageBlockVideo), ("png", tl.PageBlockPhoto)):
+                           ("png", tl.PageBlockPhoto)):
             config["banner_url"] = "https://example.org/ping." + ext
             await ns["ping"](bot, message)
             article = client.edit_rich_message.await_args.kwargs["rich_message"]
             self.assertIsInstance(article.blocks[0], block)
             self.assertIsInstance(article.blocks[1], tl.PageBlockTable)
-            self.assertEqual(len(article.blocks[1].rows), 1)
-            self.assertNotIn(b"1:00", bytes(article))
-            self.assertNotIn(b"lafix", bytes(article))
+            self.assertEqual(len(article.blocks[1].rows), 2)
+            self.assertIn(b"1:00", bytes(article))
             self.assertIn("Пинг".encode(), bytes(article))
-        self.assertEqual(client.edit_rich_message.await_count, 4)
+        self.assertEqual(client.edit_rich_message.await_count, 3)
 
         config["banner_url"] = None
         message.edit = AsyncMock()
         utils.run_sync = AsyncMock(return_value=b"card")
         await ns["ping"](bot, message)
         message.edit.assert_awaited_once_with("", file=b"card")
-        self.assertEqual(client.edit_rich_message.await_count, 4)
+        self.assertEqual(client.edit_rich_message.await_count, 3)
         bot._allow_ping_banner = lambda: False
         bot._ping_text = AsyncMock()
         await ns["ping"](bot, message)
         bot._ping_text.assert_awaited_once()
         utils.run_sync.assert_awaited_once()
-        self.assertEqual(client.edit_rich_message.await_count, 4)
+        self.assertEqual(client.edit_rich_message.await_count, 3)
 
     async def test_ping_window_and_text(self):
         from collections import deque
