@@ -589,7 +589,7 @@ class InlineWaitTest(unittest.IsolatedAsyncioTestCase):
             return await asyncio.wait_for(awaitable, min(timeout, 0.02))
 
         self.namespace["asyncio"] = SimpleNamespace(
-            Event=asyncio.Event, ensure_future=asyncio.ensure_future,
+            Event=asyncio.Event, ensure_future=asyncio.ensure_future, sleep=AsyncMock(),
             wait=asyncio.wait, gather=asyncio.gather, wait_for=wait_for,
             FIRST_COMPLETED=asyncio.FIRST_COMPLETED,
             TimeoutError=asyncio.TimeoutError, CancelledError=asyncio.CancelledError,
@@ -663,8 +663,30 @@ class InlineWaitTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_query_releases_error_state(self):
         self.manager._client.inline_query.side_effect = ValueError("synthetic query failure")
-        with self.assertRaisesRegex(Exception, "No query results"):
+        with self.assertRaisesRegex(ValueError, "synthetic query failure"):
             await self.manager._invoke_unit("unit", 123)
+        self.manager._client.inline_query.assert_awaited_once()
+        self.assertEqual(self.manager._error_events, {})
+
+    async def test_retry_lookup_but_never_click_twice(self):
+        self.shorten_timeouts()
+        for first in ([], ConnectionError(), asyncio.TimeoutError()):
+            query = AsyncMock(side_effect=[first, [SimpleNamespace(click=self.click)]])
+            self.manager._client.inline_query = query
+            self.click.reset_mock()
+            await self.manager._invoke_unit("unit", 123, reply_to=456)
+            self.assertEqual(query.await_count, 2)
+            self.click.assert_awaited_once_with(123, reply_to=456)
+            self.assertEqual(self.manager._error_events, {})
+
+    async def test_empty_results_are_bounded(self):
+        self.shorten_timeouts()
+        query = self.manager._client.inline_query
+        query.return_value = []
+        with self.assertRaisesRegex(RuntimeError, "No query results"):
+            await self.manager._invoke_unit("unit", 123)
+        self.assertEqual(query.await_count, 2)
+        self.click.assert_not_awaited()
         self.assertEqual(self.manager._error_events, {})
 
     async def test_bot_error_is_preserved_and_query_task_is_joined(self):

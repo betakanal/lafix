@@ -370,11 +370,10 @@ class Form(InlineUnit):
             await answer(self.translator.getkey("inline.inline403"))
             return False
         except Exception as e:
-            logger.exception("Can't send form")
-
             await self._unload_unit(unit_id)
 
-            if "No query results" in str(e):
+            if isinstance(e, RuntimeError) and str(e) == "No query results":
+                logger.warning("Inline lookup failed twice: %s", e.__cause__ or e)
                 await answer(
                     self.translator.getkey("inline.no_query_results").format(
                         prefix=utils.escape_html(self._client.loader.get_prefix()),
@@ -382,6 +381,7 @@ class Form(InlineUnit):
                 )
 
             else:
+                logger.exception("Can't send form")
                 await answer(
                     self.translator.getkey("inline.invoke_failed_logs").format(
                         utils.escape_html(

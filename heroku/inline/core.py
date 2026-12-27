@@ -663,44 +663,42 @@ class InlineManager(
         event = asyncio.Event()
         self._error_events[unit_id] = event
 
-        q: "InlineResults" = None  # type: ignore  # noqa: F821
-        exception: Exception = None
+        async def fetch_results():
+            # Only retry the lookup. A timed-out click may already have sent a message.
+            for attempt in range(2):
+                try:
+                    results = await asyncio.wait_for(
+                        self._client.inline_query(self.bot_username, unit_id),
+                        timeout=10,
+                    )
+                    if results:
+                        return results
+                except Exception as exc:
+                    if not isinstance(exc, (asyncio.TimeoutError, ConnectionError)) and (
+                        getattr(exc, "message", None) != "BOT_RESPONSE_TIMEOUT"
+                    ):
+                        raise
+                    if attempt:
+                        raise RuntimeError("No query results") from exc
+                if not attempt:
+                    await asyncio.sleep(0.5)
+            raise RuntimeError("No query results")
 
-        async def result_getter():
-            nonlocal unit_id, q
-            try:
-                q = await self._client.inline_query(self.bot_username, unit_id)
-            except Exception:
-                logger.exception("Inline query for unit %s failed", unit_id)
-
-        async def event_poller():
-            try:
-                await asyncio.wait_for(event.wait(), timeout=10)
-            except asyncio.TimeoutError:
-                logger.debug("Inline query for unit %s timed out after 10s", unit_id)
-                return
-
-        result_getter_task = asyncio.ensure_future(result_getter())
-        event_poller_task = asyncio.ensure_future(event_poller())
-
-        tasks = (result_getter_task, event_poller_task)
+        query = asyncio.ensure_future(fetch_results())
+        failed = asyncio.ensure_future(event.wait())
+        tasks = (query, failed)
         try:
             await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             error = self._error_events.get(unit_id)
             if isinstance(error, Exception):
-                exception = error
+                raise error
+            q = query.result()
         finally:
             for task in tasks:
                 if not task.done():
                     task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
             self._error_events.pop(unit_id, None)
-
-        if exception:
-            raise exception  # skipcq: PYL-E0702
-
-        if not q:
-            raise Exception("No query results")
 
         return await asyncio.wait_for(
             q[0].click(
