@@ -107,6 +107,7 @@ __all__ = [
     "inline_everyone",
     "loop",
     "need_update",
+    "resolve_missing_requirement",
 ]
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,34 @@ IMPORT_PIP_ALIASES = {
     "herokutl": "herokutl",
     "markdown_it": "markdown-it-py",
 }
+
+INTERNAL_IMPORT_PACKAGES = frozenset(
+    {"heroku", "herokutl", "hikka", "hikkatl", "telethon"}
+)
+
+
+def resolve_missing_requirement(exc: ImportError) -> str | None:
+    if not isinstance(exc, ModuleNotFoundError):
+        return None
+
+    exc_name = getattr(exc, "name", None) or ""
+    top_pkg = exc_name.split(".", 1)[0]
+    if not top_pkg or top_pkg.lower() in INTERNAL_IMPORT_PACKAGES:
+        return None
+
+    if "." in exc_name:
+        try:
+            top_installed = importlib.util.find_spec(top_pkg) is not None
+        except (ImportError, ValueError):
+            top_installed = False
+        if top_installed:
+            return None
+
+    req_name = IMPORT_PIP_ALIASES.get(
+        exc_name.lower(),
+        IMPORT_PIP_ALIASES.get(top_pkg.lower(), top_pkg),
+    )
+    return req_name or None
 
 USER_INSTALL = "PIP_TARGET" not in os.environ and "VIRTUAL_ENV" not in os.environ
 
@@ -605,6 +634,7 @@ class Modules:
         self.db = db
         self.translator = translator
         self.secure_boot = False
+        self._ready_event: asyncio.Event | None = None
         asyncio.ensure_future(self._junk_collector())
         self.inline = InlineManager(self.client, self._db, self)
         self.client.heroku_inline = self.inline
@@ -697,6 +727,49 @@ class Modules:
 
         return loaded
 
+    def _get_saved_module_origins(self) -> dict[str, str]:
+        db = getattr(self, "_db", None)
+        if db is None:
+            return {}
+
+        raw_origins = None
+        if type(db) is dict:
+            loader_section = db.get("LoaderMod")
+            if isinstance(loader_section, dict):
+                raw_origins = loader_section.get("loaded_modules", {})
+        else:
+            getter = getattr(db, "get", None)
+            if callable(getter):
+                try:
+                    raw_origins = getter("LoaderMod", "loaded_modules", {})
+                except Exception:
+                    if isinstance(db, dict):
+                        with contextlib.suppress(Exception):
+                            loader_section = dict.get(db, "LoaderMod")
+                            if isinstance(loader_section, dict):
+                                raw_origins = loader_section.get("loaded_modules", {})
+                    if raw_origins is None:
+                        logger.warning(
+                            "Failed to read LoaderMod.loaded_modules from database",
+                            exc_info=True,
+                        )
+            elif isinstance(db, dict):
+                with contextlib.suppress(Exception):
+                    loader_section = dict.get(db, "LoaderMod")
+                    if isinstance(loader_section, dict):
+                        raw_origins = loader_section.get("loaded_modules", {})
+
+        if not isinstance(raw_origins, dict):
+            return {}
+
+        return {
+            key: value.strip()
+            for key, value in raw_origins.items()
+            if isinstance(key, str)
+            and isinstance(value, str)
+            and value.strip().lower().startswith(("http://", "https://"))
+        }
+
     async def _register_modules(
         self,
         modules: list,
@@ -706,6 +779,7 @@ class Modules:
             _heroku_client_id_logging_tag = copy.copy(self.client.tg_id)  # noqa: F841
 
         loaded = []
+        saved_origins = self._get_saved_module_origins() if origin == "<file>" else {}
 
         for mod in modules:
             # Yield to the event loop between modules: the loading is
@@ -730,7 +804,13 @@ class Modules:
                     origin=user_friendly_origin,
                 )
 
-                loaded += [await self.register_module(spec, module_name, origin)]
+                ret = await self.register_module(spec, module_name, origin)
+                if origin == "<file>" and saved_origins:
+                    saved_url = saved_origins.get(ret.__class__.__name__)
+                    if saved_url:
+                        ret.__origin__ = saved_url
+
+                loaded += [ret]
 
                 logger.debug("Successfully loaded %s from filesystem", module_name)
             except Exception as e:
@@ -744,6 +824,7 @@ class Modules:
         module_name: str,
         origin: str = "<core>",
         save_fs: bool = False,
+        install_requires: bool = True,
     ) -> Module:
         """Register single module from importlib spec"""
         with contextlib.suppress(AttributeError):
@@ -769,7 +850,12 @@ class Modules:
                     spec.loader.exec_module(module)
                     break
                 except ImportError as e:
-                    if not getattr(spec.loader, "data", None) or attempted:
+                    if not install_requires or not getattr(spec.loader, "data", None) or attempted:
+                        raise
+
+                    exc_name = getattr(e, "name", None) or ""
+                    top_pkg = exc_name.split(".", 1)[0]
+                    if top_pkg.lower() in INTERNAL_IMPORT_PACKAGES:
                         raise
 
                     data = spec.loader.data
@@ -790,28 +876,11 @@ class Modules:
                         )
                     )
 
-                    exc_name = (getattr(e, "name", None) or "").lower()
-                    top_pkg = exc_name.split(".", 1)[0]
-                    if (
-                        isinstance(e, ModuleNotFoundError)
-                        and top_pkg
-                        and top_pkg
-                        not in {"heroku", "herokutl", "hikka", "hikkatl", "telethon"}
-                    ):
-                        try:
-                            top_installed = (
-                                "." in exc_name
-                                and importlib.util.find_spec(top_pkg) is not None
-                            )
-                        except (ImportError, ValueError):
-                            top_installed = False
-                        if not top_installed:
-                            requirements.append(
-                                IMPORT_PIP_ALIASES.get(
-                                    exc_name,
-                                    IMPORT_PIP_ALIASES.get(top_pkg, top_pkg),
-                                )
-                            )
+                    missing_req = resolve_missing_requirement(e)
+                    if missing_req and missing_req.lower() not in {
+                        req.lower() for req in requirements
+                    }:
+                        requirements.append(missing_req)
 
                     if not requirements:
                         raise
@@ -862,16 +931,8 @@ class Modules:
                 ret.name = ret.strings["name"]
 
             await self.complete_registration(ret)
-            if save_fs and not (origin or "").startswith(
-                ("http://", "https://", "<core", "<file")
-            ):
-                Path(LOADED_MODULES_DIR).mkdir(parents=True, exist_ok=True)
-                path = os.path.join(
-                    LOADED_MODULES_DIR,
-                    f"{ret.__class__.__name__}_{self.client.tg_id}.py",
-                )
-                Path(path).write_text(ret.__source__, encoding="utf-8")
-                logger.debug("Saved class %s to path %s", ret.__class__.__name__, path)
+            if save_fs:
+                self.save_module_fs(ret)
         except BaseException:
             if sys.modules.get(module_name) is module:
                 if previous_module is None or (
@@ -888,6 +949,23 @@ class Modules:
 
         return ret
 
+    def save_module_fs(self, instance: Module) -> Path | None:
+        origin = getattr(instance, "__origin__", "") or ""
+        if origin.lower().startswith(("<core", "<file")):
+            return None
+
+        source = getattr(instance, "__source__", None)
+        if not source:
+            return None
+
+        Path(LOADED_MODULES_DIR).mkdir(parents=True, exist_ok=True)
+        path = Path(LOADED_MODULES_DIR) / (
+            f"{instance.__class__.__name__}_{self.client.tg_id}.py"
+        )
+        main._atomic_write_text(path, source)
+        logger.debug("Saved class %s to path %s", instance.__class__.__name__, path)
+        return path
+
     @staticmethod
     def _forget_module_namespace(instance: Module):
         """Only remove the Python namespace owned by this exact instance."""
@@ -899,9 +977,20 @@ class Modules:
 
     def add_aliases(self, aliases: dict):
         """Saves aliases and applies them to <core>/<file> modules"""
-        self.aliases.update(aliases)
+        if not isinstance(aliases, dict):
+            return
         for alias, cmd in aliases.items():
-            self.add_alias(alias, *cmd.split(maxsplit=1))
+            if not isinstance(alias, str) or not isinstance(cmd, str):
+                continue
+            normalized_alias = alias.lower().strip()
+            parts = cmd.split(maxsplit=1)
+            if not normalized_alias or not parts:
+                continue
+            normalized_cmd = parts[0].lower()
+            rest = parts[1] if len(parts) > 1 else None
+            self.aliases[normalized_alias] = (
+                f"{normalized_cmd} {rest}" if rest else normalized_cmd
+            )
 
     def _is_module_disabled(self, instance: Module) -> bool:
         """Check whether the module instance should not be registered"""
@@ -977,6 +1066,7 @@ class Modules:
         if self._is_module_disabled(instance):
             return
 
+        registered_commands = set()
         for _command, cmd in instance.heroku_commands.items():
             # Restrict overwriting core modules' commands
             if (
@@ -994,13 +1084,16 @@ class Modules:
             if cmd not in handlers:
                 handlers.append(cmd)
             self.commands[name] = cmd
+            registered_commands.add(name)
 
         self._rebuild_alias_index()
         self._tables_dirty = True
 
         for alias, cmd in self.aliases.copy().items():
+            if not isinstance(cmd, str):
+                continue
             _cmd = cmd.split(maxsplit=1)
-            if _cmd[0] in instance.heroku_commands:
+            if _cmd and _cmd[0].lower() in registered_commands:
                 self.add_alias(alias, *_cmd)
 
         self.register_inline_stuff(instance)
@@ -1118,7 +1211,7 @@ class Modules:
 
         self._tables_dirty = True
 
-        for _watcher in self.watchers:
+        for _watcher in list(self.watchers):
             if _watcher.__self__.__class__.__name__ == instance.__class__.__name__:
                 logger.debug("Removing watcher %s for update", _watcher)
                 self.watchers.remove(_watcher)
@@ -1278,8 +1371,8 @@ class Modules:
         if lowered not in self._core_commands and lowered in self._alias_index:
             return self._alias_index[lowered]
 
-        if alias in self.aliases and include_legacy:
-            return self.aliases[alias]
+        if include_legacy and lowered in self.aliases:
+            return self.aliases[lowered]
 
         return None
 
@@ -1295,9 +1388,12 @@ class Modules:
             self.aliases.get(_command.lower()),
             self.find_alias(_command),
         ):
-            if not text:
+            if not isinstance(text, str) or not text:
                 continue
-            name = text.split()[0].lower()
+            parts = text.split()
+            if not parts:
+                continue
+            name = parts[0].lower()
             if name not in self.commands:
                 continue
             handlers = self._command_handlers.get(name, [self.commands[name]])
@@ -1369,9 +1465,14 @@ class Modules:
 
     async def send_ready(self):
         """Send all data to all modules"""
-        await asyncio.gather(
-            *[self.send_ready_one_wrapper(mod) for mod in self.modules]
-        )
+        ready_event = asyncio.Event()
+        self._ready_event = ready_event
+        try:
+            await asyncio.gather(
+                *[self.send_ready_one_wrapper(mod) for mod in self.modules]
+            )
+        finally:
+            ready_event.set()
 
     async def send_ready_one(
         self,
@@ -1690,7 +1791,10 @@ class Modules:
                 self.commands.pop(name, None)
                 if purpose != "update":
                     for alias, command in list(self.aliases.items()):
-                        if command.split()[0].lower() == name:
+                        if not isinstance(command, str):
+                            continue
+                        parts = command.split()
+                        if parts and parts[0].lower() == name:
                             del self.aliases[alias]
 
         self._rebuild_alias_index()
@@ -1721,10 +1825,15 @@ class Modules:
 
     def add_alias(self, alias: str, cmd: str, args: str = None) -> bool:
         """Make an alias"""
-        if cmd not in self.commands:
+        if not isinstance(alias, str) or not isinstance(cmd, str):
             return False
 
-        self.aliases[alias.lower().strip()] = f"{cmd} {args}" if args else cmd
+        alias = alias.lower().strip()
+        cmd = cmd.lower().strip()
+        if not alias or not cmd or cmd not in self.commands:
+            return False
+
+        self.aliases[alias] = f"{cmd} {args}" if args else cmd
         return True
 
     def remove_alias(self, alias: str) -> bool:

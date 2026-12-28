@@ -177,7 +177,7 @@ def _decrement_ratelimit(delay, data, key, severity):
     def inner():
         data[key] = max(0, data[key] - severity)
 
-    asyncio.get_event_loop().call_later(delay, inner)
+    asyncio.get_running_loop().call_later(delay, inner)
 
 
 class CommandDispatcher:
@@ -236,11 +236,18 @@ class CommandDispatcher:
 
         def wrap(method):
             async def wrapped(*args, **kwargs):
-                if args:
-                    args = (transform(args[0]), *args[1:])
-                for key in ("text", "message", "caption"):
-                    if key in kwargs and isinstance(kwargs[key], str):
-                        kwargs[key] = transform(kwargs[key])
+                if utils.should_replace_tg_emoji_tags(
+                    kwargs.get("parse_mode", ()),
+                    default_parse_mode=getattr(
+                        getattr(message, "client", None), "parse_mode", None
+                    ),
+                    formatting_entities=kwargs.get("formatting_entities"),
+                ):
+                    if args:
+                        args = (transform(args[0]), *args[1:])
+                    for key in ("text", "message", "caption"):
+                        if key in kwargs and isinstance(kwargs[key], str):
+                            kwargs[key] = transform(kwargs[key])
                 return await method(*args, **kwargs)
 
             return wrapped
@@ -568,18 +575,16 @@ class CommandDispatcher:
             return False
 
         if message.is_channel and message.edit_date and not message.is_group:
-            async for entry in self._client.iter_admin_log(
-                chat_id,
-                limit=10,
-                edit=True,
-            ):
-                if entry.action.prev_message.id == message.id:
-                    if entry.user_id != self._client.tg_id:
-                        logger.debug("Ignoring edit in channel")
-                        return False
-
-                    break
+            resolve_editor = getattr(self.security, "resolve_channel_editor", None)
+            if resolve_editor is not None:
+                editor_id = await resolve_editor(message)
             else:
+                editor_id = await security._resolve_channel_editor_uncached(
+                    self._client, chat_id, message.id
+                )
+            if editor_id != self._client.tg_id:
+                if editor_id is not None:
+                    logger.debug("Ignoring edit in channel")
                 return False
 
         _cmd_offset = len(prefix) + len(_cmd) - len(_cmd.strip())
@@ -908,6 +913,7 @@ class CommandDispatcher:
             whitelist_chats and chat_id not in whitelist_chats
         ):
             logger.debug("Message is blocklisted")
+            return
 
         # Read once per message instead of once per watcher
         bl = self._db.get_nocopy(main.__name__, "disabled_watchers", {})

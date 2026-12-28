@@ -17,7 +17,7 @@ import logging
 import sys
 import time
 import typing
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from herokutl import TelegramClient
 from herokutl import helpers
@@ -391,6 +391,7 @@ class CustomTelegramClient(TelegramClient):
         request = functions.messages.EditMessageRequest(
             peer=input_entity,
             id=tl_utils.get_message_id(message),
+            message=self._rich_fallback_text(html, markdown, rich_message),
             no_webpage=True,
             reply_markup=self.build_reply_markup(buttons),
             rich_message=rich_input,
@@ -681,6 +682,15 @@ class CustomTelegramClient(TelegramClient):
 
     def set_configured_forbidden(self, constructors):
         self._configured_forbidden = set(constructors)
+
+    def _should_exteragram_transform(self, kwargs: dict) -> bool:
+        from . import utils
+
+        return utils.should_replace_tg_emoji_tags(
+            kwargs.get("parse_mode", ()),
+            default_parse_mode=getattr(self, "parse_mode", None),
+            formatting_entities=kwargs.get("formatting_entities"),
+        )
 
     def _exteragram_transform(self, value: typing.Any) -> typing.Any:
         from . import utils
@@ -1110,7 +1120,8 @@ class CustomTelegramClient(TelegramClient):
             return await self._topic_guesser(native_method, stack, *args, **kwargs)
 
     async def send_file(self, *args, **kwargs) -> Message:
-        kwargs = self._exteragram_transform_kwargs(kwargs, "caption")
+        if self._should_exteragram_transform(kwargs):
+            kwargs = self._exteragram_transform_kwargs(kwargs, "caption")
         return await self._topic_guesser(
             super().send_file,
             self._capture_caller_frames(),
@@ -1119,10 +1130,11 @@ class CustomTelegramClient(TelegramClient):
         )
 
     async def send_message(self, *args, **kwargs) -> Message:
-        args = list(args)
-        if len(args) > 1:
-            args[1] = self._exteragram_transform(args[1])
-        kwargs = self._exteragram_transform_kwargs(kwargs, "message", "caption")
+        if self._should_exteragram_transform(kwargs):
+            args = list(args)
+            if len(args) > 1:
+                args[1] = self._exteragram_transform(args[1])
+            kwargs = self._exteragram_transform_kwargs(kwargs, "message", "caption")
         return await self._topic_guesser(
             super().send_message,
             self._capture_caller_frames(),
@@ -1131,14 +1143,15 @@ class CustomTelegramClient(TelegramClient):
         )
 
     async def edit_message(self, *args, **kwargs) -> Message:
-        args = list(args)
-        if len(args) > 2:
-            args[2] = self._exteragram_transform(args[2])
-        elif len(args) > 1:
-            args[1] = self._exteragram_transform(args[1])
-        kwargs = self._exteragram_transform_kwargs(
-            kwargs, "text", "message", "caption"
-        )
+        if self._should_exteragram_transform(kwargs):
+            args = list(args)
+            if len(args) > 2:
+                args[2] = self._exteragram_transform(args[2])
+            elif len(args) > 1:
+                args[1] = self._exteragram_transform(args[1])
+            kwargs = self._exteragram_transform_kwargs(
+                kwargs, "text", "message", "caption"
+            )
         return await super().edit_message(*args, **kwargs)
 
     async def send_photo(self, *args, **kwargs) -> Message:
@@ -1188,7 +1201,7 @@ class CustomTelegramClient(TelegramClient):
                     for frame_info in inspect.stack()
                     if hasattr(frame_info, "frame")
                     and hasattr(frame_info.frame, "f_locals")
-                    and isinstance(frame_info.frame.f_locals, dict)
+                    and isinstance(frame_info.frame.f_locals, Mapping)
                     and "self" in frame_info.frame.f_locals
                     and isinstance(frame_info.frame.f_locals["self"], Module)
                     and not getattr(
