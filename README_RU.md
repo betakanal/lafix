@@ -183,10 +183,10 @@ git diff --check
 <a id="лицензия"></a>
 
 <p align="center">
-  <picture>
+  <a href="https://github.com/unsidogandon/ratko"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/ru/license-dark.svg">
-    <img src="assets/readme/ru/license-light.svg" alt="Лицензия" width="840">
-  </picture>
+    <img src="assets/readme/ru/license-light.svg" alt="Лицензия · Ещё спасибо ratko &lt;33" width="840">
+  </picture></a>
 </p>
 
 <p align="center">

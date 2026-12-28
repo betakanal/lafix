@@ -183,10 +183,10 @@ git diff --check
 <a id="license-and-credits"></a>
 
 <p align="center">
-  <picture>
+  <a href="https://github.com/unsidogandon/ratko"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/license-dark.svg">
-    <img src="assets/readme/license-light.svg" alt="License And Credits" width="840">
-  </picture>
+    <img src="assets/readme/license-light.svg" alt="License And Credits · Also thanks ratko &lt;33" width="840">
+  </picture></a>
 </p>
 
 <p align="center">
