@@ -78,11 +78,24 @@ def _logo(image, x, y, side):
 def _read(fn, default=None):
     try:
         return fn()
-    except (OSError, ValueError, AttributeError, NotImplementedError, psutil.Error):
+    except (OSError, ValueError, IndexError, AttributeError, NotImplementedError, psutil.Error):
         return default
 
 
-def _cpu_load():
+def _host_uptime():
+    # Android may restrict /proc/stat and /proc/uptime independently.
+    for source in (
+        lambda: time.clock_gettime(time.CLOCK_BOOTTIME),
+        lambda: float(Path("/proc/uptime").read_text().split()[0]),
+        lambda: time.time() - psutil.boot_time(),
+    ):
+        value = _read(source)
+        if value is not None and 0 <= value < float("inf"):
+            return value
+    return None
+
+
+def _cpu_ticks():
     before = psutil.cpu_times()._asdict()
     time.sleep(1)
     after = psutil.cpu_times()._asdict()
@@ -93,11 +106,19 @@ def _cpu_load():
     if total > 0:
         busy = sum(t for k, t in ticks.items() if k not in ("idle", "iowait"))
         return 100 * busy / total
-    # Proot and some ARM kernels expose frozen /proc/stat ticks.
+
+
+def _cpu_load(meta=None):
+    value = _read(_cpu_ticks)
+    if value is not None:
+        return value
+    # A one-minute run queue estimate is not instantaneous utilization.
     # Fall back to the 1-minute load average normalized by core count.
-    load = _read(os.getloadavg)
+    load = _read(lambda: os.getloadavg())
     cores = _read(psutil.cpu_count) or 1
     if load is not None:
+        if meta is not None:
+            meta["cpu_average"] = True
         return min(100.0, 100 * load[0] / cores)
     return None
 
@@ -156,16 +177,17 @@ def snapshot(data_root, uptime, modules):
     if os_name.lower() == "arch linux arm":
         os_name = "Arch Linux"
     vm = _read(psutil.virtual_memory)
-    cpu = _read(_cpu_load)
+    meta = {}
+    cpu = _cpu_load(meta)
     gpu, driver = _gpu_load()
     disk = _read(lambda: psutil.disk_usage(str(data_root))) if gpu is None else None
     return dict(
         os=os_name, arch=platform.machine() or "—",
         kernel=platform.release().split("-")[0], python=platform.python_version(),
-        cpu=cpu, gpu=gpu, gpu_driver=driver,
+        cpu=cpu, cpu_average=meta.get("cpu_average", False), gpu=gpu, gpu_driver=driver,
         threads=_read(psutil.cpu_count), ram=vm, disk=disk,
         uptime=uptime, modules=modules,
-        host_uptime=_read(lambda: time.time() - psutil.boot_time()),
+        host_uptime=_host_uptime(),
     )
 
 
@@ -194,9 +216,11 @@ def _gauges(stats, ru):
     """Three resource rings: CPU, memory, then GPU or disk when GPU has no counter."""
     missing = "Нет данных" if ru else "Unavailable"
     threads = stats["threads"]
+    detail = (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else missing
+    if stats.get("cpu_average"):
+        detail = "Нагрузка · 1 мин" if ru else "Load · 1 min"
     gauges = [
-        ("Процессор" if ru else "CPU", stats["cpu"],
-         (("Потоков  " if ru else "Threads  ") + str(threads)) if threads else missing),
+        ("Процессор" if ru else "CPU", stats["cpu"], detail),
         ("Память" if ru else "Memory", stats["ram"].percent if stats["ram"] else None,
          _capacity(stats["ram"])),
     ]

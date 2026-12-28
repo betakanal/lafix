@@ -143,6 +143,16 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(cards._cpu_load(), 20.0)
         self.assertEqual(cards._percent(0.03), "<0.1%")
 
+    def test_android_denied_proc_stat(self):
+        with patch.object(cards.psutil, "cpu_times", side_effect=PermissionError), patch.object(
+            cards.os, "getloadavg", return_value=(2, 1, 1), create=True
+        ), patch.object(cards.psutil, "cpu_count", return_value=8), patch.object(
+            cards.time, "CLOCK_BOOTTIME", 7, create=True
+        ), patch.object(cards.time, "clock_gettime", return_value=9876, create=True):
+            sample = cards.snapshot(".", 0, 10)
+        self.assertEqual(sample["host_uptime"], 9876)
+        self.assertEqual(cards._gauges(sample, True)[0][1:], (25, "Нагрузка · 1 мин"))
+
     def test_gpu_driver_counters(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -170,7 +180,8 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
     def test_missing_counters_and_long_platform_name(self):
         with patch.object(cards.psutil, "virtual_memory", side_effect=PermissionError), \
              patch.object(cards, "_gpu_load", return_value=(None, None)), \
-             patch.object(cards.psutil, "cpu_times", side_effect=PermissionError):
+             patch.object(cards.psutil, "cpu_times", side_effect=PermissionError), patch.object(
+                 cards.os, "getloadavg", side_effect=OSError, create=True):
             sample = cards.snapshot(".", 0, 10)
         self.assertIsNone(sample["cpu"])
         self.assertIsNone(sample["ram"])
