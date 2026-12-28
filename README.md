@@ -159,6 +159,8 @@ cd lafix
   </picture>
 </p>
 
+Before upgrading, run `8backupall` with your command prefix and save the archive. Then run `8update`. On first start, lafix moves local settings to `config-<id>.db` per account and keeps the original JSON as `config-<id>.json.migrated`. This snapshot only covers the migration date. Use `8backupall` for current backups. Redis stays separate.
+
 ```bash
 ./docker.sh
 ```

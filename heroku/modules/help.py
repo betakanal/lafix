@@ -170,7 +170,9 @@ class Help(loader.Module):
 
     def find_aliases(self, command: str) -> list:
         """Find aliases for command"""
-        _command = self.allmodules.commands[command]
+        _command = self.allmodules.commands.get(command)
+        if _command is None:
+            return []
         aliases = getattr(_command, "aliases", None)
         if not aliases and (alias := getattr(_command, "alias", None)):
             aliases = [alias]
@@ -178,6 +180,20 @@ class Help(loader.Module):
         # Keep old command names callable without advertising retired branding.
         legacy = {"lafix": {"ratko", "heroku"}, "ch_lafix_bot": {"ch_ratko_bot", "ch_heroku_bot"}}
         return [a for a in aliases or [] if a not in legacy.get(command, ())]
+
+    @staticmethod
+    def _module_name(module) -> str:
+        strings = getattr(module, "strings", None)
+        try:
+            if callable(strings):
+                return str(strings("name"))
+            if isinstance(strings, dict) and "name" in strings:
+                return str(strings["name"])
+            if strings is not None:
+                return str(strings["name"])
+        except (KeyError, AttributeError, TypeError):
+            pass
+        return str(getattr(module, "name", "ERROR"))
 
     async def modhelp(self, message: Message, args: str):
         exact = True
@@ -190,14 +206,15 @@ class Help(loader.Module):
                 best, ratio = max(
                     (
                         (
-                            module.strings["name"],
+                            mod_name,
                             difflib.SequenceMatcher(
                                 None,
                                 args.lower(),
-                                module.strings["name"].lower(),
+                                mod_name.lower(),
                             ).ratio(),
                         )
                         for module in self.allmodules.modules
+                        if (mod_name := self._module_name(module))
                     ),
                     key=lambda x: x[1],
                     default=(None, 0),
@@ -220,10 +237,7 @@ class Help(loader.Module):
                 module = self.lookup(best)
                 exact = False
 
-        try:
-            name = module.strings("name")
-        except (KeyError, AttributeError):
-            name = getattr(module, "name", "ERROR")
+        name = self._module_name(module)
 
         _name = (
             "{} (v{})".format(
@@ -430,7 +444,7 @@ class Help(loader.Module):
 
             try:
                 name = mod.strings["name"]
-            except KeyError:
+            except (KeyError, AttributeError, TypeError):
                 name = getattr(mod, "name", "ERROR")
 
             name = utils.escape_html(str(name))

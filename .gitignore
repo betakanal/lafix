@@ -198,3 +198,10 @@ reqs_*.txt
 *credentials*.json
 git.zip
 .git.zip
+
+config-*.db
+config-*.db-*
+config-*.db.corrupt-*
+config-*.json.migrated*
+config-*.json.corrupt-*
+.config*.db*.tmp*

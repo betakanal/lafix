@@ -199,3 +199,10 @@ pastagpt_runtime/
 *.zip
 deno
 reqs_*.txt
+
+config-*.db
+config-*.db-*
+config-*.db.corrupt-*
+config-*.json.migrated*
+config-*.json.corrupt-*
+.config*.db*.tmp*

@@ -250,7 +250,7 @@ class HerokuBackupMod(loader.Module):
                 main._atomic_write_text(path, content)
             self._db.clear()
             self._db.update(database)
-            if not self._db.save():
+            if not self._db.save(force=True):
                 raise RuntimeError("Database save failed")
         except Exception:
             self._db.clear()

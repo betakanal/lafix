@@ -181,6 +181,7 @@ class InlineManager(
         self._bot_prewarm: asyncio.Future = None
         self._task: asyncio.Future = None
         self._cleaner_task: asyncio.Future = None
+        self._post_init_task: asyncio.Future = None
         self._bot: TelethonBot = None
         self.bot_id: int = None
         self.bot_username: str = None
@@ -302,6 +303,8 @@ class InlineManager(
                 await client.disconnect()
             return None
 
+        client._ratko_prewarmed_started = True
+        client._ratko_prewarmed_token = token
         return client, token
 
     async def _take_prewarmed_client(self):
@@ -357,29 +360,29 @@ class InlineManager(
         :return: None
         :rtype: None
         """
-        self._me = self._client.tg_id
-        self._name = get_display_name(self._client.heroku_me)
+        try:
+            self._me = self._client.tg_id
+            self._name = get_display_name(self._client.heroku_me)
 
-        if not ignore_token_checks:
-            is_token_asserted = await self._assert_token(
-                skip_search=force_new_bot
-            )
-            if not is_token_asserted:
-                self.init_complete = False
-                return
+            if not ignore_token_checks:
+                is_token_asserted = await self._assert_token(
+                    skip_search=force_new_bot
+                )
+                if not is_token_asserted:
+                    self.init_complete = False
+                    return
 
-        if self._bot_client:
-            await self._stop()
+            if self._bot_client:
+                await self._stop()
 
-        self.init_complete = True
+            self.init_complete = True
 
-        bot_uid = self._token.split(":", 1)[0]
-        self._cleanup_stale_bot_sessions(bot_uid)
-        # A client prewarmed during module loading may already be
-        # connected; ``start`` below then only refreshes ``get_me``
-        self._bot_client = (
-            await self._take_prewarmed_client()
-            or TelegramClient(
+            bot_uid = self._token.split(":", 1)[0]
+            self._cleanup_stale_bot_sessions(bot_uid)
+            # A client prewarmed during module loading may already be started
+            # and connected, in which case we can skip the duplicate start() call
+            prewarmed_client = await self._take_prewarmed_client()
+            self._bot_client = prewarmed_client or TelegramClient(
                 SQLiteSession(
                     os.path.join(
                         main.SESSIONS_DIR, f"heroku-{self._me}-bot-{bot_uid}"
@@ -389,77 +392,115 @@ class InlineManager(
                 self._client.api_hash,
                 receive_updates=True,
             )
-        )
 
-        try:
-            await self._bot_client.start(bot_token=self._token)
-            self._bot = TelethonBot(self._bot_client, self._client)
-            self._register_builtin_handlers()
-            bot_me = await self._bot_client.get_me()
-            telegram_id = bot_me.id
-            self._bot_client._tg_id = telegram_id
-            self._bot_client.tg_id = telegram_id
-            self._bot_client.hikka_me = bot_me
-            self._bot_client.heroku_me = bot_me
-            self.bot_username = bot_me.username or next(
-                (
-                    x.username
-                    for x in (getattr(bot_me, "usernames", None) or ())
-                    if getattr(x, "active", False) and getattr(x, "username", None)
-                ),
-                None,
-            )
-            self.bot_id = bot_me.id
             try:
-                self._bot_entity = await self._client.force_get_entity(
-                    f"@{self.bot_username}"
+                is_connected = getattr(self._bot_client, "is_connected", None)
+                already_started = (
+                    prewarmed_client is not None
+                    and getattr(self._bot_client, "_ratko_prewarmed_started", False)
+                    and getattr(self._bot_client, "_ratko_prewarmed_token", None)
+                    == self._token
+                    and callable(is_connected)
+                    and bool(is_connected())
                 )
-            except Exception:
-                self._bot_entity = self.bot_username
-        except (
-            AccessTokenExpiredError,
-            AccessTokenInvalidError,
-            AuthKeyUnregisteredError,
-        ):
-            logger.critical("Token expired, revoking...")
-            return await self._dp_revoke_token(False)
-        except FloodWaitError as e:
-            logger.error(
-                "Inline bot authorization flood wait: %ss. "
-                "Inline manager initialization skipped for this run.",
-                e.seconds,
-            )
-            self.init_complete = False
-            return False
-        except sqlite3.OperationalError:
-            logger.critical(
-                "Bot session database is locked, could not start bot client",
-                exc_info=True,
-            )
-            self.init_complete = False
-            return False
+                if not already_started:
+                    await self._bot_client.start(bot_token=self._token)
+                self._bot = TelethonBot(self._bot_client, self._client)
+                self._register_builtin_handlers()
+                bot_me = await self._bot_client.get_me()
+                if already_started and bot_me is None:
+                    await self._bot_client.start(bot_token=self._token)
+                    bot_me = await self._bot_client.get_me()
+                telegram_id = bot_me.id
+                self._bot_client._tg_id = telegram_id
+                self._bot_client.tg_id = telegram_id
+                self._bot_client.hikka_me = bot_me
+                self._bot_client.heroku_me = bot_me
+                self.bot_username = bot_me.username or next(
+                    (
+                        x.username
+                        for x in (getattr(bot_me, "usernames", None) or ())
+                        if getattr(x, "active", False) and getattr(x, "username", None)
+                    ),
+                    None,
+                )
+                self.bot_id = bot_me.id
+                try:
+                    if after_break:
+                        self._bot_entity = await self._client.force_get_entity(
+                            f"@{self.bot_username}"
+                        )
+                    else:
+                        entity = await self._client.get_entity(f"@{self.bot_username}")
+                        if getattr(entity, "id", None) != self.bot_id:
+                            entity = await self._client.force_get_entity(
+                                f"@{self.bot_username}"
+                            )
+                        self._bot_entity = entity
+                except Exception:
+                    self._bot_entity = self.bot_username
+            except (
+                AccessTokenExpiredError,
+                AccessTokenInvalidError,
+                AuthKeyUnregisteredError,
+            ):
+                logger.critical("Token expired, revoking...")
+                return await self._dp_revoke_token(False)
+            except FloodWaitError as e:
+                logger.error(
+                    "Inline bot authorization flood wait: %ss. "
+                    "Inline manager initialization skipped for this run.",
+                    e.seconds,
+                )
+                self.init_complete = False
+                return False
+            except sqlite3.OperationalError:
+                logger.critical(
+                    "Bot session database is locked, could not start bot client",
+                    exc_info=True,
+                )
+                self.init_complete = False
+                return False
 
-        if self._db.get("heroku.inline", "needs_inline_setup", False):
-            try:
-                await self._configure_inline_bot(self.bot_username)
-            except Exception:
-                pass
+            if self._db.get("heroku.inline", "needs_inline_setup", False):
+                try:
+                    await self._configure_inline_bot(self.bot_username)
+                except Exception:
+                    pass
 
-            self._db.set("heroku.inline", "needs_inline_setup", False)
+                self._db.set("heroku.inline", "needs_inline_setup", False)
 
-        result = await self._ping_bot(after_break)
-        if result is not True:
-            return result
+            result = await self._ping_bot(after_break)
+            if result is not True:
+                return result
 
+            prev_post_init = getattr(self, "_post_init_task", None)
+            self._post_init_task = None
+            if prev_post_init is not None:
+                current_task = None
+                with contextlib.suppress(RuntimeError):
+                    current_task = asyncio.current_task()
+                if prev_post_init is not current_task:
+                    if not prev_post_init.done():
+                        prev_post_init.cancel()
+                    with contextlib.suppress(asyncio.CancelledError, Exception):
+                        await prev_post_init
+            self._post_init_task = asyncio.ensure_future(self._run_post_init())
+
+            self._cleaner_task = asyncio.ensure_future(self._cleaner())
+        except asyncio.CancelledError:
+            with contextlib.suppress(Exception):
+                await self._stop()
+            raise
+
+    async def _ensure_bot_folder(self):
         _folders = await self._client(GetDialogFiltersRequest())
         for folder in _folders.filters:
             folder_title = getattr(folder, "title", "")
             if getattr(folder_title, "text", folder_title) in {"Heroku", "Ratko", "lafix"}:
                 if any(
-                    [
-                        isinstance(peer, InputPeerUser) and peer.user_id == self.bot_id
-                        for peer in folder.include_peers
-                    ]
+                    isinstance(peer, InputPeerUser) and peer.user_id == self.bot_id
+                    for peer in folder.include_peers
                 ):
                     break
 
@@ -472,7 +513,10 @@ class InlineManager(
                         if peer != bot_peer
                     ],
                 ]
-                if hasattr(folder, "include_peers") and bot_peer not in folder.include_peers:
+                if (
+                    hasattr(folder, "include_peers")
+                    and bot_peer not in folder.include_peers
+                ):
                     folder.include_peers = [bot_peer, *folder.include_peers]
 
                 await self._client(
@@ -483,7 +527,13 @@ class InlineManager(
                 )
                 break
 
-        self._cleaner_task = asyncio.ensure_future(self._cleaner())
+    async def _run_post_init(self):
+        try:
+            await self._ensure_bot_folder()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.debug("Inline bot post-init task failed", exc_info=True)
 
     async def _ping_bot(
         self,
@@ -533,6 +583,18 @@ class InlineManager(
 
     async def _stop(self):
         """Stop the bot"""
+        post_init = getattr(self, "_post_init_task", None)
+        self._post_init_task = None
+        if post_init is not None:
+            current_task = None
+            with contextlib.suppress(RuntimeError):
+                current_task = asyncio.current_task()
+            if post_init is not current_task:
+                if not post_init.done():
+                    post_init.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await post_init
+
         if self._task:
             self._task.cancel()
             self._task = None

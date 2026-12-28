@@ -14,7 +14,7 @@ class HelpTables(unittest.IsolatedAsyncioTestCase):
         tree = ast.parse(Path("heroku/modules/help.py").read_text(encoding="utf8"))
         methods = [n for n in ast.walk(tree)
                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-                   and n.name in ("_table", "_send_table", "help", "modhelp")]
+                   and n.name in ("_table", "_send_table", "help", "modhelp", "_module_name")]
         for method in methods:
             method.decorator_list = []
         self.send = AsyncMock()
@@ -36,7 +36,7 @@ class HelpTables(unittest.IsolatedAsyncioTestCase):
                         show_preview_in_help=False),
             strings=dict(all_header="{} / {}", rich_core="Core", rich_modules="Extra",
                          rich_commands="Commands", core_notice="Built in"),
-            get=lambda *_: [], get_prefix=lambda: "8", find_aliases=lambda _: ["p"],
+            _module_name=self.ns["_module_name"], get=lambda *_: [], get_prefix=lambda: "8", find_aliases=lambda _: ["p"],
             lookup=lambda _: NS(fully_loaded=True),
             allmodules=NS(modules=self.mods, check_security=AsyncMock(return_value=True)),
             _db=Mock(get=Mock(return_value="ru")),
