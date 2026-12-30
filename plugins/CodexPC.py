@@ -8,6 +8,25 @@ from collections import deque
 from .. import loader, utils
 
 
+class BridgeFailure(Exception):
+    pass
+
+
+async def exchange(client, bot, query):
+    for attempt in range(3):
+        try:
+            results = await client.inline_query(bot, query)
+            parts = [getattr(r.result.send_message, "message", "") for r in results]
+            if parts and all(text.startswith("PC:") for text in parts):
+                return "".join(text[3:] for text in parts)
+            reason = "Пустой ответ Telegram" if not parts else "Неизвестный формат inline-ответа"
+        except Exception as exc:
+            reason = "Ошибка запроса Telegram · " + type(exc).__name__
+        if attempt < 2:
+            await asyncio.sleep(2 + attempt)
+    raise BridgeFailure(reason)
+
+
 async def ask_pc(client, bot, question, mode="pc"):
     token = secrets.token_hex(12)
     encoded = base64.b64encode(question.encode()).decode()
@@ -16,11 +35,7 @@ async def ask_pc(client, bot, question, mode="pc"):
     deadline = asyncio.get_running_loop().time() + 780
     while asyncio.get_running_loop().time() < deadline:
         query = f"{mode}:{token}:{index}:{len(parts)}:{parts[index]}"
-        results = await client.inline_query(bot, query)
-        data = [r.result.send_message.message for r in results]
-        if not data or not all(part.startswith("PC:") for part in data):
-            raise ValueError("invalid bridge reply")
-        body = "".join(part[3:] for part in data)
+        body = await exchange(client, bot, query)
         if body.startswith("ok:") and len(body) > 3:
             return body[3:]
         if body == "next" and index + 1 < len(parts):
@@ -30,8 +45,8 @@ async def ask_pc(client, bot, question, mode="pc"):
         elif body == "busy":
             return "ПК занят. Повтори запрос позже."
         else:
-            raise ValueError("bridge unavailable")
-    raise asyncio.TimeoutError
+            raise BridgeFailure("Мост принял запрос, но Codex не вернул ответ.")
+    raise BridgeFailure("Время ожидания ответа Codex истекло.")
 
 
 
@@ -125,6 +140,22 @@ class CodexPCMod(loader.Module):
 
     @loader.command()
     @loader.owner
+    async def codexping(self, message):
+        """Проверка связи с ПК без запроса модели."""
+        if not message.out or message.sender_id != self.tg_id or message.via_bot_id:
+            return
+        bot = self.get("pc_bot")
+        if not bot:
+            return await utils.answer(message, "Сначала привяжи бота моста.")
+        try:
+            result = await exchange(self.client, bot, "ping:" + secrets.token_hex(12))
+            text = result[3:] if result.startswith("ok:") else "Обнови мост на ПК."
+        except BridgeFailure as exc:
+            text = str(exc)
+        await utils.answer(message, text, parse_mode=None)
+
+    @loader.command()
+    @loader.owner
     async def codex(self, message):
         """<вопрос> — отправить на ПК. Ответ виден всем участникам этого чата."""
         if not message.out or message.sender_id != self.tg_id or message.via_bot_id:
@@ -138,8 +169,8 @@ class CodexPCMod(loader.Module):
         status = await utils.answer(message, "Codex · думаю…")
         try:
             reply = await ask_pc(self.client, target, question)
-        except Exception:
-            return await utils.answer(status, "Нет ответа от ПК. Проверь мост, привязку и /setinline.")
+        except BridgeFailure as exc:
+            return await utils.answer(status, str(exc), parse_mode=None)
         # Edit the exact command in place, keeping the chat, topic and reply chain.
         await status.edit(reply[:2000], parse_mode=None, link_preview=False)
         for i in range(2000, len(reply), 2000):
