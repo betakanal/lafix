@@ -43,7 +43,7 @@ async def ask_pc(client, bot, question, mode="pc"):
         elif body == "wait":
             await asyncio.sleep(4)
         elif body == "busy":
-            return "ПК занят. Повтори запрос позже."
+            raise BridgeFailure("ПК занят. Повтори запрос позже.")
         else:
             raise BridgeFailure("Мост принял запрос, но Codex не вернул ответ.")
     raise BridgeFailure("Время ожидания ответа Codex истекло.")
@@ -60,6 +60,15 @@ class CodexPCMod(loader.Module):
         self.guests = {}
         self.active = set()
         self.starts = deque()
+        self.answers = {}
+
+    def _remember(self, chat, sent, text):
+        mid = getattr(sent, "id", None)
+        if not isinstance(mid, int) or chat not in self.get("guest_chats", []):
+            return
+        if len(self.answers) >= 512:
+            self.answers.pop(next(iter(self.answers)))
+        self.answers[chat, mid] = (time.monotonic(), text)
 
     @loader.command()
     @loader.owner
@@ -76,11 +85,12 @@ class CodexPCMod(loader.Module):
             enabled.add(chat)
         elif arg == "off":
             enabled.discard(chat)
+            self.answers = {k:v for k,v in self.answers.items() if k[0] != chat}
             self.guests = {k:v for k,v in self.guests.items() if k[0] != chat}
         self.set("guest_chats", sorted(enabled))
         state = "включён" if chat in enabled else "выключен"
         await utils.answer(message, f"Гостевой режим {state}. Вопросы идут в Codex на ПК. "
-                           f"Команда — {self.get_prefix()}codex вопрос")
+                           f"Напиши {self.get_prefix()}codex вопрос или ответь на сообщение Codex.")
 
     @loader.watcher("only_messages")
     async def watcher(self, message):
@@ -88,17 +98,35 @@ class CodexPCMod(loader.Module):
                 or message.sender_id < 0 or message.via_bot_id or message.fwd_from
                 or message.edit_date or message.chat_id not in self.get("guest_chats", [])):
             return
-        pieces = (message.raw_text or "").split(maxsplit=1)
-        if len(pieces) != 2 or pieces[0].lower() != (self.get_prefix() + "codex").lower():
+        raw = (message.raw_text or "").strip()
+        if not raw:
             return
-        question = pieces[1].strip()
+        header = message.reply_to
+        mid = getattr(header, "reply_to_msg_id", None)
+        parent = self.answers.get((message.chat_id, mid))
+        if getattr(header, "reply_to_peer_id", None) or (
+                parent and time.monotonic() - parent[0] >= 1800):
+            parent = None
+        pieces = raw.split(maxsplit=1)
+        prefix = self.get_prefix()
+        if pieces[0].lower() == (prefix + "codex").lower():
+            if len(pieces) != 2:
+                return
+            question = pieces[1].strip()
+        elif parent and not raw.startswith("/") and not (
+                raw.startswith(prefix) and raw[len(prefix):len(prefix)+1].isalpha()):
+            question = raw
+        else:
+            return
         bot = self.get("pc_bot")
         if not bot or not question or len(question) > 1200:
             return
         sender = await message.get_sender()
         if not sender or getattr(sender, "bot", False):
             return
-        header = message.reply_to
+        if parent:
+            # Only quote the public chunk. Never inherit another sender's session.
+            question = f"Цитата ответа Codex в чате:\n{parent[1]}\n\nВопрос участника:\n{question}"
         topic = (header.reply_to_top_id or header.reply_to_msg_id) if getattr(
             header, "forum_topic", False) else None
         key = (message.chat_id, message.sender_id, topic)
@@ -107,7 +135,7 @@ class CodexPCMod(loader.Module):
             self.starts.popleft()
         self.guests = {k:v for k,v in self.guests.items() if now - v[0] < 1800}
         last, mode = self.guests.get(key, (-100, "g" + secrets.token_hex(12)))
-        if key in self.active or now - last < 30 or len(self.starts) >= 5 or len(self.active) >= 2:
+        if key in self.active or (not parent and now - last < 30) or len(self.starts) >= 5 or len(self.active) >= 2:
             return
         self.guests[key] = (now, mode)
         self.starts.append(now)
@@ -117,12 +145,14 @@ class CodexPCMod(loader.Module):
             try:
                 text = await ask_pc(self.client, bot, question, mode)
             except Exception:
-                text = "Гостевой режим недоступен. Проверь мост на ПК."
+                return await status.edit("Гостевой режим недоступен. Проверь мост на ПК.")
             if self.guests.get(key) != (now, mode):
                 return await status.edit("Гостевой режим отключён.")
             await status.edit("Codex · " + text[:1900], parse_mode=None, link_preview=False)
+            self._remember(message.chat_id, status, text[:1900])
             for i in range(1900, len(text), 1900):
-                await message.reply("Codex · " + text[i:i+1900], parse_mode=None, link_preview=False)
+                sent = await message.reply("Codex · " + text[i:i+1900], parse_mode=None, link_preview=False)
+                self._remember(message.chat_id, sent, text[i:i+1900])
         finally:
             self.active.discard(key)
 
@@ -173,5 +203,7 @@ class CodexPCMod(loader.Module):
             return await utils.answer(status, str(exc), parse_mode=None)
         # Edit the exact command in place, keeping the chat, topic and reply chain.
         await status.edit(reply[:2000], parse_mode=None, link_preview=False)
+        self._remember(message.chat_id, status, reply[:2000])
         for i in range(2000, len(reply), 2000):
-            await status.reply(reply[i:i + 2000], parse_mode=None, link_preview=False)
+            sent = await status.reply(reply[i:i + 2000], parse_mode=None, link_preview=False)
+            self._remember(message.chat_id, sent, reply[i:i + 2000])
