@@ -61,10 +61,11 @@ class CodexPCMod(loader.Module):
         self.active = set()
         self.starts = deque()
         self.answers = {}
+        self.sending = set()
 
     def _remember(self, chat, sent, text):
         mid = getattr(sent, "id", None)
-        if not isinstance(mid, int) or chat not in self.get("guest_chats", []):
+        if not isinstance(mid, int):
             return
         if len(self.answers) >= 512:
             self.answers.pop(next(iter(self.answers)))
@@ -94,9 +95,12 @@ class CodexPCMod(loader.Module):
 
     @loader.watcher("only_messages")
     async def watcher(self, message):
-        if (message.out or message.sender_id == self.tg_id or not message.sender_id
+        owner = message.out and message.sender_id == self.tg_id
+        if (not message.sender_id or (not owner and (
+                message.out or message.sender_id == self.tg_id
+                or message.chat_id not in self.get("guest_chats", [])))
                 or message.sender_id < 0 or message.via_bot_id or message.fwd_from
-                or message.edit_date or message.chat_id not in self.get("guest_chats", [])):
+                or message.edit_date):
             return
         raw = (message.raw_text or "").strip()
         if not raw:
@@ -109,6 +113,14 @@ class CodexPCMod(loader.Module):
             parent = None
         pieces = raw.split(maxsplit=1)
         prefix = self.get_prefix()
+        if owner:
+            # Commands are handled by the dispatcher. Ignore our own outgoing chunks.
+            if (not parent or raw.startswith("/") or (
+                    raw.startswith(prefix) and raw[len(prefix):len(prefix)+1].isalpha())
+                    or (message.chat_id, message.id) in self.answers
+                    or (message.chat_id, mid) in self.sending):
+                return
+            return await self._owner_question(message, raw)
         if pieces[0].lower() == (prefix + "codex").lower():
             if len(pieces) != 2:
                 return
@@ -190,10 +202,12 @@ class CodexPCMod(loader.Module):
         """<вопрос> — отправить на ПК. Ответ виден всем участникам этого чата."""
         if not message.out or message.sender_id != self.tg_id or message.via_bot_id:
             return
+        return await self._owner_question(message, (utils.get_args_raw(message) or "").strip())
+
+    async def _owner_question(self, message, question):
         target = self.get("pc_bot")
         if not target:
             return await utils.answer(message, f"Напиши {self.get_prefix()}codexbind в личке с ботом моста.")
-        question = (utils.get_args_raw(message) or "").strip()
         if not question:
             return await utils.answer(message, f"Пример: {self.get_prefix()}codex Как устроен lafix?")
         status = await utils.answer(message, "Codex · думаю…")
@@ -204,6 +218,11 @@ class CodexPCMod(loader.Module):
         # Edit the exact command in place, keeping the chat, topic and reply chain.
         await status.edit(reply[:2000], parse_mode=None, link_preview=False)
         self._remember(message.chat_id, status, reply[:2000])
-        for i in range(2000, len(reply), 2000):
-            sent = await status.reply(reply[i:i + 2000], parse_mode=None, link_preview=False)
-            self._remember(message.chat_id, sent, reply[i:i + 2000])
+        key = (message.chat_id, getattr(status, "id", None))
+        self.sending.add(key)
+        try:
+            for i in range(2000, len(reply), 2000):
+                sent = await status.reply(reply[i:i + 2000], parse_mode=None, link_preview=False)
+                self._remember(message.chat_id, sent, reply[i:i + 2000])
+        finally:
+            self.sending.discard(key)
