@@ -96,9 +96,9 @@ class UpdateTest(unittest.IsolatedAsyncioTestCase):
         self.answer.assert_not_awaited()
         self.bot.restart_common.assert_not_awaited()
 
-    async def test_docs_do_not_trigger_updates(self):
+    async def test_docs_and_optional_plugins_do_not_trigger_updates(self):
         for name in ("README.md", "README_RU.md", "assets/readme/ru/banner.svg",
-                     "docs/index.html", "CHANGELOG.md"):
+                     "docs/index.html", "CHANGELOG.md", "plugins/Optional.py"):
             path = self.remote / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("docs")

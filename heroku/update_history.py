@@ -3,11 +3,12 @@
 import re
 import textwrap
 
-# Web login and shared assets are shipped with the bot. Only exclude documentation.
-_DOCS = (
+# Optional plugins are installed separately. Built-in heroku/modules still ship with lafix.
+_EXCLUDED = (
+    "plugins/",
     "README.md", "README_RU.md", "CHANGELOG.md", "assets/readme/", "docs/",
 )
-_PATHS = tuple(f":(top,exclude){path}" for path in _DOCS)
+_PATHS = tuple(f":(top,exclude){path}" for path in _EXCLUDED)
 
 
 def bot_revisions(repo, revisions, *options):
